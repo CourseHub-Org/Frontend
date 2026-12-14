@@ -1,8 +1,14 @@
 /* Subject cards */
 .subject-card {
-  transition: border-color 0.15s ease;
+  position: relative;
+  overflow: hidden;
+  border-top: 3px solid var(--color-primary);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
 }
 
 .subject-card:hover {
   border-color: var(--color-primary);
+  border-top-color: var(--color-secondary);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-card-hover);
 }

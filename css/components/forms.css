@@ -2,19 +2,24 @@
 .input,
 .inp {
   width: 100%;
-  border-radius: 10px;
+  border-radius: 11px;
   border: 1px solid var(--color-outline);
   background: #fff;
-  padding: 0.5rem 0.75rem;
+  padding: 0.58rem 0.82rem;
   font-size: 0.875rem;
   font-family: inherit;
-  color: inherit;
+  color: var(--color-text);
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.input:hover,
+.inp:hover {
+  border-color: #aebfd7;
 }
 
 .input:focus,
 .inp:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 1px var(--color-primary);
+  box-shadow: 0 0 0 3px rgba(20, 43, 82, 0.12);
 }

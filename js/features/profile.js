@@ -23,7 +23,13 @@ window.CourseHub.features.profile = (() => {
 
     return `
       <div class="max-w-3xl mx-auto">
-        <h1 class="text-2xl font-extrabold mb-5">ملفي الشخصي</h1>
+        <div class="flex items-center justify-between gap-3 mb-5">
+          <div>
+            <h1 class="text-2xl font-extrabold text-p">ملفي الشخصي</h1>
+            <p class="text-xs text-mu mt-0.5">جامعة 6 أكتوبر · O6U</p>
+          </div>
+          <img src="assets/o6u-logo.svg" alt="شعار جامعة 6 أكتوبر" class="w-11 h-9 object-contain" />
+        </div>
         <div class="profile-grid card grid sm:grid-cols-2">
           <div><div class="text-xs text-mu">الاسم</div><div class="font-semibold">${e(user.fullName)}</div></div>
           <div><div class="text-xs text-mu">البريد الإلكتروني</div><div class="font-semibold" dir="ltr">${e(user.email)}</div></div>

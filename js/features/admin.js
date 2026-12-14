@@ -143,10 +143,10 @@ window.CourseHub.features.admin = (() => {
     return `
       <div>
         <h1 class="text-2xl font-extrabold mb-4">لوحة الأدمن</h1>
-        <div class="flex flex-wrap gap-1 mb-5 bg-lo rounded-xl p-1 w-fit">
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "res" ? "bg-sv text-p" : "text-mu"}" onclick="App.setAdminTab('res')">الملفات (${state.resources.length})</button>
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "sub" ? "bg-sv text-p" : "text-mu"}" onclick="App.setAdminTab('sub')">المواد (${state.subjects.length})</button>
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "spec" ? "bg-sv text-p" : "text-mu"}" onclick="App.setAdminTab('spec')">التخصصات (${state.specializations.length})</button>
+        <div class="flex flex-wrap gap-1 mb-5 bg-lo border border-ov rounded-xl p-1 w-fit">
+          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "res" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('res')">الملفات (${state.resources.length})</button>
+          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "sub" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('sub')">المواد (${state.subjects.length})</button>
+          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "spec" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('spec')">التخصصات (${state.specializations.length})</button>
         </div>
         ${tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
       </div>

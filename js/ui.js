@@ -80,15 +80,15 @@ window.CourseHub.ui = (() => {
 
     const navHtml = navItems
       .map(([route, label]) => {
-        const classes = route === activeRoute ? "bg-sv text-p" : "text-mu hover:bg-lo hover:text-p";
-        return `<a href="#${route}" class="px-3 py-1.5 rounded-md text-xs font-semibold whitespace-nowrap ${classes}">${label}</a>`;
+        const classes = route === activeRoute ? "nav-link is-active" : "nav-link";
+        return `<a href="#${route}" class="${classes}">${label}</a>`;
       })
       .join("");
 
     const demo = window.CourseHub.demo;
     const showBackendPill = Boolean(demo && (demo.isGuestMode() || demo.needsBaseUrl()));
     const backendPill = showBackendPill
-      ? `<span class="tag !bg-amber-100 !text-amber-900 whitespace-nowrap" title="اضبط window.CH_API_BASE_URL في index.html أو js/config.js">${icon("cloud_off")} ${demo.isGuestMode() ? "ضيف · يلزم رابط الخادم" : "يلزم رابط الخادم"}</span>`
+      ? `<span class="o6u-status-pill" title="اضبط window.CH_API_BASE_URL في index.html أو js/config.js">${icon("cloud_off")} ${demo.isGuestMode() ? "ضيف · يلزم رابط الخادم" : "يلزم رابط الخادم"}</span>`
       : "";
 
     const actions = user
@@ -97,22 +97,23 @@ window.CourseHub.ui = (() => {
         <a href="#profile" class="btn2 !py-1.5">${icon("person")}<span>${e(user.fullName?.split(" ")[0] || "حسابي")}</span></a>
         <button class="btn2 !py-1.5" onclick="App.logout()" aria-label="تسجيل الخروج">${icon("logout")}</button>
       `
-      : `${backendPill}<a href="#auth" class="btn2 !py-1.5">${icon("login")}<span>تسجيل الدخول</span></a>`;
+      : `${backendPill}<a href="#auth" class="btn !py-1.5">${icon("login")}<span>تسجيل الدخول</span></a>`;
 
     return `
-      <a href="#home" class="flex items-center gap-2" aria-label="الصفحة الرئيسية">
-        <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-          <rect width="36" height="36" rx="8" fill="#0B436E"/>
-          <path d="M18 8 5 14l13 6 13-6z" fill="#fff"/>
-          <path d="M10 18v6c0 2 4 4 8 4s8-2 8-4v-6l-8 4z" fill="#E66E14"/>
-        </svg>
+      <a href="#home" class="brand-lockup" aria-label="الصفحة الرئيسية — جامعة 6 أكتوبر">
+        <span class="brand-emblem">
+          <img src="assets/o6u-logo.svg" alt="شعار جامعة 6 أكتوبر" width="38" height="32" />
+        </span>
         <div class="leading-tight">
-          <div class="fh font-bold text-p">CourseHub</div>
-          <div class="text-[11px] text-mu">منصة الموارد الدراسية</div>
+          <div class="flex items-center gap-1.5">
+            <span class="fh font-extrabold text-p text-base">CourseHub</span>
+            <span class="o6u-badge">O6U</span>
+          </div>
+          <div class="text-[11px] text-mu">جامعة 6 أكتوبر · مكتبة الموارد</div>
         </div>
       </a>
-      <nav class="order-3 md:order-none w-full md:w-auto flex gap-1 overflow-x-auto" aria-label="التنقل الرئيسي">${navHtml}</nav>
-      <div class="flex gap-2">${actions}</div>
+      <nav class="site-nav order-3 md:order-none w-full md:w-auto flex gap-1 overflow-x-auto" aria-label="التنقل الرئيسي">${navHtml}</nav>
+      <div class="flex items-center gap-2">${actions}</div>
     `;
   }
 

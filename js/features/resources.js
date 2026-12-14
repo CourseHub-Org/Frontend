@@ -19,6 +19,12 @@ window.CourseHub.features.resources = (() => {
     return match ? match.label : category || "PDF";
   }
 
+  function categoryTagClass(category) {
+    if (category === "PreviousExam") return "tag tag--orange";
+    if (category === "Summary") return "tag tag--blue";
+    return "tag tag--navy";
+  }
+
   function resourceCard(resource, showAdminActions = false) {
     const fileName = resource.fileName || "file.pdf";
     const extension = (fileName.split(".").pop() || "PDF").toUpperCase();
@@ -29,17 +35,17 @@ window.CourseHub.features.resources = (() => {
       <article class="resource-card card flex flex-col justify-between gap-3">
         <header class="flex justify-between gap-2">
           <div class="min-w-0">
-            <h3 class="resource-title font-bold">${e(resource.title)}</h3>
-            <p class="text-xs text-mu">
+            <h3 class="resource-title font-bold text-p">${e(resource.title)}</h3>
+            <p class="text-xs text-mu mt-0.5">
               ${e(resource.subject?.name || store.getSubjectName(resource.subject?.id))}
               ${resource.description ? " · " + e(resource.description) : ""}
             </p>
           </div>
-          <span class="mono text-xs px-2 py-1 rounded bg-sv text-p h-fit">${e(extension)}</span>
+          <span class="mono text-xs px-2 py-1 rounded-md bg-sv text-p font-semibold h-fit">${e(extension)}</span>
         </header>
 
-        <div class="flex flex-wrap gap-1">
-          <span class="tag">${e(categoryLabel(resource.category))}</span>
+        <div class="flex flex-wrap gap-1.5">
+          <span class="${categoryTagClass(resource.category)}">${e(categoryLabel(resource.category))}</span>
           ${resource.academicYear ? `<span class="tag">${e(resource.academicYear)}</span>` : ""}
           <span class="tag">${e(resource.uploader?.fullName || "Unknown")}</span>
         </div>

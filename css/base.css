@@ -1,24 +1,29 @@
 /* ==========================================================
-   Base styles
-   - CSS variables (theme tokens)
-   - Reset / defaults
-   - Typography
-   - Icon helper
+   Base styles — October 6 University (O6U) Theme
+   - Palette derived from the official O6U emblem:
+     Deep Navy (#142B52), Sunset Orange (#E56E29), Nile Blue (#007AB8)
    ========================================================== */
 
 :root {
   /* Theme tokens (keep in sync with Tailwind config in index.html) */
-  --color-primary: #002c4d;
-  --color-primary-hover: #0b436e;
-  --color-secondary: #9b4500;
-  --color-surface-soft: #dee3ec;
-  --color-bg: #f7f9fb;
-  --color-surface-light: #f2f4f6;
-  --color-outline: #c2c7d0;
-  --color-muted: #42474f;
+  --color-primary: #142b52;
+  --color-primary-deep: #0c1b36;
+  --color-primary-hover: #1e3d73;
+  --color-secondary: #e56e29;
+  --color-secondary-hover: #cc5a19;
+  --color-secondary-soft: #fff1e6;
+  --color-blue: #007ab8;
+  --color-blue-soft: #e6f4fb;
+  --color-surface-soft: #e6eef9;
+  --color-bg: #f5f7fb;
+  --color-surface-light: #edf1f8;
+  --color-outline: #d6dfec;
+  --color-muted: #526075;
   --color-success: #15803d;
-  --color-error: #ba1a1a;
-  --color-text: #191c1e;
+  --color-error: #c62828;
+  --color-text: #131e30;
+  --shadow-card: 0 1px 2px rgba(20, 43, 82, 0.04), 0 8px 24px -14px rgba(20, 43, 82, 0.14);
+  --shadow-card-hover: 0 4px 12px rgba(20, 43, 82, 0.07), 0 16px 32px -16px rgba(20, 43, 82, 0.22);
 }
 
 *,
@@ -32,13 +37,17 @@ body {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--color-bg);
+  background:
+    radial-gradient(circle at 12% 0%, rgba(229, 110, 41, 0.06) 0%, transparent 32%),
+    radial-gradient(circle at 88% 4%, rgba(0, 122, 184, 0.07) 0%, transparent 34%),
+    var(--color-bg);
   color: var(--color-text);
   font-family: "IBM Plex Sans Arabic", sans-serif;
-  line-height: 1.5;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* Headings use Cairo for a stronger Arabic display look */
+/* Headings use Cairo for a sharp Arabic academic look */
 h1,
 h2,
 h3,
@@ -53,29 +62,29 @@ p {
 
 a {
   color: inherit;
+  text-decoration: none;
 }
 
 button {
   font: inherit;
 }
 
-/* Monospace helper for numbers / metadata */
+/* Monospace helper for codes / numbers */
 .mono {
   font-family: "JetBrains Mono", monospace;
 }
 
-/* Material Symbols icon helper.
-   Use: <span class="i">icon_name</span> or icon("name") in JS */
+/* Material Symbols icon helper */
 .i,
 .icon {
   font-family: "Material Symbols Outlined";
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1;
-  direction: ltr; /* icon ligatures must stay LTR inside RTL layout */
+  direction: ltr;
   display: inline-block;
   vertical-align: middle;
   font-style: normal;
   font-weight: 400;
-  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  font-variation-settings: "FILL" 0, "wght" 450, "GRAD" 0, "opsz" 24;
   user-select: none;
 }

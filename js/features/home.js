@@ -1,6 +1,6 @@
 /**
  * Feature: Home
- * Landing page view.
+ * October 6 University (O6U) academic landing page.
  */
 
 window.CourseHub = window.CourseHub || {};
@@ -13,37 +13,67 @@ window.CourseHub.features.home = (() => {
   function render() {
     const user = store.getCurrentUser();
     const state = store.getState();
-    const firstName = e(user?.fullName?.split(" ")[0] || "طالب");
+    const firstName = e(user?.fullName?.split(" ")[0] || "طالب O6U");
 
     return `
-      <section class="hero relative overflow-hidden rounded-2xl">
-        <div class="absolute inset-0 opacity-40 pointer-events-none"
-          style="background-image:radial-gradient(circle at 15% 20%,rgba(255,255,255,.35),transparent 40%),radial-gradient(circle at 85% 80%,rgba(255,255,255,.18),transparent 40%)"></div>
-        <div class="relative grid md:grid-cols-[1.2fr_.8fr] gap-6 items-center">
+      <section class="hero relative overflow-hidden rounded-3xl">
+        <img src="assets/o6u-logo.svg" alt="" aria-hidden="true" class="hero__watermark" />
+        <div class="relative grid md:grid-cols-[1.25fr_.75fr] gap-8 items-center">
           <div>
-            <span class="tag !text-p !bg-white/25">${user ? `مرحباً ${firstName}` : "مرحباً بك"}</span>
-            <h1 class="text-3xl md:text-4xl font-extrabold mt-3">كل مصادرك الدراسية<br>في مكان واحد</h1>
-            <p class="mt-3 text-sm md:text-base text-mu max-w-xl">
-              تصفّح المواد حسب التخصص والسنة والفصل، وابحث في الملفات، وارفع ملاحظاتك أو امتحاناتك السابقة.
+            <div class="hero__eyebrow">
+              <img src="assets/o6u-logo.svg" alt="" aria-hidden="true" class="w-5 h-4 object-contain" />
+              <span>جامعة 6 أكتوبر · كلية نظم المعلومات وعلوم الحاسب</span>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-extrabold mt-4 leading-tight text-white">
+              ${user ? `أهلاً ${firstName}، ` : ""}مكتبة <span class="text-[#FFB07C]">O6U</span> الدراسية
+            </h1>
+            <p class="mt-3 text-sm md:text-base text-white/80 max-w-xl leading-relaxed">
+              تصفّح مقرراتك حسب التخصص والمستوى الدراسي، واطّلع على المحاضرات والملخصات والامتحانات السابقة في مكان واحد.
             </p>
-            <div class="mt-5 flex flex-wrap gap-2">
-              <a href="#subjects" class="btn">${icon("book")} تصفّح المواد</a>
-              <a href="#resources" class="btn2">${icon("search")} ابحث في الملفات</a>
+            <div class="mt-6 flex flex-wrap gap-2.5">
+              <a href="#subjects" class="btn-accent">${icon("menu_book")} تصفّح المواد</a>
+              <a href="#resources" class="btn-hero-ghost">${icon("search")} مكتبة الملفات</a>
+              ${!user ? `<a href="#auth" class="btn-hero-ghost">${icon("login")} تسجيل الدخول</a>` : ""}
             </div>
           </div>
+
           <div class="grid grid-cols-2 gap-3">
-            <div class="card !bg-white/20"><div class="text-3xl font-extrabold text-p">${state.subjects.length}</div><div class="text-xs text-mu">مادة متاحة</div></div>
-            <div class="card !bg-white/20"><div class="text-3xl font-extrabold text-p">${state.resources.length}</div><div class="text-xs text-mu">ملف متاح</div></div>
-            <div class="card !bg-white/20"><div class="text-3xl font-extrabold text-p">${state.specializations.length}</div><div class="text-xs text-mu">تخصص</div></div>
-            <div class="card !bg-white/20"><div class="text-3xl font-extrabold text-p">4</div><div class="text-xs text-mu">سنوات دراسية</div></div>
+            <div class="hero-stat">
+              <div class="hero-stat__value">${state.subjects.length}</div>
+              <div class="hero-stat__label">مقرر دراسي</div>
+            </div>
+            <div class="hero-stat">
+              <div class="hero-stat__value">${state.resources.length}</div>
+              <div class="hero-stat__label">ملف PDF</div>
+            </div>
+            <div class="hero-stat">
+              <div class="hero-stat__value">${state.specializations.length}</div>
+              <div class="hero-stat__label">تخصص أكاديمي</div>
+            </div>
+            <div class="hero-stat">
+              <div class="hero-stat__value">4</div>
+              <div class="hero-stat__label">مستويات دراسية</div>
+            </div>
           </div>
         </div>
       </section>
 
-      <div class="mt-6 grid md:grid-cols-3 gap-4">
-        <div class="card"><div class="text-p mb-2">${icon("book")}</div><h3 class="font-bold">نظّم حسب التخصص</h3><p class="text-xs text-mu mt-1">اختر تخصصك وسنة دراستك لتظهر لك المواد والملفات المناسبة.</p></div>
-        <div class="card"><div class="text-p mb-2">${icon("search")}</div><h3 class="font-bold">ابحث بسرعة</h3><p class="text-xs text-mu mt-1">ابحث في عناوين الملفات أو المواد أو أوصافها.</p></div>
-        <div class="card"><div class="text-p mb-2">${icon("upload")}</div><h3 class="font-bold">شارك ملفاتك</h3><p class="text-xs text-mu mt-1">ارفع ملف PDF بعد تسجيل الدخول لمساعدة زملائك.</p></div>
+      <div class="mt-7 grid md:grid-cols-3 gap-4">
+        <a href="#subjects" class="card feature-card">
+          <div class="feature-card__icon feature-card__icon--navy">${icon("account_tree")}</div>
+          <h3 class="font-bold text-p mt-3">مقررات O6U بالتخصص</h3>
+          <p class="text-xs text-mu mt-1.5 leading-relaxed">تنظيم واضح للمواد حسب التخصص والسنة والفصل الدراسي.</p>
+        </a>
+        <a href="#resources" class="card feature-card">
+          <div class="feature-card__icon feature-card__icon--blue">${icon("description")}</div>
+          <h3 class="font-bold text-p mt-3">محاضرات وملخصات وامتحانات</h3>
+          <p class="text-xs text-mu mt-1.5 leading-relaxed">ابحث بسرعة وعاين ملفات PDF أو نزّلها مباشرة للمذاكرة.</p>
+        </a>
+        <a href="#upload" class="card feature-card">
+          <div class="feature-card__icon feature-card__icon--orange">${icon("upload_file")}</div>
+          <h3 class="font-bold text-p mt-3">ساهم مع دفعتك</h3>
+          <p class="text-xs text-mu mt-1.5 leading-relaxed">شارك ملخصاتك وامتحاناتك السابقة لمساعدة طلاب الجامعة.</p>
+        </a>
       </div>
     `;
   }

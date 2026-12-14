@@ -18,9 +18,14 @@ window.CourseHub.features.auth = (() => {
 
     return `
       <div class="max-w-md mx-auto">
+        <div class="auth-o6u-header">
+          <img src="assets/o6u-logo.svg" alt="شعار جامعة 6 أكتوبر" class="w-16 h-14 object-contain mx-auto" />
+          <h1 class="text-xl font-extrabold text-p mt-2">CourseHub · جامعة 6 أكتوبر</h1>
+          <p class="text-xs text-mu mt-0.5">بوابة الموارد الدراسية لطلاب O6U</p>
+        </div>
         <div class="auth-tabs flex gap-1 mb-4 bg-lo rounded-xl p-1">
-          <button class="flex-1 py-2 rounded-lg text-sm font-semibold ${!isRegister ? "bg-sv text-p" : "text-mu"}" onclick="App.setAuthTab('login')">تسجيل الدخول</button>
-          <button class="flex-1 py-2 rounded-lg text-sm font-semibold ${isRegister ? "bg-sv text-p" : "text-mu"}" onclick="App.setAuthTab('register')">إنشاء حساب</button>
+          <button class="flex-1 py-2 rounded-lg text-sm font-semibold ${!isRegister ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAuthTab('login')">تسجيل الدخول</button>
+          <button class="flex-1 py-2 rounded-lg text-sm font-semibold ${isRegister ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAuthTab('register')">إنشاء حساب</button>
         </div>
         ${isRegister ? features.register.render() : features.login.render()}
       </div>

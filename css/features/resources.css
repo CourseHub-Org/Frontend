@@ -3,6 +3,11 @@
   min-width: 0;
 }
 
+.resource-card:hover {
+  border-color: #b7c6db;
+  box-shadow: var(--shadow-card-hover);
+}
+
 .resource-title {
   overflow-wrap: anywhere;
 }
