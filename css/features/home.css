@@ -1,0 +1,12 @@
+/* Home landing hero */
+.hero {
+  padding: 2.5rem 1.5rem;
+  background: linear-gradient(135deg, #eaf0f6 0%, var(--color-bg) 55%, #fde9d7 140%);
+  color: var(--color-text);
+}
+
+@media (min-width: 768px) {
+  .hero {
+    padding: 3.5rem 3rem;
+  }
+}

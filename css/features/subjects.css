@@ -1,0 +1,8 @@
+/* Subject cards */
+.subject-card {
+  transition: border-color 0.15s ease;
+}
+
+.subject-card:hover {
+  border-color: var(--color-primary);
+}

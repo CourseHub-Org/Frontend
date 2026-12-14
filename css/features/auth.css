@@ -1,0 +1,11 @@
+/* Auth tab switcher */
+.auth-tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-radius: 0.75rem;
+  padding: 0.25rem;
+}
+
+.auth-tabs button {
+  transition: background-color 0.15s ease, color 0.15s ease;
+}

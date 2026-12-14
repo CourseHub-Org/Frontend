@@ -1,0 +1,8 @@
+/* Resource cards in the library / subject detail */
+.resource-card {
+  min-width: 0;
+}
+
+.resource-title {
+  overflow-wrap: anywhere;
+}

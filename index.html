@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CourseHub — منصة الموارد الدراسية</title>
+
+  <!-- Google Fonts: Cairo for headings, IBM Plex Sans Arabic for body, JetBrains Mono for numbers/meta -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@400;600&family=JetBrains+Mono:wght@500&display=swap"
+    rel="stylesheet"
+  />
+  <!-- Material Symbols icons (used via the .i helper class) -->
+  <link
+    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS (CDN) for utility classes used in templates -->
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script>
+    /**
+     * Tailwind theme extension.
+     * Keep these tokens in sync with the CSS custom properties in css/base.css.
+     */
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            p: '#002C4D',     // primary (deep navy)
+            pc: '#0B436E',    // primary hover
+            s: '#9B4500',     // secondary/accent (orange-brown)
+            sv: '#DEE3EC',    // soft surface
+            bg: '#F7F9FB',    // page background
+            lo: '#F2F4F6',    // light surface
+            ov: '#C2C7D0',    // outline/border
+            mu: '#42474F',    // muted text
+            ok: '#15803D',    // success
+            er: '#BA1A1A',    // error/danger
+          },
+          fontFamily: {
+            sans: ['"IBM Plex Sans Arabic"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Split styles: base -> layout -> shared components -> features -> utilities -->
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+
+  <!-- Shared components -->
+  <link rel="stylesheet" href="css/components/cards.css" />
+  <link rel="stylesheet" href="css/components/buttons.css" />
+  <link rel="stylesheet" href="css/components/forms.css" />
+  <link rel="stylesheet" href="css/components/pills.css" />
+  <link rel="stylesheet" href="css/components/tags.css" />
+  <link rel="stylesheet" href="css/components/toast.css" />
+
+  <!-- One stylesheet per feature -->
+  <link rel="stylesheet" href="css/features/home.css" />
+  <link rel="stylesheet" href="css/features/auth.css" />
+  <link rel="stylesheet" href="css/features/login.css" />
+  <link rel="stylesheet" href="css/features/register.css" />
+  <link rel="stylesheet" href="css/features/subjects.css" />
+  <link rel="stylesheet" href="css/features/resources.css" />
+  <link rel="stylesheet" href="css/features/upload.css" />
+  <link rel="stylesheet" href="css/features/profile.css" />
+  <link rel="stylesheet" href="css/features/admin.css" />
+
+  <!-- Generic helpers last so they can override feature rules -->
+  <link rel="stylesheet" href="css/utilities.css" />
+
+  <!--
+    BACKEND BASE URL
+    If the API runs on a different host/port, uncomment and set it here
+    before js/api.js loads. Otherwise paths use the current origin.
+    Example: window.CH_API_BASE_URL = "http://localhost:5000";
+  -->
+  <!-- <script>window.CH_API_BASE_URL = "http://localhost:5000";</script> -->
+</head>
+<body>
+  <!-- ==================== HEADER ==================== -->
+  <!-- Filled dynamically by the router based on route & auth state -->
+  <header class="site-header">
+    <div id="header-content" class="site-header__inner"></div>
+  </header>
+
+  <!-- ==================== MAIN APP CONTENT ==================== -->
+  <!-- The router renders the active "page" view inside this container -->
+  <main id="app" class="app-main"></main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <span>CourseHub · منصة مشاركة الملفات والموارد الدراسية</span>
+      <span>لجميع طلاب الكلية</span>
+    </div>
+  </footer>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <!-- Small transient message shown at the bottom of the screen -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- ==================== APP MODULES (vanilla JS) ==================== -->
+  <!-- Core layer -->
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/data.js"></script>
+
+  <!-- Feature modules: one file per area -->
+  <script src="js/features/home.js"></script>
+  <script src="js/features/login.js"></script>
+  <script src="js/features/register.js"></script>
+  <script src="js/features/auth.js"></script>
+  <script src="js/features/resources.js"></script>
+  <script src="js/features/subjects.js"></script>
+  <script src="js/features/upload.js"></script>
+  <script src="js/features/profile.js"></script>
+  <script src="js/features/admin.js"></script>
+
+  <!-- Routing + bootstrap (must be last) -->
+  <script src="js/router.js"></script>
+  <script src="js/init.js"></script>
+</body>
+</html>

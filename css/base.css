@@ -1,0 +1,81 @@
+/* ==========================================================
+   Base styles
+   - CSS variables (theme tokens)
+   - Reset / defaults
+   - Typography
+   - Icon helper
+   ========================================================== */
+
+:root {
+  /* Theme tokens (keep in sync with Tailwind config in index.html) */
+  --color-primary: #002c4d;
+  --color-primary-hover: #0b436e;
+  --color-secondary: #9b4500;
+  --color-surface-soft: #dee3ec;
+  --color-bg: #f7f9fb;
+  --color-surface-light: #f2f4f6;
+  --color-outline: #c2c7d0;
+  --color-muted: #42474f;
+  --color-success: #15803d;
+  --color-error: #ba1a1a;
+  --color-text: #191c1e;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: "IBM Plex Sans Arabic", sans-serif;
+  line-height: 1.5;
+}
+
+/* Headings use Cairo for a stronger Arabic display look */
+h1,
+h2,
+h3,
+.fh {
+  font-family: "Cairo", sans-serif;
+  margin: 0;
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+}
+
+/* Monospace helper for numbers / metadata */
+.mono {
+  font-family: "JetBrains Mono", monospace;
+}
+
+/* Material Symbols icon helper.
+   Use: <span class="i">icon_name</span> or icon("name") in JS */
+.i,
+.icon {
+  font-family: "Material Symbols Outlined";
+  font-size: 20px;
+  line-height: 1;
+  direction: ltr; /* icon ligatures must stay LTR inside RTL layout */
+  display: inline-block;
+  vertical-align: middle;
+  font-style: normal;
+  font-weight: 400;
+  font-variation-settings: "FILL" 0, "wght" 400, "GRAD" 0, "opsz" 24;
+  user-select: none;
+}
