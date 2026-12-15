@@ -78,11 +78,9 @@
 
   <!--
     BACKEND BASE URL
-    If the API runs on a different host/port, uncomment and set it here
-    before js/api.js loads. Otherwise paths use the current origin.
-    Example: window.CH_API_BASE_URL = "https://your-coursehub-api.example.com";
+    Configured to the deployed CourseHub API (HTTPS for GitHub Pages).
   -->
-  <!-- <script>window.CH_API_BASE_URL = "https://your-coursehub-api.example.com";</script> -->
+  <script>window.CH_API_BASE_URL = "https://course-hub.runasp.net";</script>
 </head>
 <body>
   <!-- ==================== HEADER ==================== -->
@@ -109,27 +107,27 @@
 
   <!-- ==================== APP MODULES (vanilla JS) ==================== -->
   <!-- Core layer -->
-  <script src="js/config.js?v=o6u1"></script>
-  <script src="js/utils.js?v=o6u1"></script>
-  <script src="js/demo.js?v=o6u1"></script>
-  <script src="js/api.js?v=o6u1"></script>
-  <script src="js/store.js?v=o6u1"></script>
-  <script src="js/ui.js?v=o6u1"></script>
-  <script src="js/data.js?v=o6u1"></script>
+  <script src="js/config.js?v=o6u2"></script>
+  <script src="js/utils.js?v=o6u2"></script>
+  <script src="js/demo.js?v=o6u2"></script>
+  <script src="js/api.js?v=o6u2"></script>
+  <script src="js/store.js?v=o6u2"></script>
+  <script src="js/ui.js?v=o6u2"></script>
+  <script src="js/data.js?v=o6u2"></script>
 
   <!-- Feature modules: one file per area -->
-  <script src="js/features/home.js?v=o6u1"></script>
-  <script src="js/features/login.js?v=o6u1"></script>
-  <script src="js/features/register.js?v=o6u1"></script>
-  <script src="js/features/auth.js?v=o6u1"></script>
-  <script src="js/features/resources.js?v=o6u1"></script>
-  <script src="js/features/subjects.js?v=o6u1"></script>
-  <script src="js/features/upload.js?v=o6u1"></script>
-  <script src="js/features/profile.js?v=o6u1"></script>
-  <script src="js/features/admin.js?v=o6u1"></script>
+  <script src="js/features/home.js?v=o6u2"></script>
+  <script src="js/features/login.js?v=o6u2"></script>
+  <script src="js/features/register.js?v=o6u2"></script>
+  <script src="js/features/auth.js?v=o6u2"></script>
+  <script src="js/features/resources.js?v=o6u2"></script>
+  <script src="js/features/subjects.js?v=o6u2"></script>
+  <script src="js/features/upload.js?v=o6u2"></script>
+  <script src="js/features/profile.js?v=o6u2"></script>
+  <script src="js/features/admin.js?v=o6u2"></script>
 
   <!-- Routing + bootstrap (must be last) -->
-  <script src="js/router.js?v=o6u1"></script>
-  <script src="js/init.js?v=o6u1"></script>
+  <script src="js/router.js?v=o6u2"></script>
+  <script src="js/init.js?v=o6u2"></script>
 </body>
 </html>

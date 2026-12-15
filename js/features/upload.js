@@ -49,7 +49,7 @@ window.CourseHub.features.upload = (() => {
           ${ui.field("عنوان الملف", `<input class="input" name="title" required maxlength="200" placeholder="مثال: ملخص الفصل الأول">`)}
           ${ui.field("المادة", `<select class="input" name="subjectId" required>${subjectOptions}</select>`)}
           ${ui.field("النوع", `<select class="input" name="category" required>${categoryOptions}</select>`)}
-          ${ui.field("السنة الدراسية (اختياري)", `<input class="input" type="number" name="academicYear" min="2000" max="2100" placeholder="مثال: 2025">`)}
+          ${ui.field("السنة الدراسية (اختياري)", `<input class="input" type="number" name="academicYear" min="1" max="2100" placeholder="مثال: 4 أو 2025">`)}
           ${ui.field("وصف (اختياري)", `<textarea class="input" name="description" rows="3" maxlength="1000" placeholder="وصف مختصر للملف"></textarea>`)}
           ${ui.field("الملف (PDF)", `<input class="input" name="file" type="file" accept="application/pdf,.pdf" required>`)}
           <button class="btn justify-center" type="submit">${icon("upload")} رفع الملف</button>
