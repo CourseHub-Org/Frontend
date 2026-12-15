@@ -54,9 +54,7 @@ window.CourseHub.features.resources = (() => {
         </div>
 
         <footer class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-ov">
-          <span class="mono text-xs text-mu">
-            ${utils.formatFileSize(resource.fileSize)} · ${e((resource.uploadedAt || "").slice(0, 10))}
-          </span>
+          <span class="mono text-xs text-mu" dir="ltr" style="unicode-bidi:isolate">${utils.formatFileSize(resource.fileSize)} · ${e((resource.uploadedAt || "").slice(0, 10))}</span>
           <div class="flex gap-1">
             <button class="btn2 !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}')">${icon("open_in_new")}فتح</button>
             <button class="btn !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}', true)">${icon("download")}تحميل</button>
