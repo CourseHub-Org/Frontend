@@ -32,7 +32,7 @@ window.CourseHub.config = {
     { value: "PreviousExam", label: "امتحان سابق" },
   ],
 
-  // Allowed upload extensions. Backend currently accepts PDF only.
-  ALLOWED_EXTENSIONS: ["pdf"],
+  // Allowed upload extensions. The backend must accept the same list.
+  ALLOWED_EXTENSIONS: ["pdf", "html"],
   MAX_FILE_SIZE: 20 * 1024 * 1024, // 20 MiB (backend limit)
 };

@@ -68,16 +68,6 @@ window.CourseHub.features.resources = (() => {
   }
 
   function render() {
-    if (!store.getCurrentUser()) {
-      return `
-        <div class="card max-w-lg mx-auto text-center py-10">
-          <div class="text-p mb-3">${icon("lock")}</div>
-          <h1 class="text-xl font-bold">سجّل الدخول لتصفح المكتبة</h1>
-          <p class="text-xs text-mu mt-2">عرض وتحميل الملفات يتطلب تسجيل الدخول.</p>
-          <a href="#auth" class="btn mt-4">${icon("login")} تسجيل الدخول</a>
-        </div>`;
-    }
-
     const state = store.getState();
     const filters = store.resourceFilters;
     const filtered = store.getFilteredResources();
@@ -162,7 +152,17 @@ window.CourseHub.features.resources = (() => {
       const { blob, filename } = await api.downloadResource(id, !download);
       const resource = store.getState().resources.find((item) => String(item.id) === String(id));
       const resolvedName = filename || resource?.fileName || `resource-${id}.pdf`;
-      utils.downloadBlob(blob, download ? resolvedName : null, !download);
+
+      if (!download && utils.fileExtension(resolvedName) === "html") {
+        utils.openHtmlPreview(blob, resolvedName);
+        return;
+      }
+
+      utils.downloadBlob(
+        utils.blobWithMime(blob, resolvedName),
+        download ? resolvedName : null,
+        !download
+      );
     } catch (error) {
       utils.toast(error.message || "تعذر فتح الملف", "err");
     }

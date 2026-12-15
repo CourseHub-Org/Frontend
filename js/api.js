@@ -206,6 +206,25 @@ window.CourseHub.api = (() => {
     return Boolean(demo()?.isGuestMode?.());
   }
 
+  /** A real account token or the local guest-preview session. */
+  function hasSession() {
+    return Boolean(accessToken || isGuest());
+  }
+
+  /** A real account session only — guest preview is read-only. */
+  function hasAccountSession() {
+    return Boolean(accessToken && !isGuest());
+  }
+
+  /** Block guests and signed-out visitors from mutating endpoints. */
+  function requireWriteSession() {
+    if (hasAccountSession()) return;
+    const err = new Error("سجّل الدخول أو أنشئ حساباً للمتابعة.");
+    err.status = 401;
+    err.code = "auth_required";
+    throw err;
+  }
+
   // -------------------- Authentication --------------------
 
   /** POST /api/auth/register */
@@ -277,25 +296,25 @@ window.CourseHub.api = (() => {
 
   /** GET /api/auth/me */
   function getCurrentUser() {
-    if (isGuest()) return demo().api.getCurrentUser();
+    if (isGuest() || !hasSession()) return demo().api.getCurrentUser();
     return request("/api/auth/me");
   }
 
   // -------------------- Specializations --------------------
 
   function listSpecializations(includeInactive = false) {
-    if (isGuest()) return demo().api.listSpecializations(includeInactive);
+    if (isGuest() || !hasSession()) return demo().api.listSpecializations(includeInactive);
     const qs = includeInactive ? "?includeInactive=true" : "";
     return request(`/api/specializations${qs}`);
   }
 
   function createSpecialization(data) {
-    if (isGuest()) return demo().api.createSpecialization(data);
+    requireWriteSession();
     return request("/api/specializations", { method: "POST", body: data });
   }
 
   function updateSpecialization(id, data) {
-    if (isGuest()) return demo().api.updateSpecialization(id, data);
+    requireWriteSession();
     return request(`/api/specializations/${encodeURIComponent(id)}`, {
       method: "PUT",
       body: data,
@@ -303,7 +322,7 @@ window.CourseHub.api = (() => {
   }
 
   function deleteSpecialization(id) {
-    if (isGuest()) return demo().api.deleteSpecialization(id);
+    requireWriteSession();
     return request(`/api/specializations/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
@@ -312,7 +331,7 @@ window.CourseHub.api = (() => {
   // -------------------- Subjects --------------------
 
   function listSubjects(filters = {}) {
-    if (isGuest()) return demo().api.listSubjects(filters);
+    if (isGuest() || !hasSession()) return demo().api.listSubjects(filters);
     const params = new URLSearchParams();
     if (filters.level) params.set("level", String(filters.level));
     if (filters.semester) params.set("semester", String(filters.semester));
@@ -325,17 +344,17 @@ window.CourseHub.api = (() => {
   }
 
   function getSubject(id) {
-    if (isGuest()) return demo().api.getSubject(id);
+    if (isGuest() || !hasSession()) return demo().api.getSubject(id);
     return request(`/api/subjects/${encodeURIComponent(id)}`);
   }
 
   function createSubject(data) {
-    if (isGuest()) return demo().api.createSubject(data);
+    requireWriteSession();
     return request("/api/subjects", { method: "POST", body: data });
   }
 
   function updateSubject(id, data) {
-    if (isGuest()) return demo().api.updateSubject(id, data);
+    requireWriteSession();
     return request(`/api/subjects/${encodeURIComponent(id)}`, {
       method: "PUT",
       body: data,
@@ -343,7 +362,7 @@ window.CourseHub.api = (() => {
   }
 
   function deleteSubject(id) {
-    if (isGuest()) return demo().api.deleteSubject(id);
+    requireWriteSession();
     return request(`/api/subjects/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
@@ -355,7 +374,7 @@ window.CourseHub.api = (() => {
     subjectId,
     { page = 1, pageSize = 50, order = "desc" } = {}
   ) {
-    if (isGuest()) {
+    if (isGuest() || !hasSession()) {
       return demo().api.listResourcesForSubject(subjectId, { page, pageSize, order });
     }
     const params = new URLSearchParams({
@@ -376,7 +395,7 @@ window.CourseHub.api = (() => {
     page = 1,
     pageSize = 50,
   } = {}) {
-    if (isGuest()) {
+    if (isGuest() || !hasSession()) {
       return demo().api.searchResources({ query, subjectId, category, order, page, pageSize });
     }
     const params = new URLSearchParams({
@@ -392,31 +411,31 @@ window.CourseHub.api = (() => {
   }
 
   function getResource(id) {
-    if (isGuest()) return demo().api.getResource(id);
+    if (isGuest() || !hasSession()) return demo().api.getResource(id);
     return request(`/api/resources/${encodeURIComponent(id)}`);
   }
 
-  /** Upload PDF via multipart/form-data. */
+  /** Upload a PDF/HTML file via multipart/form-data (account required). */
   function uploadResource(formData) {
-    if (isGuest()) return demo().api.uploadResource(formData);
+    requireWriteSession();
     return request("/api/resources", { method: "POST", body: formData });
   }
 
   function deleteResource(id) {
-    if (isGuest()) return demo().api.deleteResource(id);
+    requireWriteSession();
     return request(`/api/resources/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
   }
 
   /**
-   * Download a resource PDF with automatic 401 refresh retry.
+   * Download a resource file (PDF/HTML) with automatic 401 refresh retry.
    * Returns { blob, filename }.
    */
   async function downloadResource(id, inline = false, retry = true) {
-    if (isGuest()) return demo().api.downloadResource(id, inline);
+    if (isGuest() || !hasSession()) return demo().api.downloadResource(id, inline);
     const token = getAccessToken();
-    const headers = { Accept: "application/pdf" };
+    const headers = { Accept: "application/pdf,text/html" };
     if (token) headers["Authorization"] = `Bearer ${token}`;
 
     let response;

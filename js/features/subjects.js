@@ -84,6 +84,7 @@ window.CourseHub.features.subjects = (() => {
     }
 
     const user = store.getCurrentUser();
+    const canUpload = Boolean(user && !window.CourseHub.demo?.isGuestMode?.());
     const resources = store.getState().resources.filter(
       (resource) => String(resource.subject?.id ?? resource.subjectId) === String(id)
     );
@@ -103,22 +104,17 @@ window.CourseHub.features.subjects = (() => {
           <h1 class="text-2xl font-extrabold mt-1">${e(subject.name)}</h1>
           <p class="text-xs text-mu mt-1 mono">${e(subject.code)}${mappingText ? " · " + e(mappingText) : ""}</p>
         </div>
-        <a href="#upload/${e(subject.id)}" class="btn">${icon("upload")} رفع ملف لهذه المادة</a>
+        ${canUpload ? `<a href="#upload/${e(subject.id)}" class="btn">${icon("upload")} رفع ملف لهذه المادة</a>` : ""}
       </div>
 
       ${subject.description ? `<p class="text-sm text-mu mb-5">${e(subject.description)}</p>` : ""}
 
       <h2 class="font-bold mb-3">ملفات المادة (${resources.length})</h2>
-      ${!user
-        ? `<div class="card text-center text-mu py-10">
-            <p>سجّل الدخول لعرض وتحميل ملفات هذه المادة.</p>
-            <a href="#auth" class="btn mt-4">${icon("login")} تسجيل الدخول</a>
-          </div>`
-        : resources.length
-          ? `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${resources
-              .map((resource) => window.CourseHub.features.resources.resourceCard(resource, true))
-              .join("")}</div>`
-          : `<div class="card text-center text-mu py-10">لا توجد ملفات لهذه المادة بعد.</div>`}
+      ${resources.length
+        ? `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${resources
+            .map((resource) => window.CourseHub.features.resources.resourceCard(resource, store.isAdmin()))
+            .join("")}</div>`
+        : `<div class="card text-center text-mu py-10">لا توجد ملفات لهذه المادة بعد.</div>`}
     `;
   }
 

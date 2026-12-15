@@ -100,6 +100,47 @@ window.CourseHub.utils = (() => {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
+  /** Lowercase file extension without the dot. */
+  function fileExtension(filename) {
+    return (String(filename || "").split(".").pop() || "").toLowerCase();
+  }
+
+  /** Ensure the Blob has a browser-friendly MIME type for previewing. */
+  function blobWithMime(blob, filename) {
+    const ext = fileExtension(filename);
+    const mime =
+      ext === "html" ? "text/html;charset=utf-8" : ext === "pdf" ? "application/pdf" : "";
+    if (!mime || blob.type === mime) return blob;
+    return new Blob([blob], { type: mime });
+  }
+
+  /**
+   * Preview an HTML file in an isolated sandboxed iframe.
+   * Scripts may run but cannot access the CourseHub page, storage or token.
+   */
+  function openHtmlPreview(blob, filename) {
+    const reader = new FileReader();
+    reader.onerror = () => toast("تعذر قراءة ملف HTML.", "err");
+    reader.onload = () => {
+      const html = String(reader.result || "");
+      const safeName = escapeHtml(filename || "preview.html");
+      const overlay = document.createElement("div");
+      overlay.className = "file-preview-overlay";
+      overlay.setAttribute("onclick", "if (event.target === this) this.remove()");
+      overlay.innerHTML = `
+        <div class="file-preview card" role="dialog" aria-modal="true" aria-label="${safeName}">
+          <div class="file-preview__bar">
+            <span class="font-semibold truncate">${safeName}</span>
+            <button type="button" class="btn2 !px-2 !py-1" onclick="this.closest('.file-preview-overlay').remove()">إغلاق</button>
+          </div>
+          <iframe class="file-preview__frame" sandbox="allow-scripts" referrerpolicy="no-referrer"
+            title="${safeName}" srcdoc="${escapeHtml(html)}"></iframe>
+        </div>`;
+      document.body.appendChild(overlay);
+    };
+    reader.readAsText(blob);
+  }
+
   /** Re-render the current route after data changes. */
   function refresh() {
     window.CourseHub.router?.render();
@@ -120,6 +161,9 @@ window.CourseHub.utils = (() => {
     toast,
     setLoading,
     downloadBlob,
+    fileExtension,
+    blobWithMime,
+    openHtmlPreview,
     refresh,
     resetResourceFiltersFromUser,
   };

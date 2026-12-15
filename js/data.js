@@ -26,16 +26,10 @@ window.CourseHub.data = (() => {
   }
 
   /**
-   * Load all resources for authenticated users by paginating
-   * GET /api/resources/search (max pageSize 50).
-   * Skips API calls when logged out because /api/resources/* requires auth.
+   * Load all resources by paginating GET /api/resources/search (max 50).
+   * Guests use the local demo catalog so the library stays browsable.
    */
   async function loadResources() {
-    if (!store.getCurrentUser() && !api.getAccessToken()) {
-      store.patchState({ resources: [] });
-      return [];
-    }
-
     const collected = [];
     let page = 1;
     let totalPages = 1;
