@@ -1,6 +1,5 @@
 /**
- * Feature: Profile
- * Current user's account summary.
+ * Feature: Profile — Calm Arabic Account Overview
  */
 
 window.CourseHub = window.CourseHub || {};
@@ -8,38 +7,110 @@ window.CourseHub.features = window.CourseHub.features || {};
 
 window.CourseHub.features.profile = (() => {
   const store = window.CourseHub.store;
-  const { escapeHtml: e } = window.CourseHub.utils;
+  const utils = window.CourseHub.utils;
+  const ui = window.CourseHub.ui;
+  const { escapeHtml: e, icon } = utils;
 
   function render() {
     const user = store.getCurrentUser();
     if (!user) {
-      return `<div class="card">سجّل الدخول لعرض ملفك الشخصي. <a href="#auth" class="text-p underline">تسجيل الدخول</a></div>`;
+      return ui.emptyState({
+        iconName: "person_outline",
+        title: "لم تسجل الدخول بعد",
+        desc: "سجّل الدخول لعرض بياناتك الأكاديمية ومساهماتك في المكتبة.",
+        actionHtml: `<a href="#auth" class="q-btn q-btn--primary q-btn--sm">تسجيل الدخول</a>`,
+      });
     }
 
     const specialization = store.getSpecializationById(user.specialization?.id);
-    const uploaded = store
-      .getState()
-      .resources.filter((resource) => String(resource.uploader?.id) === String(user.id));
+    const uploaded = store.getMyUploadedResources();
+    const saved = store.getBookmarkedResources();
 
     return `
-      <div class="max-w-3xl mx-auto">
-        <div class="flex items-center justify-between gap-3 mb-5">
-          <div>
-            <h1 class="text-2xl font-extrabold text-p">ملفي الشخصي</h1>
-            <p class="text-xs text-mu mt-0.5">جامعة 6 أكتوبر · O6U</p>
+      <div class="q-content__inner--narrow">
+        <div class="q-page-head">
+          <div style="display: flex; align-items: center; gap: 12px;">
+            <img src="assets/o6u-logo.svg" alt="شعار جامعة 6 أكتوبر" class="q-brand__logo" style="inline-size: 42px; block-size: 42px;" />
+            <div>
+              <h1 class="q-page-head__title">${e(user.fullName)}</h1>
+              <p class="meta-line" style="margin-block-start: 2px;">
+                <span>${e(utils.roleLabel(user.role))}</span>
+                <span class="meta-dot">·</span>
+                <span>${e(specialization?.name || user.specialization?.name || "—")}</span>
+              </p>
+            </div>
           </div>
-          <img src="assets/o6u-logo.svg" alt="شعار جامعة 6 أكتوبر" class="w-11 h-9 object-contain" />
+
+          <div class="q-page-head__actions">
+            <button type="button" class="q-btn q-btn--secondary" onclick="App.logout()">
+              ${icon("logout", "q-icon--sm")}
+              <span>تسجيل الخروج</span>
+            </button>
+          </div>
         </div>
-        <div class="profile-grid card grid sm:grid-cols-2">
-          <div><div class="text-xs text-mu">الاسم</div><div class="font-semibold">${e(user.fullName)}</div></div>
-          <div><div class="text-xs text-mu">البريد الإلكتروني</div><div class="font-semibold" dir="ltr">${e(user.email)}</div></div>
-          <div><div class="text-xs text-mu">الرقم الجامعي</div><div class="font-semibold mono" dir="ltr">${e(user.studentCode || "—")}</div></div>
-          <div><div class="text-xs text-mu">الدور</div><div class="font-semibold">${e(user.role)}</div></div>
-          <div><div class="text-xs text-mu">التخصص</div><div class="font-semibold">${e(specialization?.name || user.specialization?.name || "—")}</div></div>
-          <div><div class="text-xs text-mu">سنة القبول</div><div class="font-semibold">${e(user.enrollmentYear || "—")}</div></div>
-          ${user.suggestedLevel ? `<div><div class="text-xs text-mu">المستوى المقترح</div><div class="font-semibold">Year ${e(user.suggestedLevel)}</div></div>` : ""}
-          <div><div class="text-xs text-mu">عدد الملفات التي رفعتها</div><div class="font-semibold">${uploaded.length}</div></div>
+
+        <div class="q-panel" style="margin-block-end: 24px;">
+          <div class="q-kv-list">
+            <div class="q-kv">
+              <span class="q-kv__label">الاسم الكامل</span>
+              <span class="q-kv__value">${e(user.fullName)}</span>
+            </div>
+            <div class="q-kv">
+              <span class="q-kv__label">البريد الإلكتروني</span>
+              <span class="q-kv__value">${e(user.email)}</span>
+            </div>
+            <div class="q-kv">
+              <span class="q-kv__label">الرقم الجامعي</span>
+              <span class="q-kv__value q-nums">${e(user.studentCode || "—")}</span>
+            </div>
+            <div class="q-kv">
+              <span class="q-kv__label">الصفة</span>
+              <span class="q-kv__value">${e(utils.roleLabel(user.role))}</span>
+            </div>
+            <div class="q-kv">
+              <span class="q-kv__label">التخصص</span>
+              <span class="q-kv__value">${e(specialization?.name || user.specialization?.name || "—")}</span>
+            </div>
+            <div class="q-kv">
+              <span class="q-kv__label">سنة القبول</span>
+              <span class="q-kv__value q-nums">${e(user.enrollmentYear || "—")}</span>
+            </div>
+            ${
+              user.suggestedLevel
+                ? `
+                  <div class="q-kv">
+                    <span class="q-kv__label">المستوى المقترح</span>
+                    <span class="q-kv__value q-nums">${e(utils.levelLabel(user.suggestedLevel))}</span>
+                  </div>
+                `
+                : ""
+            }
+            <div class="q-kv">
+              <span class="q-kv__label">المساهمات والمحفوظات</span>
+              <span class="q-kv__value q-nums">${uploaded.length} مرفوع · ${saved.length} محفوظ</span>
+            </div>
+          </div>
         </div>
+
+        <section>
+          <div class="q-section-head">
+            <h2 class="q-section-head__title">أحدث مساهماتك</h2>
+            <a href="#upload" class="q-section-head__link">
+              ${icon("add", "q-icon--sm")}
+              <span>رفع مورد جديد</span>
+            </a>
+          </div>
+          ${
+            uploaded.length
+              ? `<div class="q-list q-list--framed">${uploaded.slice(0, 6).map((r) => ui.renderResourceRow(r)).join("")}</div>`
+              : ui.emptyState({
+                  iconName: "history_edu",
+                  title: "لا توجد مساهمات بعد",
+                  desc: "شارك ملخصاتك أو اختباراتك السابقة مع زملائك.",
+                  actionHtml: `<a href="#upload" class="q-btn q-btn--primary q-btn--sm">رفع مورد جديد</a>`,
+                })
+          }
+        </section>
       </div>
     `;
   }

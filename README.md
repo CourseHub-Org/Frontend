@@ -198,9 +198,9 @@ Resources:
 | `GET` | `/api/resources/subject/{subjectId}?page=&pageSize=&order=` | List resources for a subject (auth) |
 | `GET` | `/api/resources/search?query=&subjectId=&category=&page=&pageSize=` | Search resources (auth) |
 | `GET` | `/api/resources/{id}` | Resource metadata (auth) |
-| `POST` | `/api/resources` | Upload PDF via `multipart/form-data` |
+| `POST` | `/api/resources` | Upload PDF or HTML via `multipart/form-data` |
 | `DELETE` | `/api/resources/{id}` | Delete resource |
-| `GET` | `/api/resources/{id}/download?inline=` | Preview/download PDF (auth) |
+| `GET` | `/api/resources/{id}/download?inline=` | Preview/download PDF or HTML (auth) |
 
 API reference: <https://l72qm55bob.apidog.io/>
 
