@@ -28,11 +28,6 @@
 
   document.addEventListener("DOMContentLoaded", async () => {
     router.init();
-    const demo = window.CourseHub.demo;
-    if (demo?.needsBaseUrl?.() && !demo?.isGuestMode?.()) {
-      utils.refresh();
-      return;
-    }
     try {
       await data.loadAllData();
       utils.refresh();

@@ -48,7 +48,7 @@ window.CourseHub.features.auth = (() => {
   }
 
   async function loadCurrentUser() {
-    if (!api.getAccessToken() && !window.CourseHub.demo?.isGuestMode?.()) {
+    if (store.isGuest() || !api.getAccessToken()) {
       store.setCurrentUser(null);
       updateHeader();
       return null;
@@ -72,6 +72,7 @@ window.CourseHub.features.auth = (() => {
     } catch (_) {
       // Clear locally even if the backend call fails.
     }
+    store.setGuestMode(false);
     store.setCurrentUser(null);
     store.patchState({ resources: [] });
     utils.resetResourceFiltersFromUser();

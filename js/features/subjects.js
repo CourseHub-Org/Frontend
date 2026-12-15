@@ -83,8 +83,7 @@ window.CourseHub.features.subjects = (() => {
       return `<div class="card">المادة غير موجودة. <a href="#subjects" class="text-p underline">العودة للمواد</a></div>`;
     }
 
-    const user = store.getCurrentUser();
-    const canUpload = Boolean(user && !window.CourseHub.demo?.isGuestMode?.());
+    const canUpload = store.canUpload();
     const resources = store.getState().resources.filter(
       (resource) => String(resource.subject?.id ?? resource.subjectId) === String(id)
     );

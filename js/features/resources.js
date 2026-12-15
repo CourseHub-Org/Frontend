@@ -12,7 +12,10 @@ window.CourseHub.features.resources = (() => {
   const utils = window.CourseHub.utils;
   const ui = window.CourseHub.ui;
   const config = window.CourseHub.config;
+  const data = window.CourseHub.data;
   const { escapeHtml: e, icon } = utils;
+  let searchTimer = null;
+  let searchSequence = 0;
 
   function categoryLabel(category) {
     const match = config.CATEGORIES.find((item) => item.value === category);
@@ -124,16 +127,13 @@ window.CourseHub.features.resources = (() => {
   function setResourceFilter(key, value) {
     store.resourceFilters[key] = value;
 
-    // Keep focus in the search field by updating only the results grid.
-    if (key === "query" && location.hash.startsWith("#resources")) {
-      const grid = document.getElementById("resources-grid");
-      const filtered = store.getFilteredResources();
-      if (grid) {
-        grid.innerHTML = filtered.length
-          ? filtered.map((resource) => resourceCard(resource, true)).join("")
-          : `<div class="card text-center text-mu py-12 col-span-full">لا توجد ملفات مطابقة.</div>`;
-        const counter = document.getElementById("resources-count");
-        if (counter) counter.textContent = `${filtered.length} ملف متاح`;
+    // Searchable filters are sent to the Live API instead of relying only
+    // on a local demo/search dataset. Other academic filters remain local.
+    if (["query", "subjectId", "category"].includes(key)) {
+      if (location.hash.startsWith("#resources")) {
+        searchSequence += 1; // Invalidate any in-flight search using older filters.
+        if (searchTimer) clearTimeout(searchTimer);
+        searchTimer = setTimeout(runLiveSearch, key === "query" ? 300 : 0);
         return;
       }
     }
@@ -141,9 +141,59 @@ window.CourseHub.features.resources = (() => {
     utils.refresh();
   }
 
-  function resetResourceFilters() {
+  async function runLiveSearch() {
+    const requestId = ++searchSequence;
+    const filters = store.resourceFilters;
+    const query = String(filters.query || "").trim();
+    const subjectId = filters.subjectId !== "all" ? filters.subjectId : undefined;
+    const category = filters.category !== "all" ? filters.category : undefined;
+
+    try {
+      let resources;
+      if (!query && !subjectId && !category) {
+        resources = await data.loadResources();
+      } else {
+        const result = await api.searchResources({
+          query,
+          subjectId,
+          category,
+          page: 1,
+          pageSize: 50,
+          order: "desc",
+        });
+        resources = Array.isArray(result) ? result : result?.items || [];
+        if (requestId !== searchSequence) return;
+        store.patchState({ resources });
+      }
+
+      if (requestId !== searchSequence) return;
+      const filtered = store.getFilteredResources();
+      const grid = document.getElementById("resources-grid");
+      if (grid) {
+        grid.innerHTML = filtered.length
+          ? filtered.map((resource) => resourceCard(resource, true)).join("")
+          : `<div class="card text-center text-mu py-12 col-span-full">لا توجد ملفات مطابقة.</div>`;
+      }
+      const counter = document.getElementById("resources-count");
+      if (counter) counter.textContent = `${filtered.length} ملف متاح`;
+    } catch (error) {
+      if (requestId === searchSequence) {
+        utils.toast(error?.message || "تعذر البحث في الملفات", "err");
+      }
+    }
+  }
+
+  async function resetResourceFilters() {
+    if (searchTimer) clearTimeout(searchTimer);
+    searchSequence += 1;
     store.resetResourceFilters();
     utils.refresh();
+    try {
+      await data.loadResources();
+      utils.refresh();
+    } catch (error) {
+      utils.toast(error?.message || "تعذر تحميل الملفات", "err");
+    }
   }
 
   async function openFile(id, download = false) {

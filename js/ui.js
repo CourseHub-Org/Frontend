@@ -74,7 +74,7 @@ window.CourseHub.ui = (() => {
       ["home", "الرئيسية"],
       ["subjects", "المواد"],
       ["resources", "الملفات"],
-      ["upload", "رفع ملف"],
+      ...(store.canUpload() ? [["upload", "رفع ملف"]] : []),
       ...(store.isAdmin() ? [["admin", "لوحة الأدمن"]] : []),
     ];
 
@@ -85,19 +85,17 @@ window.CourseHub.ui = (() => {
       })
       .join("");
 
-    const demo = window.CourseHub.demo;
-    const showBackendPill = Boolean(demo && (demo.isGuestMode() || demo.needsBaseUrl()));
-    const backendPill = showBackendPill
-      ? `<span class="o6u-status-pill" title="اضبط window.CH_API_BASE_URL في index.html أو js/config.js">${icon("cloud_off")} ${demo.isGuestMode() ? "ضيف · يلزم رابط الخادم" : "يلزم رابط الخادم"}</span>`
-      : "";
-
-    const actions = user
+    const actions = store.isGuest()
       ? `
-        ${backendPill}
-        <a href="#profile" class="btn2 !py-1.5">${icon("person")}<span>${e(user.fullName?.split(" ")[0] || "حسابي")}</span></a>
-        <button class="btn2 !py-1.5" onclick="App.logout()" aria-label="تسجيل الخروج">${icon("logout")}</button>
+        <span class="text-xs font-semibold text-mu">وضع الضيف</span>
+        <button class="btn2 !py-1.5" onclick="App.logout()" aria-label="إنهاء وضع الضيف">إنهاء المعاينة</button>
       `
-      : `${backendPill}<a href="#auth" class="btn !py-1.5">${icon("login")}<span>تسجيل الدخول</span></a>`;
+      : user
+        ? `
+          <a href="#profile" class="btn2 !py-1.5">${icon("person")}<span>${e(user.fullName?.split(" ")[0] || "حسابي")}</span></a>
+          <button class="btn2 !py-1.5" onclick="App.logout()" aria-label="تسجيل الخروج">${icon("logout")}</button>
+        `
+        : `<a href="#auth" class="btn !py-1.5">${icon("login")}<span>تسجيل الدخول</span></a>`;
 
     return `
       <a href="#home" class="brand-lockup" aria-label="الصفحة الرئيسية — جامعة 6 أكتوبر">

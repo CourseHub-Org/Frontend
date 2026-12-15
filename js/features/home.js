@@ -69,11 +69,12 @@ window.CourseHub.features.home = (() => {
           <h3 class="font-bold text-p mt-3">محاضرات وملخصات وامتحانات</h3>
           <p class="text-xs text-mu mt-1.5 leading-relaxed">ابحث بسرعة وعاين ملفات PDF أو نزّلها مباشرة للمذاكرة.</p>
         </a>
-        <a href="#upload" class="card feature-card">
-          <div class="feature-card__icon feature-card__icon--orange">${icon("upload_file")}</div>
-          <h3 class="font-bold text-p mt-3">ساهم مع دفعتك</h3>
-          <p class="text-xs text-mu mt-1.5 leading-relaxed">شارك ملخصاتك وامتحاناتك السابقة لمساعدة طلاب الجامعة.</p>
-        </a>
+        ${store.canUpload() ? `
+          <a href="#upload" class="card feature-card">
+            <div class="feature-card__icon feature-card__icon--orange">${icon("upload_file")}</div>
+            <h3 class="font-bold text-p mt-3">ساهم مع دفعتك</h3>
+            <p class="text-xs text-mu mt-1.5 leading-relaxed">شارك ملخصاتك وامتحاناتك السابقة لمساعدة طلاب الجامعة.</p>
+          </a>` : ""}
       </div>
     `;
   }

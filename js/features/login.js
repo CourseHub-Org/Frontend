@@ -25,16 +25,20 @@ window.CourseHub.features.login = (() => {
   }
 
   async function loginAsGuest() {
-    const demo = window.CourseHub.demo;
-    if (!demo) return;
-    const session = demo.enterGuestMode();
-    api.setAccessToken(session.accessToken);
-    store.setCurrentUser(session.user);
-    await window.CourseHub.data.loadAllData();
-    store.resetResourceFilters();
-    utils.toast("تتم المعاينة بحساب ضيف", "info");
-    if (location.hash === "#home") utils.refresh();
-    else location.hash = "home";
+    // Guest is an anonymous read-only access mode, not a Demo API session.
+    api.setAccessToken(null);
+    store.setCurrentUser(null);
+    store.setGuestMode(true);
+
+    try {
+      await window.CourseHub.data.loadAllData();
+      store.resetResourceFilters();
+      utils.toast("أنت تتصفح كضيف باستخدام بيانات الخادم المباشر", "info");
+      if (location.hash === "#home") utils.refresh();
+      else location.hash = "home";
+    } catch (error) {
+      utils.toast(error?.message || "تعذر تحميل المحتوى من الخادم", "err");
+    }
   }
 
   async function submitLogin(event) {
@@ -49,6 +53,7 @@ window.CourseHub.features.login = (() => {
         email: String(formData.email || "").trim(),
         password: String(formData.password || ""),
       });
+      store.setGuestMode(false);
       if (result?.user) store.setCurrentUser(result.user);
       await window.CourseHub.data.loadAllData();
       utils.resetResourceFiltersFromUser();

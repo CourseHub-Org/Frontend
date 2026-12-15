@@ -15,14 +15,15 @@ window.CourseHub.features.upload = (() => {
   const { icon } = utils;
 
   function render(preselectedSubjectId = "") {
-    const isGuest = Boolean(window.CourseHub.demo?.isGuestMode?.());
-    if (!store.getCurrentUser() || isGuest) {
+    if (!store.canUpload()) {
+      const user = store.getCurrentUser();
+      const guestOrVisitor = store.isGuest() || !user;
       return `
         <div class="card max-w-lg mx-auto text-center py-10">
           <div class="text-p mb-3">${icon("lock")}</div>
-          <h1 class="text-xl font-bold">أنشئ حساباً لرفع ملف</h1>
-          <p class="text-xs text-mu mt-2">المعاينة كضيف تسمح بالتصفح والتحميل فقط. رفع الملفات يتطلب حساباً.</p>
-          <a href="#auth" class="btn mt-4" onclick="App.setAuthTab('register')">${icon("login")} إنشاء حساب</a>
+          <h1 class="text-xl font-bold">${guestOrVisitor ? "أنشئ حساب طالب لرفع ملف" : "رفع الملفات متاح لحسابات الطلاب فقط"}</h1>
+          <p class="text-xs text-mu mt-2">${guestOrVisitor ? "يمكنك التصفح والبحث وتحميل الملفات كضيف. رفع الملفات يتطلب حساب طالب." : "حسابك الحالي لا يمتلك صلاحية رفع الملفات."}</p>
+          ${guestOrVisitor ? `<a href="#auth" class="btn mt-4" onclick="App.setAuthTab('register')">${icon("login")} إنشاء حساب</a>` : ""}
         </div>`;
     }
 
@@ -61,8 +62,8 @@ window.CourseHub.features.upload = (() => {
 
   async function submitUpload(event) {
     event.preventDefault();
-    if (window.CourseHub.demo?.isGuestMode?.()) {
-      return utils.toast("الرفع يتطلب حساباً. أنشئ حساباً أولاً.", "err");
+    if (!store.canUpload()) {
+      return utils.toast("رفع الملفات متاح لحسابات الطلاب فقط.", "err");
     }
     const form = event.target;
     const button = form.querySelector('button[type="submit"]');

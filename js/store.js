@@ -10,6 +10,19 @@
 window.CourseHub = window.CourseHub || {};
 
 window.CourseHub.store = (() => {
+  let guestMode = false;
+  try {
+    guestMode = sessionStorage.getItem("coursehub_guest_mode") === "1";
+  } catch (_) {
+    guestMode = false;
+  }
+
+  // A persisted Guest session is always anonymous. Never reuse a stale
+  // account token while the browser is in Guest Mode.
+  if (guestMode) {
+    window.CourseHub.api?.setAccessToken(null);
+  }
+
   let state = {
     currentUser: null,
     specializations: [],
@@ -43,14 +56,37 @@ window.CourseHub.store = (() => {
     state.currentUser = user || null;
   }
 
+  function setGuestMode(enabled) {
+    guestMode = Boolean(enabled);
+    if (guestMode) state.currentUser = null;
+    try {
+      if (guestMode) sessionStorage.setItem("coursehub_guest_mode", "1");
+      else sessionStorage.removeItem("coursehub_guest_mode");
+    } catch (_) {
+      // Guest mode still works for the current page if storage is unavailable.
+    }
+  }
+
   // -------------------- Selectors --------------------
 
   function getCurrentUser() {
     return state.currentUser;
   }
 
+  function isGuest() {
+    return guestMode;
+  }
+
   function isAdmin() {
     return String(getCurrentUser()?.role || "").toLowerCase() === "admin";
+  }
+
+  function isStudent() {
+    return String(getCurrentUser()?.role || "").toLowerCase() === "student";
+  }
+
+  function canUpload() {
+    return isStudent();
   }
 
   function getSpecializationById(id) {
@@ -186,6 +222,7 @@ window.CourseHub.store = (() => {
     getState,
     patchState,
     setCurrentUser,
+    setGuestMode,
 
     // UI state
     authTab: { get: () => authTab, set: (v) => { authTab = v; } },
@@ -195,6 +232,9 @@ window.CourseHub.store = (() => {
 
     // selectors
     getCurrentUser,
+    isGuest,
+    isStudent,
+    canUpload,
     isAdmin,
     getSpecializationById,
     getSubjectById,

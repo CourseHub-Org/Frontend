@@ -26,8 +26,8 @@ window.CourseHub.data = (() => {
   }
 
   /**
-   * Load all resources by paginating GET /api/resources/search (max 50).
-   * Guests use the local demo catalog so the library stays browsable.
+   * Load all resources from the Live API by paginating GET /api/resources/search (max 50).
+   * Guest and authenticated users use the same backend data source.
    */
   async function loadResources() {
     const collected = [];
