@@ -400,19 +400,9 @@ window.CourseHub.api = (() => {
 
   /** Upload a PDF/HTML file via multipart/form-data (Student or Admin). */
   function uploadResource(formData) {
-<<<<<<< HEAD
     requireStudentSession();
     return request("/api/resources", { method: "POST", body: formData });
   }
-=======
-  requireRole(["student", "admin"]);
-
-  return request("/api/resources", {
-    method: "POST",
-    body: formData,
-  });
-}
->>>>>>> 5f50439 (el mara de bgad adding a smart search , handling UI of non loged in user, fix uploading issue of the Admin)
 
   function deleteResource(id) {
     requireAdminSession();
