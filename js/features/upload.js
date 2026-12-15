@@ -428,7 +428,12 @@ window.CourseHub.features.upload = (() => {
 
     const hidden = document.getElementById("upload-subject-id");
 
-    if (hidden) hidden.value = "";
+    const picked = hidden?.value ? store.getSubjectById(hidden.value) : null;
+    if (picked && normalizeSearch(picked.name) !== normalizeSearch(query)) {
+      hidden.value = "";
+    } else if (!picked && hidden) {
+      hidden.value = "";
+    }
 
     renderSuggestions(
       "upload-subject-suggestions",

@@ -400,7 +400,7 @@ window.CourseHub.api = (() => {
 
   /** Upload a PDF/HTML file via multipart/form-data (Student or Admin). */
   function uploadResource(formData) {
-    requireStudentSession();
+    requireRole(["student", "admin"]);
     return request("/api/resources", { method: "POST", body: formData });
   }
 
