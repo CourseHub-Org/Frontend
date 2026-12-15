@@ -7,3 +7,10 @@
 .hidden {
   display: none !important;
 }
+
+/* Keep "470 KB · 2026-12-15" in the correct order inside RTL pages */
+.mono {
+  direction: ltr;
+  unicode-bidi: isolate;
+  display: inline-block;
+}
