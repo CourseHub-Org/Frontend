@@ -35,6 +35,9 @@ window.CourseHub.features.auth = (() => {
   function setAuthTab(tab) {
     store.authTab.set(tab);
     utils.refresh();
+    if (tab === "register") {
+      window.CourseHub.features.register?.ensureSpecializations?.(false);
+    }
   }
 
   function updateHeader() {
@@ -45,22 +48,12 @@ window.CourseHub.features.auth = (() => {
   }
 
   async function loadCurrentUser() {
+    if (!api.getAccessToken() && !window.CourseHub.demo?.isGuestMode?.()) {
+      store.setCurrentUser(null);
+      updateHeader();
+      return null;
+    }
     try {
-      if (!api.getAccessToken()) {
-        const refreshed = await api.refreshToken();
-        if (refreshed?.user) {
-          store.setCurrentUser(refreshed.user);
-          updateHeader();
-          return refreshed.user;
-        }
-      }
-
-      if (!api.getAccessToken()) {
-        store.setCurrentUser(null);
-        updateHeader();
-        return null;
-      }
-
       const user = await api.getCurrentUser();
       store.setCurrentUser(user);
       updateHeader();
