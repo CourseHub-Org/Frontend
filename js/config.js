@@ -1,0 +1,38 @@
+/**
+ * ==========================================================
+ * Config / constants
+ * ----------------------------------------------------------
+ * Central place for fixed values and backend settings.
+ *
+ * BACKEND BASE URL:
+ * Set API_BASE_URL below (or set window.CH_API_BASE_URL in
+ * index.html before js/config.js loads). Every request in
+ * the app uses this value.
+ *
+ * Example:
+ *   API_BASE_URL: "https://your-coursehub-api.example.com"
+ * ==========================================================
+ */
+
+window.CourseHub = window.CourseHub || {};
+
+window.CourseHub.config = {
+  // ----- Backend -----
+  API_BASE_URL: String(window.CH_API_BASE_URL ?? "https://coursehub-app.runasp.net").replace(/\/+$/, ""),
+  TOKEN_KEY: "coursehub_access_token",
+
+  // ----- Static UI options (aligned with backend schemas) -----
+  YEARS: ["Year 1", "Year 2", "Year 3", "Year 4"],
+  TERMS: ["Semester 1", "Semester 2"],
+
+  // Backend resource categories (upload form / filters)
+  CATEGORIES: [
+    { value: "LectureNotes", label: "ملاحظات محاضرات" },
+    { value: "Summary", label: "ملخص" },
+    { value: "PreviousExam", label: "امتحان سابق" },
+  ],
+
+  // Allowed upload extensions. The backend must accept the same list.
+  ALLOWED_EXTENSIONS: ["pdf", "html"],
+  MAX_FILE_SIZE: 20 * 1024 * 1024, // 20 MiB (backend limit)
+};

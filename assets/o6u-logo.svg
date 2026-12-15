@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 165" fill="none" role="img" aria-label="October 6 University Logo">
+  <!-- Rising Sunset Orange Sun with Pyramid Cutout -->
+  <path
+    d="M100 6C50.5 6 12 45 12 94c0 6.8.8 13.4 2.4 19.7L100 28.5l85.6 85.2c1.6-6.3 2.4-12.9 2.4-19.7C188 45 149.5 6 100 6Z"
+    fill="#E56E29"
+  />
+  <!-- Iconic O6U Pediment & Five Arches (Deep Slate Navy) -->
+  <path
+    d="M100 84L4 128.5h18.5a11.5 11.5 0 0 1 23 0h10a11.5 11.5 0 0 1 23 0h10a11.5 11.5 0 0 1 23 0h10a11.5 11.5 0 0 1 23 0h10a11.5 11.5 0 0 1 23 0H196L100 84Z"
+    fill="#243566"
+  />
+  <!-- Five Base Pillar Blocks -->
+  <rect x="22.5" y="133" width="23" height="13.5" rx="1" fill="#243566" />
+  <rect x="55.5" y="133" width="23" height="13.5" rx="1" fill="#243566" />
+  <rect x="88.5" y="133" width="23" height="13.5" rx="1" fill="#243566" />
+  <rect x="121.5" y="133" width="23" height="13.5" rx="1" fill="#243566" />
+  <rect x="154.5" y="133" width="23" height="13.5" rx="1" fill="#243566" />
+  <!-- Nile Cerulean Reflection Diamond -->
+  <path d="M100 150.5L150 157.5L100 164L50 157.5Z" fill="#007AB8" />
+</svg>

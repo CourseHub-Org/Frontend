@@ -1,0 +1,163 @@
+/* ==========================================================
+   Layout — O6U Header, Brand Lockup, Navigation & Footer
+   ========================================================== */
+
+.site-header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.9);
+  border-bottom: 1px solid var(--color-outline);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* Signature O6U tri-color university bar (Navy -> Sunset Orange -> Nile Blue) */
+.site-header::before {
+  content: "";
+  display: block;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-blue) 0%, var(--color-secondary) 50%, var(--color-primary) 100%);
+}
+
+.site-header__inner {
+  max-width: 74rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0.65rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+@media (min-width: 768px) {
+  .site-header__inner {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  text-decoration: none;
+}
+
+.brand-emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--color-outline);
+  box-shadow: 0 2px 8px rgba(20, 43, 82, 0.08);
+  flex-shrink: 0;
+}
+
+.brand-emblem img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.o6u-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--color-secondary-soft);
+  color: var(--color-secondary-hover);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.site-nav {
+  align-items: center;
+}
+
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nav-link:hover {
+  background: var(--color-surface-light);
+  color: var(--color-primary);
+}
+
+.nav-link.is-active {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.o6u-status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: var(--color-secondary-soft);
+  border: 1px solid rgba(229, 110, 41, 0.25);
+  color: var(--color-secondary-hover);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.o6u-status-pill .i {
+  font-size: 14px;
+}
+
+.app-main {
+  flex: 1;
+  width: 100%;
+  max-width: 74rem;
+  margin: 0 auto;
+  padding: 1.75rem 1rem 2.75rem;
+}
+
+@media (min-width: 768px) {
+  .app-main {
+    padding: 2.25rem 1.5rem 3.5rem;
+  }
+}
+
+.site-footer {
+  border-top: 1px solid var(--color-outline);
+  background: #fff;
+}
+
+.site-footer__inner {
+  max-width: 74rem;
+  margin: 0 auto;
+  padding: 1.15rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+@media (min-width: 768px) {
+  .site-footer__inner {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}

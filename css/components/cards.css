@@ -1,0 +1,9 @@
+/* Card container used across every feature. */
+.card {
+  background: #fff;
+  border: 1px solid var(--color-outline);
+  border-radius: 1.125rem;
+  padding: 1.25rem;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}

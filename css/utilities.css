@@ -1,0 +1,9 @@
+/* ==========================================================
+   Utilities
+   Small generic helpers used across the app.
+   ========================================================== */
+
+/* JS toggles this class to hide elements */
+.hidden {
+  display: none !important;
+}
