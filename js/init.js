@@ -1,20 +1,19 @@
 /**
  * ==========================================================
- * App bootstrap
- * ----------------------------------------------------------
- * Builds the global App object from feature actions, loads
- * backend data, then starts the router.
+ * App bootstrap — المكتبة (Production)
  * ==========================================================
  */
 
 (function () {
   const features = window.CourseHub.features;
+  const ui = window.CourseHub.ui;
   const utils = window.CourseHub.utils;
+  const store = window.CourseHub.store;
   const data = window.CourseHub.data;
   const router = window.CourseHub.router;
 
-  /** Global used by inline handlers in feature templates. */
   window.App = {
+    ...ui.actions,
     ...features.auth.actions,
     ...features.login.actions,
     ...features.register.actions,
@@ -26,13 +25,38 @@
     toast: (message, type) => utils.toast(message, type),
   };
 
-  document.addEventListener("DOMContentLoaded", async () => {
-    router.init();
-    const demo = window.CourseHub.demo;
-    if (demo?.needsBaseUrl?.() && !demo?.isGuestMode?.()) {
-      utils.refresh();
+  document.addEventListener("keydown", (event) => {
+    const tag = String(event.target?.tagName || "").toLowerCase();
+    const isTyping = tag === "input" || tag === "textarea" || tag === "select" || event.target?.isContentEditable;
+
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+      event.preventDefault();
+      if (store.commandPaletteOpen.get()) ui.actions.closeCommandPalette();
+      else ui.actions.openCommandPalette();
       return;
     }
+
+    if (event.key === "/" && !isTyping && !store.commandPaletteOpen.get()) {
+      event.preventDefault();
+      ui.actions.openCommandPalette();
+      return;
+    }
+
+    if (event.key === "Escape") {
+      if (store.commandPaletteOpen.get()) {
+        ui.actions.closeCommandPalette();
+      } else if (store.previewFullscreen.get()) {
+        ui.actions.togglePreviewFullscreen();
+      } else if (store.selectedResourceId.get()) {
+        ui.actions.closePreview();
+      }
+    }
+  });
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    store.setTheme(store.getTheme());
+    router.init();
+
     try {
       await data.loadAllData();
       utils.refresh();

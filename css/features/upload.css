@@ -1,9 +1,0 @@
-/* Upload form */
-.upload-form {
-  gap: 1rem;
-}
-
-.upload-hint {
-  font-size: 0.75rem;
-  color: var(--color-muted);
-}

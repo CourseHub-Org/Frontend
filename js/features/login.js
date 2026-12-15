@@ -1,6 +1,5 @@
 /**
- * Feature: Login
- * Sign-in form + submit handler.
+ * Feature: Login — Production sign-in form
  */
 
 window.CourseHub = window.CourseHub || {};
@@ -15,26 +14,21 @@ window.CourseHub.features.login = (() => {
 
   function render() {
     return `
-      <form class="card grid gap-3" onsubmit="App.submitLogin(event)">
-        ${ui.field("البريد الإلكتروني", `<input class="input" type="email" name="email" autocomplete="email" required placeholder="ex@example.com" dir="ltr">`)}
-        ${ui.field("كلمة المرور", `<input class="input" type="password" name="password" autocomplete="current-password" required dir="ltr">`)}
-        <button class="btn login-submit justify-center" type="submit">${icon("login")} تسجيل الدخول</button>
-        <button class="btn2 justify-center" type="button" onclick="App.loginAsGuest()">${icon("visibility")} معاينة كضيف</button>
+      <form class="q-panel q-form-grid" onsubmit="App.submitLogin(event)">
+        ${ui.field(
+          "البريد الإلكتروني",
+          `<input class="q-input" type="email" name="email" autocomplete="email" required placeholder="أدخل بريدك الجامعي" />`
+        )}
+        ${ui.field(
+          "كلمة المرور",
+          `<input class="q-input" type="password" name="password" autocomplete="current-password" required placeholder="أدخل كلمة المرور" />`
+        )}
+        <button class="q-btn q-btn--primary q-btn--full" type="submit">
+          ${icon("login", "q-icon--sm")}
+          <span>تسجيل الدخول</span>
+        </button>
       </form>
     `;
-  }
-
-  async function loginAsGuest() {
-    const demo = window.CourseHub.demo;
-    if (!demo) return;
-    const session = demo.enterGuestMode();
-    api.setAccessToken(session.accessToken);
-    store.setCurrentUser(session.user);
-    await window.CourseHub.data.loadAllData();
-    store.resetResourceFilters();
-    utils.toast("تتم المعاينة بحساب ضيف", "info");
-    if (location.hash === "#home") utils.refresh();
-    else location.hash = "home";
   }
 
   async function submitLogin(event) {
@@ -56,11 +50,11 @@ window.CourseHub.features.login = (() => {
       if (location.hash === "#home") utils.refresh();
       else location.hash = "home";
     } catch (error) {
-      utils.toast(error.message || "فشل تسجيل الدخول", "err");
+      utils.toast(error.message || "تعذر تسجيل الدخول", "err");
     } finally {
       utils.setLoading(button, false);
     }
   }
 
-  return { render, actions: { submitLogin, loginAsGuest } };
+  return { render, actions: { submitLogin } };
 })();

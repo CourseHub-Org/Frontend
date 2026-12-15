@@ -1,7 +1,0 @@
-/* Profile summary grid */
-.profile-grid {
-  gap: 1rem;
-  /* Keep labels and values right-aligned in the RTL layout, including
-     email/student code which use dir="ltr" for correct reading direction. */
-  text-align: right;
-}

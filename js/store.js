@@ -1,15 +1,36 @@
 /**
  * ==========================================================
- * Store (shared app state)
+ * Store — Runtime backend state + QADS workspace state
  * ----------------------------------------------------------
- * Holds runtime data loaded from the backend + UI filter state.
- * This is the "single source of truth" for rendering.
+ * Keeps exact backend data shape while adding local study
+ * utilities: bookmarks (المحفوظات), pinned courses, helpful
+ * marks (مفيد), theme mode, preview pane, & command palette.
  * ==========================================================
  */
 
 window.CourseHub = window.CourseHub || {};
 
 window.CourseHub.store = (() => {
+  const THEME_KEY = "qalam_theme";
+  const BOOKMARKS_KEY = "qalam_bookmarks_v1";
+  const PINNED_KEY = "qalam_pinned_subjects_v1";
+  const UPVOTES_KEY = "qalam_upvotes_v1";
+
+  function readJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  function writeJson(key, value) {
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+    } catch (_) {}
+  }
+
   let state = {
     currentUser: null,
     specializations: [],
@@ -17,9 +38,30 @@ window.CourseHub.store = (() => {
     resources: [],
   };
 
-  // UI state
   let authTab = "login";
   let adminTab = "res";
+  let subjectDetailTab = "all";
+  let subjectDetailSort = "newest";
+
+  let theme = (() => {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      return saved === "dark" ? "dark" : "light";
+    } catch (_) {
+      return "light";
+    }
+  })();
+
+  let bookmarks = new Set((readJson(BOOKMARKS_KEY, []) || []).map(String));
+  let pinnedSubjects = new Set((readJson(PINNED_KEY, []) || []).map(String));
+  let upvotes = new Set((readJson(UPVOTES_KEY, []) || []).map(String));
+
+  let selectedResourceId = null;
+  let previewFullscreen = false;
+  let sidebarCollapsed = false;
+  let mobileNavOpen = false;
+  let commandPaletteOpen = false;
+
   const subjectFilters = { dept: "all", query: "" };
   const resourceFilters = {
     dept: "all",
@@ -28,6 +70,7 @@ window.CourseHub.store = (() => {
     category: "all",
     query: "",
     subjectId: "all",
+    sort: "newest",
   };
 
   function getState() {
@@ -43,8 +86,6 @@ window.CourseHub.store = (() => {
     state.currentUser = user || null;
   }
 
-  // -------------------- Selectors --------------------
-
   function getCurrentUser() {
     return state.currentUser;
   }
@@ -59,6 +100,10 @@ window.CourseHub.store = (() => {
 
   function getSubjectById(id) {
     return state.subjects.find((s) => String(s.id) === String(id)) || null;
+  }
+
+  function getResourceById(id) {
+    return state.resources.find((r) => String(r.id) === String(id)) || null;
   }
 
   function getSubjectName(id) {
@@ -77,11 +122,12 @@ window.CourseHub.store = (() => {
     const level = Number(user?.suggestedLevel);
     return {
       dept: specId ? String(specId) : "all",
-      year: level >= 1 && level <= 4 ? `Year ${level}` : "all",
+      year: level >= 1 && level <= 4 ? String(level) : "all",
       term: "all",
       category: "all",
       query: "",
       subjectId: "all",
+      sort: "newest",
     };
   }
 
@@ -93,25 +139,115 @@ window.CourseHub.store = (() => {
       category: "all",
       query: "",
       subjectId: "all",
+      sort: "newest",
     });
     return resourceFilters;
   }
 
-  /** Map a backend Subject to a UI "year" string like "Year 2". */
   function subjectYear(subject) {
     const level = subject.specializations?.[0]?.level;
-    return level ? `Year ${level}` : "—";
+    return level ? window.CourseHub.utils.levelLabel(level) : "—";
   }
 
-  /** Map a backend Subject to a UI "term" string like "Semester 1". */
   function subjectTerm(subject) {
     const semester = subject.specializations?.[0]?.semester;
-    return semester ? `Semester ${semester}` : "—";
+    return semester ? window.CourseHub.utils.semesterLabel(semester) : "—";
   }
 
-  /** Primary specialization id for a subject. */
   function subjectDeptId(subject) {
     return String(subject.specializations?.[0]?.specializationId ?? "");
+  }
+
+  // -------------------- Theme --------------------
+  function getTheme() {
+    return theme;
+  }
+
+  function setTheme(next) {
+    theme = next === "dark" ? "dark" : "light";
+    try {
+      localStorage.setItem(THEME_KEY, theme);
+    } catch (_) {}
+    if (typeof document !== "undefined") {
+      document.documentElement.setAttribute("data-theme", theme);
+    }
+    return theme;
+  }
+
+  function toggleTheme() {
+    return setTheme(theme === "dark" ? "light" : "dark");
+  }
+
+  // -------------------- Bookmarks / Pinned / Upvotes --------------------
+  function isBookmarked(resourceId) {
+    return bookmarks.has(String(resourceId));
+  }
+
+  function toggleBookmark(resourceId) {
+    const key = String(resourceId);
+    const saved = !bookmarks.has(key);
+    if (saved) bookmarks.add(key);
+    else bookmarks.delete(key);
+    writeJson(BOOKMARKS_KEY, Array.from(bookmarks));
+    return saved;
+  }
+
+  function getBookmarkedResources() {
+    return state.resources.filter((r) => bookmarks.has(String(r.id)));
+  }
+
+  function isPinnedSubject(subjectId) {
+    return pinnedSubjects.has(String(subjectId));
+  }
+
+  function togglePinnedSubject(subjectId) {
+    const key = String(subjectId);
+    const pinned = !pinnedSubjects.has(key);
+    if (pinned) pinnedSubjects.add(key);
+    else pinnedSubjects.delete(key);
+    writeJson(PINNED_KEY, Array.from(pinnedSubjects));
+    return pinned;
+  }
+
+  function getPinnedSubjects() {
+    const pinned = state.subjects.filter((s) => pinnedSubjects.has(String(s.id)));
+    return pinned;
+  }
+
+  function isUpvoted(resourceId) {
+    return upvotes.has(String(resourceId));
+  }
+
+  function toggleUpvote(resourceId) {
+    const key = String(resourceId);
+    const voted = !upvotes.has(key);
+    if (voted) upvotes.add(key);
+    else upvotes.delete(key);
+    writeJson(UPVOTES_KEY, Array.from(upvotes));
+    return voted;
+  }
+
+  function getMyUploadedResources() {
+    const user = getCurrentUser();
+    if (!user) return [];
+    return state.resources.filter((r) => String(r.uploader?.id) === String(user.id));
+  }
+
+  // -------------------- Sorting & Filtering --------------------
+  function sortResources(list, sortMode = "newest") {
+    const copy = [...list];
+    if (sortMode === "helpful") {
+      copy.sort((a, b) => {
+        const diff = (isUpvoted(b.id) ? 1 : 0) - (isUpvoted(a.id) ? 1 : 0);
+        if (diff !== 0) return diff;
+        return Date.parse(b.uploadedAt || 0) - Date.parse(a.uploadedAt || 0);
+      });
+    } else if (sortMode === "oldest") {
+      copy.sort((a, b) => Date.parse(a.uploadedAt || 0) - Date.parse(b.uploadedAt || 0));
+    } else {
+      copy.sort((a, b) => Date.parse(b.uploadedAt || 0) - Date.parse(a.uploadedAt || 0));
+    }
+    return copy;
   }
 
   function getFilteredSubjects() {
@@ -128,7 +264,8 @@ window.CourseHub.store = (() => {
       const matchesQuery =
         !query ||
         String(subject.name || "").toLowerCase().includes(query) ||
-        String(subject.code || "").toLowerCase().includes(query);
+        String(subject.code || "").toLowerCase().includes(query) ||
+        String(subject.description || "").toLowerCase().includes(query);
 
       return matchesDept && matchesQuery;
     });
@@ -137,7 +274,7 @@ window.CourseHub.store = (() => {
   function getFilteredResources() {
     const query = resourceFilters.query.trim().toLowerCase();
 
-    return state.resources.filter((resource) => {
+    const filtered = state.resources.filter((resource) => {
       const subjectId = String(resource.subject?.id ?? resource.subjectId ?? "");
       const fullSubject = getSubjectById(subjectId);
       const links = Array.isArray(fullSubject?.specializations)
@@ -154,11 +291,11 @@ window.CourseHub.store = (() => {
 
       const matchesYear =
         resourceFilters.year === "all" ||
-        links.some((link) => `Year ${link.level}` === resourceFilters.year);
+        links.some((link) => String(link.level) === String(resourceFilters.year));
 
       const matchesTerm =
         resourceFilters.term === "all" ||
-        links.some((link) => `Semester ${link.semester}` === resourceFilters.term);
+        links.some((link) => String(link.semester) === String(resourceFilters.term));
 
       const matchesCategory =
         resourceFilters.category === "all" ||
@@ -166,7 +303,7 @@ window.CourseHub.store = (() => {
 
       const matchesQuery =
         !query ||
-        `${resource.title || ""} ${resource.description || ""} ${resource.subject?.name || ""} ${resource.subject?.code || ""}`
+        `${resource.title || ""} ${resource.description || ""} ${resource.subject?.name || ""} ${resource.subject?.code || ""} ${resource.uploader?.fullName || ""}`
           .toLowerCase()
           .includes(query);
 
@@ -179,25 +316,19 @@ window.CourseHub.store = (() => {
         matchesQuery
       );
     });
+
+    return sortResources(filtered, resourceFilters.sort);
   }
 
   return {
-    // state
     getState,
     patchState,
     setCurrentUser,
-
-    // UI state
-    authTab: { get: () => authTab, set: (v) => { authTab = v; } },
-    adminTab: { get: () => adminTab, set: (v) => { adminTab = v; } },
-    subjectFilters,
-    resourceFilters,
-
-    // selectors
     getCurrentUser,
     isAdmin,
     getSpecializationById,
     getSubjectById,
+    getResourceById,
     getSubjectName,
     countResourcesForSubject,
     defaultResourceFilters,
@@ -207,5 +338,33 @@ window.CourseHub.store = (() => {
     subjectDeptId,
     getFilteredSubjects,
     getFilteredResources,
+    sortResources,
+
+    // UI & Workspace State
+    authTab: { get: () => authTab, set: (v) => { authTab = v; } },
+    adminTab: { get: () => adminTab, set: (v) => { adminTab = v; } },
+    subjectDetailTab: { get: () => subjectDetailTab, set: (v) => { subjectDetailTab = v; } },
+    subjectDetailSort: { get: () => subjectDetailSort, set: (v) => { subjectDetailSort = v; } },
+    selectedResourceId: { get: () => selectedResourceId, set: (v) => { selectedResourceId = v ? String(v) : null; } },
+    previewFullscreen: { get: () => previewFullscreen, set: (v) => { previewFullscreen = Boolean(v); } },
+    sidebarCollapsed: { get: () => sidebarCollapsed, set: (v) => { sidebarCollapsed = Boolean(v); } },
+    mobileNavOpen: { get: () => mobileNavOpen, set: (v) => { mobileNavOpen = Boolean(v); } },
+    commandPaletteOpen: { get: () => commandPaletteOpen, set: (v) => { commandPaletteOpen = Boolean(v); } },
+    subjectFilters,
+    resourceFilters,
+
+    // Preferences & local study tools
+    getTheme,
+    setTheme,
+    toggleTheme,
+    isBookmarked,
+    toggleBookmark,
+    getBookmarkedResources,
+    isPinnedSubject,
+    togglePinnedSubject,
+    getPinnedSubjects,
+    isUpvoted,
+    toggleUpvote,
+    getMyUploadedResources,
   };
 })();

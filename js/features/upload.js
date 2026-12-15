@@ -1,6 +1,5 @@
 /**
- * Feature: Upload
- * PDF/HTML upload form and multipart submit handler.
+ * Feature: Upload — Production multipart upload (academicYear & description required)
  */
 
 window.CourseHub = window.CourseHub || {};
@@ -12,100 +11,239 @@ window.CourseHub.features.upload = (() => {
   const utils = window.CourseHub.utils;
   const ui = window.CourseHub.ui;
   const config = window.CourseHub.config;
-  const { icon } = utils;
+  const { escapeHtml: e, icon } = utils;
+
+  let selectedCategory = "Summary";
+
+  function cleanFilenameToTitle(name) {
+    return String(name || "")
+      .replace(/\.[^.]+$/, "")
+      .replace(/[_-]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
 
   function render(preselectedSubjectId = "") {
-    const isGuest = Boolean(window.CourseHub.demo?.isGuestMode?.());
-    if (!store.getCurrentUser() || isGuest) {
+    const user = store.getCurrentUser();
+    if (!user) {
       return `
-        <div class="card max-w-lg mx-auto text-center py-10">
-          <div class="text-p mb-3">${icon("lock")}</div>
-          <h1 class="text-xl font-bold">أنشئ حساباً لرفع ملف</h1>
-          <p class="text-xs text-mu mt-2">المعاينة كضيف تسمح بالتصفح والتحميل فقط. رفع الملفات يتطلب حساباً.</p>
-          <a href="#auth" class="btn mt-4" onclick="App.setAuthTab('register')">${icon("login")} إنشاء حساب</a>
-        </div>`;
+        <div class="q-content__inner--narrow">
+          ${ui.emptyState({
+            iconName: "lock",
+            title: "سجّل الدخول لرفع مورد",
+            actionHtml: `<a href="#auth" class="q-btn q-btn--primary">تسجيل الدخول</a>`,
+          })}
+        </div>
+      `;
     }
 
+    const subjects = store.getState().subjects;
     const subjectOptions = ui.optionsHtml(
       [
-        ["", "اختر المادة"],
-        ...store.getState().subjects.map((subject) => [
+        ["", "اختر المقرر"],
+        ...subjects.map((subject) => [
           subject.id,
           `${subject.code ? subject.code + " · " : ""}${subject.name}`,
         ]),
       ],
       preselectedSubjectId || ""
     );
-    const categoryOptions = ui.optionsHtml(
-      [{ value: "", label: "اختر النوع" }, ...config.CATEGORIES],
-      ""
-    );
+
+    const currentYear = new Date().getFullYear();
 
     return `
-      <div class="max-w-2xl mx-auto">
-        <h1 class="text-2xl font-extrabold mb-1">رفع ملف جديد</h1>
-        <p class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML، بحد أقصى 20 ميجابايت.</p>
+      <div class="q-content__inner--narrow">
+        <div class="q-page-head">
+          <h1 class="q-page-head__title">رفع مورد جديد</h1>
+        </div>
 
-        <form class="upload-form card grid" onsubmit="App.submitUpload(event)">
-          ${ui.field("عنوان الملف", `<input class="input" name="title" required maxlength="200" placeholder="مثال: ملخص الفصل الأول">`)}
-          ${ui.field("المادة", `<select class="input" name="subjectId" required>${subjectOptions}</select>`)}
-          ${ui.field("النوع", `<select class="input" name="category" required>${categoryOptions}</select>`)}
-          ${ui.field("السنة الدراسية (اختياري)", `<input class="input" type="number" name="academicYear" min="1" max="2100" placeholder="مثال: 4 أو 2025">`)}
-          ${ui.field("وصف (اختياري)", `<textarea class="input" name="description" rows="3" maxlength="1000" placeholder="وصف مختصر للملف"></textarea>`)}
-          ${ui.field("الملف (PDF أو HTML)", `<input class="input" name="file" type="file" accept="application/pdf,text/html,.pdf,.html" required>`)}
-          <button class="btn justify-center" type="submit">${icon("upload")} رفع الملف</button>
+        ${
+          store.isAdmin()
+            ? `<div class="q-callout q-callout--warn"><span>الرفع متاح لحسابات الطلاب فقط.</span></div>`
+            : ""
+        }
+
+        <form class="q-panel q-form-grid" onsubmit="App.submitUpload(event)">
+          <div
+            id="upload-dropzone"
+            class="q-dropzone"
+            ondragover="App.onUploadDragOver(event)"
+            ondragleave="App.onUploadDragLeave(event)"
+            ondrop="App.onUploadDrop(event)"
+          >
+            <input
+              id="upload-file-input"
+              class="q-dropzone__input"
+              name="file"
+              type="file"
+              accept=".pdf,.html,application/pdf,text/html"
+              required
+              onchange="App.onUploadFileChange(this)"
+            />
+            ${icon("upload_file", "q-icon--lg")}
+            <div class="q-dropzone__title">اسحب الملف هنا أو اضغط للاختيار</div>
+            <div class="q-dropzone__sub">مستندات وصفحات ويب · حتى 20 م.ب</div>
+            <div id="upload-file-badge" class="q-dropzone__file" hidden></div>
+          </div>
+
+          ${ui.field("المقرر", `<select class="q-select" name="subjectId" required>${subjectOptions}</select>`)}
+
+          <div class="q-field">
+            <span class="q-field__label">النوع</span>
+            <input type="hidden" id="upload-category-input" name="category" value="${e(selectedCategory)}" required />
+            <div class="q-type-picker" role="radiogroup" aria-label="النوع">
+              ${config.CATEGORIES.map(
+                (c) => `
+                  <button
+                    type="button"
+                    class="q-type-option ${selectedCategory === c.value ? "is-selected" : ""}"
+                    data-cat="${e(c.value)}"
+                    aria-pressed="${selectedCategory === c.value ? "true" : "false"}"
+                    onclick="App.selectUploadCategory('${e(c.value)}')"
+                  >
+                    ${icon(c.icon, "q-icon--sm")}
+                    <span>${e(c.label)}</span>
+                  </button>
+                `
+              ).join("")}
+            </div>
+          </div>
+
+          ${ui.field(
+            "العنوان",
+            `<input id="upload-title-input" class="q-input" name="title" required maxlength="200" placeholder="عنوان مختصر وواضح" />`
+          )}
+
+          <div class="q-form-row-2">
+            ${ui.field(
+              "السنة الدراسية",
+              `<input class="q-input q-nums" type="number" name="academicYear" required min="1" max="2100" value="${currentYear}" placeholder="${currentYear}" />`
+            )}
+            ${ui.field(
+              "الوصف",
+              `<input class="q-input" name="description" required maxlength="1000" placeholder="وصف مختصر للمحتوى أو رقم الفصل" />`
+            )}
+          </div>
+
+          <div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px;">
+            <a href="#resources" class="q-btn q-btn--secondary">إلغاء</a>
+            <button class="q-btn q-btn--primary" type="submit">نشر المورد</button>
+          </div>
         </form>
       </div>
     `;
   }
 
+  function updateFileBadge(file) {
+    const badge = document.getElementById("upload-file-badge");
+    const titleInput = document.getElementById("upload-title-input");
+    if (!badge) return;
+    if (!file) {
+      badge.hidden = true;
+      badge.innerHTML = "";
+      return;
+    }
+    badge.hidden = false;
+    badge.innerHTML = `${icon("description", "q-icon--sm")} <span>${e(file.name)}</span> <span class="meta-dot">·</span> <span class="q-nums">${e(utils.formatFileSize(file.size))}</span>`;
+    if (titleInput && !titleInput.value.trim()) {
+      titleInput.value = cleanFilenameToTitle(file.name);
+    }
+  }
+
+  function onUploadFileChange(input) {
+    updateFileBadge(input?.files?.[0] || null);
+  }
+
+  function onUploadDragOver(event) {
+    event.preventDefault();
+    document.getElementById("upload-dropzone")?.classList.add("is-dragover");
+  }
+
+  function onUploadDragLeave() {
+    document.getElementById("upload-dropzone")?.classList.remove("is-dragover");
+  }
+
+  function onUploadDrop(event) {
+    event.preventDefault();
+    onUploadDragLeave();
+    const file = event.dataTransfer?.files?.[0];
+    const input = document.getElementById("upload-file-input");
+    if (!file || !input) return;
+    try {
+      const dt = new DataTransfer();
+      dt.items.add(file);
+      input.files = dt.files;
+    } catch (_) {}
+    updateFileBadge(file);
+  }
+
+  function selectUploadCategory(category) {
+    selectedCategory = category;
+    const hidden = document.getElementById("upload-category-input");
+    if (hidden) hidden.value = category;
+    document.querySelectorAll(".q-type-option[data-cat]").forEach((btn) => {
+      const active = btn.dataset.cat === category;
+      btn.classList.toggle("is-selected", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    });
+  }
+
   async function submitUpload(event) {
     event.preventDefault();
-    if (window.CourseHub.demo?.isGuestMode?.()) {
-      return utils.toast("الرفع يتطلب حساباً. أنشئ حساباً أولاً.", "err");
-    }
     const form = event.target;
     const button = form.querySelector('button[type="submit"]');
-    const file = form.file.files[0];
+    const file = form.file?.files?.[0];
 
     if (!file) return utils.toast("اختر ملفاً أولاً", "err");
+    const ext = utils.fileExtension(file.name);
+    if (!config.ALLOWED_EXTENSIONS.includes(ext)) {
+      return utils.toast("نوع الملف غير مدعوم", "err");
+    }
+    if (file.size === 0) return utils.toast("الملف فارغ", "err");
+    if (file.size > config.MAX_FILE_SIZE) return utils.toast("الحد الأقصى 20 م.ب", "err");
 
-    const extension = utils.fileExtension(file.name);
-    if (!config.ALLOWED_EXTENSIONS.includes(extension)) {
-      return utils.toast("الملفات المقبولة: PDF أو HTML فقط", "err");
-    }
-    if (file.size === 0) {
-      return utils.toast("الملف فارغ. اختر ملف PDF أو HTML صالحاً.", "err");
-    }
-    if (file.size > config.MAX_FILE_SIZE) {
-      return utils.toast("الحد الأقصى لحجم الملف هو 20 ميجابايت", "err");
-    }
+    const title = String(form.title?.value || "").trim();
+    const description = String(form.description?.value || "").trim();
+    const academicYear = String(form.academicYear?.value || "").trim();
+
+    if (!form.subjectId?.value) return utils.toast("اختر المقرر أولاً", "err");
+    if (!title) return utils.toast("أدخل عنوان المورد", "err");
+    if (!academicYear) return utils.toast("أدخل السنة الدراسية", "err");
+    if (!description) return utils.toast("أدخل وصفاً مختصراً للمورد", "err");
 
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("title", form.title.value.trim());
+    formData.append("title", title);
     formData.append("subjectId", form.subjectId.value);
     formData.append("category", form.category.value);
+    formData.append("academicYear", academicYear);
+    formData.append("description", description);
 
-    const description = form.description.value.trim();
-    if (description) formData.append("description", description);
-
-    const academicYear = form.academicYear?.value?.trim();
-    if (academicYear) formData.append("academicYear", academicYear);
-
-    utils.setLoading(button, true, "جارٍ الرفع...");
+    utils.setLoading(button, true, "جارٍ النشر...");
     try {
-      await api.uploadResource(formData);
+      const created = await api.uploadResource(formData);
       await window.CourseHub.data.loadResources();
-      utils.toast("تم رفع الملف بنجاح", "ok");
+      utils.toast("تم نشر المورد", "ok");
       form.reset();
+      ui.syncDropdowns?.(form);
+      if (created?.id) store.selectedResourceId.set(created.id);
       location.hash = "resources";
     } catch (error) {
-      utils.toast(error.message || "فشل رفع الملف", "err");
+      utils.toast(error.message || "تعذر نشر المورد", "err");
     } finally {
       utils.setLoading(button, false);
     }
   }
 
-  return { render, actions: { submitUpload } };
+  return {
+    render,
+    actions: {
+      onUploadFileChange,
+      onUploadDragOver,
+      onUploadDragLeave,
+      onUploadDrop,
+      selectUploadCategory,
+      submitUpload,
+    },
+  };
 })();

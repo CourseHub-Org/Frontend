@@ -1,18 +1,10 @@
 /**
  * ==========================================================
- * API client
+ * API client — Production CourseHub Backend Integration
  * ----------------------------------------------------------
- * Wraps every CourseHub backend endpoint documented at:
- * https://l72qm55bob.apidog.io/
- *
- * Auth model:
- * - access token: short-lived JWT (Authorization: Bearer <token>)
- * - refresh token: HttpOnly cookie sent automatically with
- *   credentials: "include" and rotated on POST /api/auth/refresh
- *
- * BACKEND BASE URL:
- * Set window.CH_API_BASE_URL in index.html or edit
- * config.API_BASE_URL in js/config.js.
+ * Wraps every CourseHub backend endpoint:
+ * - Public: health, specializations, subjects, resource search/list/detail
+ * - Authenticated: auth/me, logout, upload (Student), delete (Admin), download
  * ==========================================================
  */
 
@@ -32,7 +24,6 @@ window.CourseHub.api = (() => {
     accessToken = null;
   }
 
-  /** Shared in-flight refresh promise to avoid rotating-cookie races. */
   let refreshPromise = null;
 
   function getBaseUrl() {
@@ -55,9 +46,7 @@ window.CourseHub.api = (() => {
       const key = window.CourseHub.config.TOKEN_KEY;
       if (token) localStorage.setItem(key, token);
       else localStorage.removeItem(key);
-    } catch (_) {
-      /* Storage may be unavailable. */
-    }
+    } catch (_) {}
   }
 
   function url(path) {
@@ -87,7 +76,7 @@ window.CourseHub.api = (() => {
       err.message ||
       payload?.message ||
       fallbackMessage ||
-      (status ? `HTTP ${status}` : "Request failed");
+      (status ? `خطأ من الخادم (${status})` : "تعذر إتمام الطلب");
     const message =
       detailText && !baseMessage.includes(detailText)
         ? `${baseMessage}: ${detailText}`
@@ -124,13 +113,6 @@ window.CourseHub.api = (() => {
     return plainMatch?.[1]?.trim() || null;
   }
 
-  /**
-   * Core fetch wrapper.
-   * - attaches Bearer token unless omitAuth=true or path is public auth
-   * - sends cookies via credentials: "include" for HttpOnly refresh token
-   * - unwraps ApiResponse { success, data, error, traceId }
-   * - retries once after a deduplicated refreshToken() on 401
-   */
   async function request(
     path,
     { method = "GET", body, omitAuth = false, retry = true, unwrap = true } = {}
@@ -159,13 +141,12 @@ window.CourseHub.api = (() => {
               : undefined,
       });
     } catch (_) {
-      const err = new Error("تعذر الاتصال بالخادم. تحقق من رابط الخادم واتصالك.");
+      const err = new Error("تعذر الاتصال بالخادم. تحقق من اتصالك بالإنترنت.");
       err.status = 0;
       err.code = "network_error";
       throw err;
     }
 
-    // 401 on non-public-auth routes: refresh once (deduplicated) and replay.
     if (response.status === 401 && retry && !isPublicAuth && !omitAuth) {
       try {
         await refreshToken();
@@ -179,7 +160,7 @@ window.CourseHub.api = (() => {
     const payload = parseJsonSafe(text);
 
     if (!response.ok || payload?.success === false) {
-      throw makeError(response.status, payload, `HTTP ${response.status}`);
+      throw makeError(response.status, payload, `خطأ من الخادم (${response.status})`);
     }
 
     if (!unwrap) return payload;
@@ -187,49 +168,16 @@ window.CourseHub.api = (() => {
   }
 
   // -------------------- Health --------------------
-
-  /** GET /health */
   function health() {
     return request("/health", { omitAuth: true, retry: false, unwrap: false });
   }
 
-  /** GET /health/ready */
   function readiness() {
     return request("/health/ready", { omitAuth: true, retry: false, unwrap: false });
   }
 
-  function demo() {
-    return window.CourseHub.demo || null;
-  }
-
-  function isGuest() {
-    return Boolean(demo()?.isGuestMode?.());
-  }
-
-  /** A real account token or the local guest-preview session. */
-  function hasSession() {
-    return Boolean(accessToken || isGuest());
-  }
-
-  /** A real account session only — guest preview is read-only. */
-  function hasAccountSession() {
-    return Boolean(accessToken && !isGuest());
-  }
-
-  /** Block guests and signed-out visitors from mutating endpoints. */
-  function requireWriteSession() {
-    if (hasAccountSession()) return;
-    const err = new Error("سجّل الدخول أو أنشئ حساباً للمتابعة.");
-    err.status = 401;
-    err.code = "auth_required";
-    throw err;
-  }
-
   // -------------------- Authentication --------------------
-
-  /** POST /api/auth/register */
   function registerStudent(data) {
-    demo()?.exitGuestMode?.();
     return request("/api/auth/register", {
       method: "POST",
       body: data,
@@ -238,9 +186,7 @@ window.CourseHub.api = (() => {
     });
   }
 
-  /** POST /api/auth/login */
   async function login(data) {
-    demo()?.exitGuestMode?.();
     const result = await request("/api/auth/login", {
       method: "POST",
       body: data,
@@ -251,13 +197,7 @@ window.CourseHub.api = (() => {
     return result;
   }
 
-  /** POST /api/auth/refresh (deduplicated for rotating refresh cookie) */
   async function refreshToken() {
-    if (isGuest()) {
-      const result = await demo().api.refreshToken();
-      if (result?.accessToken) setAccessToken(result.accessToken);
-      return result;
-    }
     if (refreshPromise) return refreshPromise;
     refreshPromise = request("/api/auth/refresh", {
       method: "POST",
@@ -278,13 +218,7 @@ window.CourseHub.api = (() => {
     return refreshPromise;
   }
 
-  /** POST /api/auth/logout */
   async function logout() {
-    if (isGuest()) {
-      await demo().api.logout();
-      setAccessToken(null);
-      return;
-    }
     try {
       if (accessToken) {
         await request("/api/auth/logout", { method: "POST", retry: false });
@@ -294,27 +228,21 @@ window.CourseHub.api = (() => {
     }
   }
 
-  /** GET /api/auth/me */
   function getCurrentUser() {
-    if (isGuest() || !hasSession()) return demo().api.getCurrentUser();
     return request("/api/auth/me");
   }
 
   // -------------------- Specializations --------------------
-
   function listSpecializations(includeInactive = false) {
-    if (isGuest() || !hasSession()) return demo().api.listSpecializations(includeInactive);
     const qs = includeInactive ? "?includeInactive=true" : "";
     return request(`/api/specializations${qs}`);
   }
 
   function createSpecialization(data) {
-    requireWriteSession();
     return request("/api/specializations", { method: "POST", body: data });
   }
 
   function updateSpecialization(id, data) {
-    requireWriteSession();
     return request(`/api/specializations/${encodeURIComponent(id)}`, {
       method: "PUT",
       body: data,
@@ -322,16 +250,13 @@ window.CourseHub.api = (() => {
   }
 
   function deleteSpecialization(id) {
-    requireWriteSession();
     return request(`/api/specializations/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
   }
 
   // -------------------- Subjects --------------------
-
   function listSubjects(filters = {}) {
-    if (isGuest() || !hasSession()) return demo().api.listSubjects(filters);
     const params = new URLSearchParams();
     if (filters.level) params.set("level", String(filters.level));
     if (filters.semester) params.set("semester", String(filters.semester));
@@ -344,17 +269,14 @@ window.CourseHub.api = (() => {
   }
 
   function getSubject(id) {
-    if (isGuest() || !hasSession()) return demo().api.getSubject(id);
     return request(`/api/subjects/${encodeURIComponent(id)}`);
   }
 
   function createSubject(data) {
-    requireWriteSession();
     return request("/api/subjects", { method: "POST", body: data });
   }
 
   function updateSubject(id, data) {
-    requireWriteSession();
     return request(`/api/subjects/${encodeURIComponent(id)}`, {
       method: "PUT",
       body: data,
@@ -362,21 +284,16 @@ window.CourseHub.api = (() => {
   }
 
   function deleteSubject(id) {
-    requireWriteSession();
     return request(`/api/subjects/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
   }
 
-  // -------------------- Resources --------------------
-
+  // -------------------- Resources (Public View + Auth Actions) --------------------
   function listResourcesForSubject(
     subjectId,
     { page = 1, pageSize = 50, order = "desc" } = {}
   ) {
-    if (isGuest() || !hasSession()) {
-      return demo().api.listResourcesForSubject(subjectId, { page, pageSize, order });
-    }
     const params = new URLSearchParams({
       page: String(page),
       pageSize: String(Math.min(50, Math.max(1, Number(pageSize) || 50))),
@@ -395,9 +312,6 @@ window.CourseHub.api = (() => {
     page = 1,
     pageSize = 50,
   } = {}) {
-    if (isGuest() || !hasSession()) {
-      return demo().api.searchResources({ query, subjectId, category, order, page, pageSize });
-    }
     const params = new URLSearchParams({
       page: String(page),
       pageSize: String(Math.min(50, Math.max(1, Number(pageSize) || 50))),
@@ -411,31 +325,22 @@ window.CourseHub.api = (() => {
   }
 
   function getResource(id) {
-    if (isGuest() || !hasSession()) return demo().api.getResource(id);
     return request(`/api/resources/${encodeURIComponent(id)}`);
   }
 
-  /** Upload a PDF/HTML file via multipart/form-data (account required). */
   function uploadResource(formData) {
-    requireWriteSession();
     return request("/api/resources", { method: "POST", body: formData });
   }
 
   function deleteResource(id) {
-    requireWriteSession();
     return request(`/api/resources/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
   }
 
-  /**
-   * Download a resource file (PDF/HTML) with automatic 401 refresh retry.
-   * Returns { blob, filename }.
-   */
   async function downloadResource(id, inline = false, retry = true) {
-    if (isGuest() || !hasSession()) return demo().api.downloadResource(id, inline);
     const token = getAccessToken();
-    const headers = { Accept: "application/pdf,text/html" };
+    const headers = { Accept: "*/*" };
     if (token) headers["Authorization"] = `Bearer ${token}`;
 
     let response;
@@ -451,7 +356,7 @@ window.CourseHub.api = (() => {
       throw err;
     }
 
-    if (response.status === 401 && retry) {
+    if (response.status === 401 && retry && token) {
       try {
         await refreshToken();
         return downloadResource(id, inline, false);
@@ -463,14 +368,15 @@ window.CourseHub.api = (() => {
     if (!response.ok) {
       const text = await response.text();
       const payload = parseJsonSafe(text);
-      throw makeError(response.status, payload, `HTTP ${response.status}`);
+      throw makeError(response.status, payload, `خطأ من الخادم (${response.status})`);
     }
 
     const blob = await response.blob();
     const filename = parseContentDispositionFilename(
       response.headers.get("Content-Disposition")
     );
-    return { blob, filename };
+    const contentType = response.headers.get("Content-Type") || blob.type || "";
+    return { blob, filename, contentType };
   }
 
   return {
@@ -479,27 +385,22 @@ window.CourseHub.api = (() => {
     getAccessToken,
     setAccessToken,
     request,
-    // health
     health,
     readiness,
-    // auth
     registerStudent,
     login,
     refreshToken,
     logout,
     getCurrentUser,
-    // specializations
     listSpecializations,
     createSpecialization,
     updateSpecialization,
     deleteSpecialization,
-    // subjects
     listSubjects,
     getSubject,
     createSubject,
     updateSubject,
     deleteSubject,
-    // resources
     listResourcesForSubject,
     searchResources,
     getResource,
