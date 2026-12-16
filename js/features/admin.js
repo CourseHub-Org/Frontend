@@ -349,17 +349,26 @@ window.CourseHub.features.admin = (() => {
             <input class="input" type="search" inputmode="numeric" dir="ltr" placeholder="اكتب الكود الجامعي" oninput="App.filterCohortAdminsByCode(this.value)">
           </label>` : ""}
           <div class="grid gap-2">
-            ${cohortAdmins.map((admin) => `
+            ${cohortAdmins.map((admin) => {
+              const isSuperAdmin = admin.adminScope === "System";
+              const isCurrentUser = String(admin.id) === String(store.getCurrentUser()?.id);
+              return `
               <article class="cohort-admin-card cohort-admin-search-row" data-admin-code="${e(admin.studentCode || "")}">
-                <div class="flex justify-between items-start gap-2"><b>${e(admin.fullName)}</b><span class="tag">أدمن دفعة</span></div>
+                <div class="flex justify-between items-start gap-2"><b>${e(admin.fullName)}</b><span class="tag">${isSuperAdmin ? "Super Admin" : "أدمن دفعة"}</span></div>
                 <div class="text-xs text-mu mt-1" dir="ltr">${e(admin.email)}</div>
                 <div class="cohort-admin-meta">
                   <span>الكود: <b dir="ltr">${e(admin.studentCode || "—")}</b></span>
                   <span>سنة الالتحاق: <b>${e(admin.enrollmentYear || "—")}</b></span>
                   <span>التخصص: <b>${e(admin.specialization?.name || "—")}</b></span>
                 </div>
-                <div class="mt-3"><button class="btn2 !px-2 !py-1 !text-er" type="button" onclick="App.demoteCohortAdmin('${e(admin.id)}',this)">إزالة ترقية الأدمن</button></div>
-              </article>`).join("")}
+                ${isCurrentUser ? `<p class="text-xs text-mu mt-3">لا يمكنك تغيير صلاحيات حسابك من هنا.</p>` : `<div class="mt-3 flex flex-wrap gap-2">
+                  ${isSuperAdmin
+                    ? `<button class="btn2 !px-2 !py-1" type="button" onclick="App.demoteSystemAdminToCohortAdmin('${e(admin.id)}',this)">إرجاع لـ Cohort Admin</button>`
+                    : `<button class="btn2 !px-2 !py-1" type="button" onclick="App.promoteCohortAdminToSystemAdmin('${e(admin.id)}',this)">ترقية لـ Super Admin</button>
+                       <button class="btn2 !px-2 !py-1 !text-er" type="button" onclick="App.demoteCohortAdmin('${e(admin.id)}',this)">إزالة ترقية الأدمن</button>`}
+                </div>`}
+              </article>`;
+            }).join("")}
             ${cohortAdmins.length ? `<p id="cohort-admin-search-empty" class="text-center text-mu py-4" hidden>لا يوجد أدمن بهذا الكود.</p>` : ""}
           </div>
         </section>
@@ -488,6 +497,36 @@ window.CourseHub.features.admin = (() => {
       utils.toast("تمت إزالة صلاحية أدمن الدفعة", "ok");
     } catch (error) {
       utils.toast(error.message || "تعذرت إزالة صلاحية الأدمن", "err");
+      utils.setLoading(button, false);
+    }
+  }
+
+  async function promoteCohortAdminToSystemAdmin(id, button) {
+    const admin = cohortAdmins.find((item) => String(item.id) === String(id));
+    if (!admin || !window.confirm(`ترقية ${admin.fullName} إلى Super Admin؟ سيتمكن من إدارة النظام بالكامل.`)) return;
+    utils.setLoading(button, true, "جارٍ الترقية...");
+    try {
+      await api.promoteCohortAdminToSystemAdmin(id);
+      cohortAdminsLoaded = false;
+      await loadCohortAdmins(true);
+      utils.toast("تمت الترقية. على المستخدم تسجيل الدخول مجددًا لتحديث صلاحياته.", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذرت ترقية أدمن الدفعة.", "err");
+      utils.setLoading(button, false);
+    }
+  }
+
+  async function demoteSystemAdminToCohortAdmin(id, button) {
+    const admin = cohortAdmins.find((item) => String(item.id) === String(id));
+    if (!admin || !window.confirm(`إرجاع ${admin.fullName} إلى Cohort Admin؟ سيفقد صلاحيات Super Admin ويعود لإدارة دفعته فقط.`)) return;
+    utils.setLoading(button, true, "جارٍ تغيير الصلاحية...");
+    try {
+      await api.demoteSystemAdminToCohortAdmin(id);
+      cohortAdminsLoaded = false;
+      await loadCohortAdmins(true);
+      utils.toast("تم إرجاعه إلى Cohort Admin. عليه تسجيل الدخول مجددًا لتحديث صلاحياته.", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذر إرجاعه إلى أدمن دفعة.", "err");
       utils.setLoading(button, false);
     }
   }
@@ -794,6 +833,8 @@ window.CourseHub.features.admin = (() => {
       reloadCohortAdmins,
       filterCohortAdminsByCode,
       demoteCohortAdmin,
+      promoteCohortAdminToSystemAdmin,
+      demoteSystemAdminToCohortAdmin,
       retryManagedStudents,
     },
   };

@@ -574,6 +574,16 @@ window.CourseHub.api = (() => {
     return request(`/api/admin/cohort-admins/${encodeURIComponent(id)}/demote`, { method: "POST" });
   }
 
+  function promoteCohortAdminToSystemAdmin(id) {
+    requireAdminSession();
+    return request(`/api/admin/cohort-admins/${encodeURIComponent(id)}/promote-super`, { method: "POST" });
+  }
+
+  function demoteSystemAdminToCohortAdmin(id) {
+    requireAdminSession();
+    return request(`/api/admin/cohort-admins/${encodeURIComponent(id)}/demote-super`, { method: "POST" });
+  }
+
   function promoteStudentToCohortAdmin(studentCode) {
     return request("/api/admin/cohort-admins/promote", {
       method: "POST",
@@ -675,6 +685,8 @@ window.CourseHub.api = (() => {
     listCohortAdmins,
     listAuditLogs,
     demoteCohortAdmin,
+    promoteCohortAdminToSystemAdmin,
+    demoteSystemAdminToCohortAdmin,
     promoteStudentToCohortAdmin,
     downloadResource,
   };
