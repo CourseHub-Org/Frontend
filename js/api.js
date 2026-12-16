@@ -421,6 +421,10 @@ window.CourseHub.api = (() => {
     return request(`/api/admin/students${qs}`);
   }
 
+  function getAdminStudent(id) {
+    return request(`/api/admin/students/${encodeURIComponent(id)}`);
+  }
+
   function setStudentActive(id, isActive) {
     return request(`/api/admin/students/${encodeURIComponent(id)}/active`, {
       method: "PUT",
@@ -514,6 +518,7 @@ window.CourseHub.api = (() => {
     uploadResource,
     deleteResource,
     listAdminStudents,
+    getAdminStudent,
     setStudentActive,
     createCohortAdmin,
     listCohortAdmins,

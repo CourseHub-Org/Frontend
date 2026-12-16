@@ -148,7 +148,9 @@ window.CourseHub.features.profile = (() => {
             ${managedStudent.isActive ? "حظر الطالب" : "إلغاء الحظر"}
           </button>
         </section>`
-      : "";
+      : !isOwn && store.isAdmin()
+        ? `<div class="card profile-account-notice">تعذر عرض بيانات الطالب أو إدارة حسابه. قد يكون خارج نطاق دفعتك.</div>`
+        : "";
 
     return `
       <section class="profile-page" dir="rtl">
@@ -225,7 +227,7 @@ window.CourseHub.features.profile = (() => {
       const [catalog, managedStudentsResult] = await Promise.all([
         fetchCatalog(),
         !isOwn && store.isAdmin()
-          ? api.listAdminStudents().catch(() => [])
+          ? api.getAdminStudent(targetId).catch(() => null)
           : Promise.resolve([]),
       ]);
       if (viewId !== profileSequence) return;
@@ -236,7 +238,7 @@ window.CourseHub.features.profile = (() => {
         ? store.getCurrentUser()
         : personFromResources(catalog, targetId);
       const managedStudent = !isOwn && store.isAdmin()
-        ? managedStudentsResult.find((student) => sameId(student.id, targetId)) || null
+        ? managedStudentsResult
         : null;
 
       if (!person) {
