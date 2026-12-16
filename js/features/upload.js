@@ -135,8 +135,12 @@ window.CourseHub.features.upload = (() => {
         <div class="card max-w-lg mx-auto text-center py-10">
           <div class="text-p mb-3">${icon("lock")}</div>
           <h1 class="text-xl font-bold">${guestOrVisitor ? "سجّل الدخول لرفع ملف" : "ليس لديك صلاحية رفع الملفات"}</h1>
-          <p class="text-xs text-mu mt-2">${guestOrVisitor ? "يمكنك التصفح والبحث وتحميل الملفات كضيف. رفع الملفات يتطلب حساب طالب أو مسؤول." : "حسابك الحالي لا يمتلك صلاحية رفع الملفات."}</p>
-          ${guestOrVisitor ? `<a href="#auth" class="btn mt-4" onclick="App.setAuthTab('register')">${icon("login")} إنشاء حساب</a>` : ""}
+          <p class="text-xs text-mu mt-2">${guestOrVisitor ? "لازم تسجل الدخول أو تنشئ حساب طالب عشان ترفع ملف. تقدر تفضل تتصفح وتحمل الملفات كضيف." : "حسابك الحالي لا يمتلك صلاحية رفع الملفات."}</p>
+          ${guestOrVisitor ? `
+            <div class="flex flex-wrap justify-center gap-2 mt-4">
+              <a href="#auth" class="btn" onclick="App.setAuthTab('login')">${icon("login")} تسجيل الدخول</a>
+              <a href="#auth" class="btn2" onclick="App.setAuthTab('register')">إنشاء حساب</a>
+            </div>` : ""}
         </div>`;
     }
 

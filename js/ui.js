@@ -74,7 +74,7 @@ window.CourseHub.ui = (() => {
       ["home", "الرئيسية"],
       ["subjects", "المواد"],
       ["resources", "الملفات"],
-      ...(store.canUpload() ? [["upload", "رفع ملف"]] : []),
+      ["upload", "رفع ملف"],
       ...(store.isAdmin() ? [["admin", "لوحة الأدمن"]] : []),
     ];
 
