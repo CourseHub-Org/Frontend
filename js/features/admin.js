@@ -110,12 +110,16 @@ window.CourseHub.features.admin = (() => {
     return `
       <div class="grid md:grid-cols-[1fr_340px] gap-5">
         <div class="card overflow-x-auto">
+          <label class="grid gap-2 mb-3 text-sm font-semibold" for="admin-subject-name-search">
+            البحث باسم المادة
+            <input id="admin-subject-name-search" class="input" type="search" placeholder="اكتب اسم المادة" oninput="App.filterAdminSubjectsByName(this.value)">
+          </label>
           <table class="admin-table w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
             <th class="py-2">المادة</th><th>الكود</th><th>التخصص</th><th>السنة/الفصل</th><th>إجراءات</th></tr></thead><tbody>
             ${list.map((subject) => {
               const sp = store.getSpecializationById(subject.specializations?.[0]?.specializationId);
               return `
-                <tr class="border-b border-ov/60">
+                <tr class="border-b border-ov/60 admin-subject-row" data-subject-name="${e(subject.name)}">
                   <td class="py-2 font-semibold">${e(subject.name)}</td>
                   <td class="mono">${e(subject.code)}</td>
                   <td>${e(sp?.code || "—")}</td>
@@ -126,6 +130,7 @@ window.CourseHub.features.admin = (() => {
                   </div></td>
                 </tr>`;
             }).join("")}
+            <tr><td colspan="5"><p id="admin-subject-search-empty" class="text-center text-mu py-4" hidden>لا توجد مادة بهذا الاسم.</p></td></tr>
           </tbody></table>
         </div>
 
@@ -200,10 +205,10 @@ window.CourseHub.features.admin = (() => {
     if (!rows.length) return `<div class="card text-center py-8 text-mu">لا يوجد طلاب في هذه الدفعة.</div>`;
 
     return `
-      ${!store.isCohortAdmin() ? `<label class="card grid gap-2 mb-3 text-sm font-semibold" for="admin-student-code-search">
+      <label class="card grid gap-2 mb-3 text-sm font-semibold" for="admin-student-code-search">
         البحث بكود الطالب
         <input id="admin-student-code-search" class="input" type="search" inputmode="numeric" dir="ltr" placeholder="اكتب الكود الجامعي" oninput="App.filterManagedStudentsByCode(this.value)">
-      </label>` : ""}
+      </label>
       <div class="card overflow-x-auto">
         <div class="admin-students-list" dir="rtl">
           <div class="admin-student-grid admin-students-header text-mu">
@@ -239,6 +244,18 @@ window.CourseHub.features.admin = (() => {
       if (matches) visibleCount += 1;
     });
     const empty = document.getElementById("admin-student-search-empty");
+    if (empty) empty.hidden = visibleCount > 0;
+  }
+
+  function filterAdminSubjectsByName(value) {
+    const query = String(value || "").trim().toLocaleLowerCase();
+    let visibleCount = 0;
+    document.querySelectorAll(".admin-subject-row").forEach((row) => {
+      const matches = !query || String(row.dataset.subjectName || "").toLocaleLowerCase().includes(query);
+      row.hidden = !matches;
+      if (matches) visibleCount += 1;
+    });
+    const empty = document.getElementById("admin-subject-search-empty");
     if (empty) empty.hidden = visibleCount > 0;
   }
 
@@ -684,6 +701,7 @@ window.CourseHub.features.admin = (() => {
       submitResourceMetadata,
       cancelResourceMetadataEdit,
       filterManagedStudentsByCode,
+      filterAdminSubjectsByName,
       promoteStudentToCohortAdmin,
       submitCohortAdmin,
       reloadCohortAdmins,
