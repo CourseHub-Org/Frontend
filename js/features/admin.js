@@ -329,6 +329,35 @@ window.CourseHub.features.admin = (() => {
       </div>`;
   }
 
+  function renderCohortPeers() {
+    if (!cohortAdminsLoaded && !cohortAdminsLoading && !cohortAdminsError) loadCohortAdmins();
+    if (cohortAdminsLoading && !cohortAdminsLoaded)
+      return `<div class="card text-center py-8 text-mu">جارٍ تحميل أدمنز دفعتك…</div>`;
+    if (cohortAdminsError)
+      return `<div class="card text-center py-8 text-er">${e(cohortAdminsError)} <button class="btn2 mr-2" onclick="App.reloadCohortAdmins()">إعادة المحاولة</button></div>`;
+    const peers = cohortAdmins.filter((admin) => String(admin.id) !== String(store.getCurrentUser()?.id));
+    if (!peers.length)
+      return `<div class="card text-center py-8 text-mu">لا يوجد أدمنز آخرون مسجلون في دفعتك حاليًا.</div>`;
+
+    return `<section class="card" dir="rtl">
+      <div class="flex items-center justify-between gap-2 mb-4">
+        <div><h2 class="font-bold">أدمنز دفعتك</h2><p class="text-xs text-mu mt-1">${peers.length} أدمن · نفس سنة الالتحاق</p></div>
+        <button class="btn2 !px-2 !py-1" type="button" onclick="App.reloadCohortAdmins()">تحديث</button>
+      </div>
+      <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
+        ${peers.map((admin) => `<article class="cohort-admin-card">
+          <div class="flex justify-between items-start gap-2"><a class="font-bold text-p hover:underline" href="#profile/${encodeURIComponent(admin.id)}">${e(admin.fullName)}</a><span class="tag">أدمن دفعة</span></div>
+          <div class="text-xs text-mu mt-2" dir="ltr">${e(admin.email)}</div>
+          <div class="cohort-admin-meta mt-3">
+            <span>الكود: <b dir="ltr">${e(admin.studentCode || "—")}</b></span>
+            <span>التخصص: <b>${e(admin.specialization?.name || "—")}</b></span>
+            <span>سنة الالتحاق: <b>${e(admin.enrollmentYear || "—")}</b></span>
+          </div>
+        </article>`).join("")}
+      </div>
+    </section>`;
+  }
+
   function render() {
     if (!store.isAdmin()) {
       return `<div class="card text-center py-12 text-mu">هذه الصفحة متاحة للمسؤولين فقط.</div>`;
@@ -336,7 +365,7 @@ window.CourseHub.features.admin = (() => {
 
     const cohortAdmin = store.isCohortAdmin();
     const allowedTabs = cohortAdmin
-      ? ["res", "students", "upload"]
+      ? ["res", "students", "cohortPeers", "upload"]
       : ["res", "sub", "spec", "students", "cohortAdmin", "upload"];
     let tab = store.adminTab.get();
     if (!allowedTabs.includes(tab)) {
@@ -344,6 +373,7 @@ window.CourseHub.features.admin = (() => {
       store.adminTab.set(tab);
     }
     if (tab === "students") loadManagedStudents();
+    if (tab === "cohortPeers") loadCohortAdmins();
     const state = store.getState();
 
     return `
@@ -352,13 +382,14 @@ window.CourseHub.features.admin = (() => {
         <div class="flex flex-wrap gap-1 mb-5 bg-lo border border-ov rounded-xl p-1 w-fit">
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "res" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('res')">الملفات (${getManagedResources().length})</button>
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "students" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('students')">طلاب الدفعة (${state.adminStudents.length})</button>
+          ${cohortAdmin ? `<button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "cohortPeers" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('cohortPeers')">أدمنز دفعتي</button>` : ""}
           ${!cohortAdmin ? `
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "sub" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('sub')">المواد (${state.subjects.length})</button>
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "spec" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('spec')">التخصصات (${state.specializations.length})</button>
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "cohortAdmin" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('cohortAdmin')">أدمنز الدفعات</button>` : ""}
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "upload" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('upload')">رفع ملف جديد</button>
         </div>
-        ${tab === "students" ? renderStudents() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : tab === "upload" ? window.CourseHub.features.upload.render() : renderResources()}
+        ${tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : tab === "upload" ? window.CourseHub.features.upload.render() : renderResources()}
       </div>
     `;
   }
