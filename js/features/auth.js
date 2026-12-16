@@ -20,7 +20,7 @@ window.CourseHub.features.auth = (() => {
     const markup = `
       <div class="max-w-md mx-auto">
         <div class="auth-brand-header">
-          <img src="assets/coursehub-logo.svg?v=brand-1" alt="شعار CourseHub" class="w-16 h-16 object-contain mx-auto" />
+          <img src="assets/coursehub-logo.svg?v=brand-2" alt="شعار CourseHub" class="w-16 h-16 object-contain mx-auto" />
           <h1 class="text-xl font-extrabold text-p mt-2">CourseHub</h1>
           <p class="text-xs text-mu mt-0.5">منصة مستقلة للموارد الدراسية</p>
         </div>

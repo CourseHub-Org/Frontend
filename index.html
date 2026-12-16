@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CourseHub · مكتبتك الدراسية</title>
-  <meta name="theme-color" content="#24316f" />
+  <meta name="theme-color" content="#0759c7" />
   <meta name="description" content="CourseHub منصة مستقلة لتنظيم ومشاركة الموارد الدراسية." />
-  <link rel="icon" type="image/svg+xml" href="assets/coursehub-logo.svg?v=brand-1" />
+  <link rel="icon" type="image/svg+xml" href="assets/coursehub-logo.svg?v=brand-2" />
   <script>
     try {
       document.documentElement.dataset.theme = localStorage.getItem("coursehub_theme") === "dark" ? "dark" : "light";
@@ -40,15 +40,15 @@
       theme: {
         extend: {
           colors: {
-            p: '#24316F',     // CourseHub indigo
-            pc: '#394A9B',    // CourseHub indigo hover
-            s: '#F26B5B',     // CourseHub coral
-            b: '#12AFA2',     // CourseHub teal
-            sv: '#E6EEF9',    // soft navy surface
-            bg: '#F5F7FB',    // crisp academic canvas
-            lo: '#EDF1F8',    // light surface
-            ov: '#D6DFEC',    // subtle navy-tinted outline
-            mu: '#526075',    // muted slate text
+            p: '#0759C7',     // CourseHub shield blue
+            pc: '#0876E5',    // bright blue hover
+            s: '#08AEE2',     // circuit cyan accent
+            b: '#08AEE2',     // circuit cyan
+            sv: '#EAF3FF',    // soft blue surface
+            bg: '#F4F9FF',    // bright academic canvas
+            lo: '#EAF2FB',    // light surface
+            ov: '#D5E4F5',    // subtle blue outline
+            mu: '#53657B',    // muted slate text
             ok: '#15803D',    // success
             er: '#C62828',    // error/danger
           },
@@ -61,32 +61,32 @@
   </script>
 
   <!-- Split styles: base -> layout -> shared components -> features -> utilities -->
-  <link rel="stylesheet" href="css/base.css?v=coursehub-brand-1" />
-  <link rel="stylesheet" href="css/layout.css?v=coursehub-brand-1" />
+  <link rel="stylesheet" href="css/base.css?v=coursehub-brand-2" />
+  <link rel="stylesheet" href="css/layout.css?v=coursehub-brand-2" />
 
   <!-- Shared components -->
-  <link rel="stylesheet" href="css/components/cards.css?v=coursehub-brand-1" />
-  <link rel="stylesheet" href="css/components/buttons.css?v=coursehub-brand-1" />
+  <link rel="stylesheet" href="css/components/cards.css?v=coursehub-brand-2" />
+  <link rel="stylesheet" href="css/components/buttons.css?v=coursehub-brand-2" />
   <link rel="stylesheet" href="css/components/forms.css?v=password-visibility-1" />
-  <link rel="stylesheet" href="css/components/pills.css?v=coursehub-brand-1" />
+  <link rel="stylesheet" href="css/components/pills.css?v=coursehub-brand-2" />
   <link rel="stylesheet" href="css/components/tags.css?v=uploader-profile-1" />
-  <link rel="stylesheet" href="css/components/toast.css?v=coursehub-brand-1" />
+  <link rel="stylesheet" href="css/components/toast.css?v=coursehub-brand-2" />
 
   <!-- One stylesheet per feature -->
-  <link rel="stylesheet" href="css/features/home.css?v=coursehub-brand-1" />
-  <link rel="stylesheet" href="css/features/auth.css?v=coursehub-brand-1" />
-  <link rel="stylesheet" href="css/features/login.css?v=coursehub-brand-1" />
-  <link rel="stylesheet" href="css/features/register.css?v=coursehub-brand-1" />
+  <link rel="stylesheet" href="css/features/home.css?v=coursehub-brand-2" />
+  <link rel="stylesheet" href="css/features/auth.css?v=coursehub-brand-2" />
+  <link rel="stylesheet" href="css/features/login.css?v=coursehub-brand-2" />
+  <link rel="stylesheet" href="css/features/register.css?v=coursehub-brand-2" />
   <link rel="stylesheet" href="css/features/subjects.css?v=smart-subject-search-1" />
   <link rel="stylesheet" href="css/features/resources.css?v=smart-subject-filter-1" />
-  <link rel="stylesheet" href="css/features/upload.css?v=coursehub-brand-1" />
-  <link rel="stylesheet" href="css/features/profile.css?v=coursehub-brand-1" />
+  <link rel="stylesheet" href="css/features/upload.css?v=coursehub-brand-2" />
+  <link rel="stylesheet" href="css/features/profile.css?v=coursehub-brand-2" />
   <link rel="stylesheet" href="css/features/contact.css?v=contact-page-1" />
   <link rel="stylesheet" href="css/features/admin.css?v=promote-student-admin-1" />
 
   <!-- Generic helpers last so they can override feature rules -->
-  <link rel="stylesheet" href="css/utilities.css?v=coursehub-brand-1" />
-  <link rel="stylesheet" href="css/theme-dark.css?v=coursehub-brand-1" />
+  <link rel="stylesheet" href="css/utilities.css?v=coursehub-brand-2" />
+  <link rel="stylesheet" href="css/theme-dark.css?v=coursehub-brand-2" />
 
   <!--
     BACKEND BASE URL
@@ -109,7 +109,7 @@
   <footer class="site-footer">
     <div class="site-footer__inner">
       <div class="flex items-center gap-2.5">
-        <img src="assets/coursehub-logo.svg?v=brand-1" alt="شعار CourseHub" class="w-7 h-7 object-contain" />
+        <img src="assets/coursehub-logo.svg?v=brand-2" alt="شعار CourseHub" class="w-7 h-7 object-contain" />
         <span class="font-semibold text-p">CourseHub</span>
       </div>
       <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -132,11 +132,11 @@
   <script src="js/data.js?v=guest-live-1"></script>
 
   <!-- Feature modules: one file per area -->
-  <script src="js/features/home.js?v=coursehub-brand-1"></script>
+  <script src="js/features/home.js?v=coursehub-brand-2"></script>
   <script src="js/features/login.js?v=password-visibility-1"></script>
   <script src="js/features/register.js?v=register-level-specialization-1"></script>
   <script src="js/features/google-auth.js?v=google-signup-2"></script>
-  <script src="js/features/auth.js?v=coursehub-brand-1"></script>
+  <script src="js/features/auth.js?v=coursehub-brand-2"></script>
   <script src="js/features/resources.js?v=academic-year-format-1"></script>
   <script src="js/features/subjects.js?v=subject-category-filter-1"></script>
   <script src="js/features/upload.js?v=upload-quota-2"></script>
