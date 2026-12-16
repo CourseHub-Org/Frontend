@@ -48,7 +48,7 @@ window.CourseHub.data = (() => {
 
     const unique = Array.from(
       new Map(collected.map((resource) => [resource.id, resource])).values()
-    );
+    ).filter((resource) => store.isPublishedResource(resource));
     store.patchState({ resources: unique });
     return unique;
   }

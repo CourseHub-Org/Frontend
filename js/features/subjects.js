@@ -141,7 +141,9 @@ window.CourseHub.features.subjects = (() => {
 
   function resourcesForSubject(id) {
     return store.getState().resources.filter(
-      (resource) => String(resource.subject?.id ?? resource.subjectId) === String(id)
+      (resource) =>
+        store.isPublishedResource(resource) &&
+        String(resource.subject?.id ?? resource.subjectId) === String(id)
     );
   }
 

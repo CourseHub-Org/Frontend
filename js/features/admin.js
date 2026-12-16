@@ -21,6 +21,11 @@ window.CourseHub.features.admin = (() => {
   let cohortAdminsLoading = false;
   let cohortAdminsLoaded = false;
   let cohortAdminsError = "";
+  let pendingResources = [];
+  let pendingLoading = false;
+  let pendingLoaded = false;
+  let pendingLoadedForUser = null;
+  let pendingError = "";
 
   async function loadCohortAdmins(force = false) {
     if (cohortAdminsLoading || (cohortAdminsLoaded && !force)) return;
@@ -176,13 +181,76 @@ window.CourseHub.features.admin = (() => {
     `;
   }
 
+  function resourceList(payload) {
+    if (Array.isArray(payload)) return payload;
+    if (Array.isArray(payload?.items)) return payload.items;
+    if (Array.isArray(payload?.resources)) return payload.resources;
+    return [];
+  }
+
+  async function loadPendingResources(force = false) {
+    const userId = String(store.getCurrentUser()?.id || "");
+    if (pendingLoading || (pendingLoaded && pendingLoadedForUser === userId && !force)) return;
+    pendingLoading = true;
+    pendingError = "";
+    try {
+      pendingResources = resourceList(await api.listPendingResources());
+      pendingLoaded = true;
+      pendingLoadedForUser = userId;
+    } catch (error) {
+      pendingError = error.message || "تعذر تحميل الملفات قيد المراجعة";
+      pendingLoaded = true;
+      pendingLoadedForUser = userId;
+    } finally {
+      pendingLoading = false;
+      if (window.CourseHub.router.currentRoute() === "admin") utils.refresh();
+    }
+  }
+
+  function renderReviewQueue() {
+    if (pendingError) {
+      return `<div class="card text-center py-8 text-er">${e(pendingError)} <button class="btn2 mr-2" onclick="App.retryPendingResources()">إعادة المحاولة</button></div>`;
+    }
+    if (!pendingLoaded) {
+      return `<div class="card text-center py-8 text-mu">جارٍ تحميل الملفات قيد المراجعة…</div>`;
+    }
+    if (!pendingResources.length) {
+      return `<div class="card text-center py-8 text-mu">لا توجد ملفات قيد المراجعة.</div>`;
+    }
+
+    return `
+      <div class="card overflow-x-auto">
+        <p class="text-xs text-mu mb-3">ملفات الطلاب في دفعتك. القبول ينشر الملف، والرفض يبقيه غير ظاهر للجميع.</p>
+        <table class="admin-table w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
+          <th class="py-2">العنوان</th><th>المادة</th><th>النوع</th><th>الطالب</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
+          ${pendingResources.map((resource) => {
+            const rejected = store.resourceReviewState(resource) === "rejected";
+            return `
+            <tr class="border-b border-ov/60">
+              <td class="py-2 font-semibold">${e(resource.title)}</td>
+              <td>${e(resource.subject?.name || store.getSubjectName(resource.subject?.id || resource.subjectId))}</td>
+              <td>${e(resource.category || "—")}</td>
+              <td>${e(resource.uploader?.fullName || resource.student?.fullName || "—")}</td>
+              <td><span class="tag ${rejected ? "tag--rejected" : "tag--review"}">${rejected ? "مرفوض" : "قيد المراجعة"}</span></td>
+              <td class="py-2"><div class="admin-row-actions">
+                <button class="btn2 !px-2 !py-1" onclick="App.openFile('${resource.id}')">فتح</button>
+                <button class="btn2 !px-2 !py-1 !text-ok" onclick="App.reviewPendingResource('${resource.id}','approve',this)">قبول</button>
+                <button class="btn2 !px-2 !py-1 !text-er" onclick="App.reviewPendingResource('${resource.id}','reject',this)">رفض</button>
+              </div></td>
+            </tr>`;
+          }).join("")}
+        </tbody></table>
+      </div>`;
+  }
+
   function getManagedResources() {
+    const published = store.getState().resources.filter((resource) => store.isPublishedResource(resource));
     return store.isCohortAdmin()
-      ? store.getState().resources.filter((resource) => {
+      ? published.filter((resource) => {
           const subject = store.getSubjectById(resource.subject?.id ?? resource.subjectId);
           return subject?.specializations?.some((link) => Number(link.level) === Number(store.getCurrentUser()?.suggestedLevel));
         })
-      : store.getState().resources;
+      : published;
   }
 
   function renderStudents() {
@@ -274,20 +342,22 @@ window.CourseHub.features.admin = (() => {
 
     const cohortAdmin = store.isCohortAdmin();
     const allowedTabs = cohortAdmin
-      ? ["res", "students", "upload"]
-      : ["res", "sub", "spec", "students", "cohortAdmin", "upload"];
+      ? ["review", "res", "students", "upload"]
+      : ["review", "res", "sub", "spec", "students", "cohortAdmin", "upload"];
     let tab = store.adminTab.get();
     if (!allowedTabs.includes(tab)) {
       tab = "res";
       store.adminTab.set(tab);
     }
     if (tab === "students") loadManagedStudents();
+    loadPendingResources();
     const state = store.getState();
 
     return `
       <div>
         <h1 class="text-2xl font-extrabold mb-4">لوحة الأدمن</h1>
         <div class="flex flex-wrap gap-1 mb-5 bg-lo border border-ov rounded-xl p-1 w-fit">
+          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "review" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('review')">قيد المراجعة (${pendingResources.length})</button>
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "res" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('res')">الملفات (${getManagedResources().length})</button>
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "students" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('students')">طلاب الدفعة (${state.adminStudents.length})</button>
           ${!cohortAdmin ? `
@@ -296,7 +366,7 @@ window.CourseHub.features.admin = (() => {
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "cohortAdmin" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('cohortAdmin')">أدمنز الدفعات</button>` : ""}
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "upload" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('upload')">رفع ملف جديد</button>
         </div>
-        ${tab === "students" ? renderStudents() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : tab === "upload" ? window.CourseHub.features.upload.render() : renderResources()}
+        ${tab === "review" ? renderReviewQueue() : tab === "students" ? renderStudents() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : tab === "upload" ? window.CourseHub.features.upload.render() : renderResources()}
       </div>
     `;
   }
@@ -304,6 +374,28 @@ window.CourseHub.features.admin = (() => {
   function setAdminTab(tab) {
     store.adminTab.set(tab);
     utils.refresh();
+  }
+
+  function retryPendingResources() {
+    pendingLoaded = false;
+    pendingError = "";
+    loadPendingResources(true);
+  }
+
+  async function reviewPendingResource(id, decision, button) {
+    if (decision === "reject" && !confirm("رفض هذا الملف؟ لن يظهر في المكتبة.")) return;
+    utils.setLoading(button, true, "...");
+    try {
+      if (decision === "approve") await api.approveResource(id);
+      else await api.rejectResource(id);
+      pendingLoaded = false;
+      await loadPendingResources(true);
+      await data.loadResources();
+      utils.toast(decision === "approve" ? "تم قبول الملف" : "تم رفض الملف", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذر تحديث حالة الملف", "err");
+      utils.setLoading(button, false);
+    }
   }
 
   function retryManagedStudents() {
@@ -544,6 +636,8 @@ window.CourseHub.features.admin = (() => {
       submitCohortAdmin,
       reloadCohortAdmins,
       retryManagedStudents,
+      retryPendingResources,
+      reviewPendingResource,
     },
   };
 })();

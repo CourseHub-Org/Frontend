@@ -143,6 +143,13 @@ window.CourseHub.features.resources = (() => {
     return "tag tag--navy";
   }
 
+  function reviewBadge(resource) {
+    const state = store.resourceReviewState(resource);
+    if (state === "pending") return `<span class="tag tag--review">قيد المراجعة</span>`;
+    if (state === "rejected") return `<span class="tag tag--rejected">مرفوض</span>`;
+    return "";
+  }
+
   function uploaderTag(resource) {
     const name = resource.uploader?.fullName || "Unknown";
     const id = resource.uploader?.id;
@@ -171,6 +178,7 @@ window.CourseHub.features.resources = (() => {
 
         <div class="flex flex-wrap gap-1.5">
           <span class="${categoryTagClass(resource.category)}">${e(categoryLabel(resource.category))}</span>
+          ${reviewBadge(resource)}
           ${resource.academicYear ? `<span class="tag">${e(resource.academicYear)}</span>` : ""}
           ${uploaderTag(resource)}
         </div>
@@ -292,7 +300,8 @@ window.CourseHub.features.resources = (() => {
           pageSize: 50,
           order: "desc",
         });
-        resources = Array.isArray(result) ? result : result?.items || [];
+        resources = (Array.isArray(result) ? result : result?.items || [])
+          .filter((resource) => store.isPublishedResource(resource));
         if (requestId !== searchSequence) return;
         store.patchState({ resources });
       }

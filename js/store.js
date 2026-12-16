@@ -127,9 +127,43 @@ window.CourseHub.store = (() => {
     return getSubjectById(id)?.name || "—";
   }
 
+  /**
+   * Published files have no review field, or an approved value.
+   * Pending and rejected uploads stay out of the public library.
+   */
+  function resourceReviewState(resource) {
+    const candidates = [
+      resource?.reviewStatus,
+      resource?.moderationStatus,
+      resource?.approvalStatus,
+      resource?.status,
+    ];
+    const known = {
+      pending: "pending",
+      underreview: "pending",
+      inreview: "pending",
+      approved: "approved",
+      accepted: "approved",
+      published: "approved",
+      rejected: "rejected",
+      declined: "rejected",
+    };
+    for (const candidate of candidates) {
+      const key = String(candidate ?? "").replace(/[\s_-]/g, "").toLowerCase();
+      if (known[key]) return known[key];
+    }
+    return "approved";
+  }
+
+  function isPublishedResource(resource) {
+    return resourceReviewState(resource) === "approved";
+  }
+
   function countResourcesForSubject(subjectId) {
     return state.resources.filter(
-      (r) => String(r.subject?.id ?? r.subjectId) === String(subjectId)
+      (r) =>
+        isPublishedResource(r) &&
+        String(r.subject?.id ?? r.subjectId) === String(subjectId)
     ).length;
   }
 
@@ -200,6 +234,7 @@ window.CourseHub.store = (() => {
     const query = resourceFilters.query.trim().toLowerCase();
 
     return state.resources.filter((resource) => {
+      if (!isPublishedResource(resource)) return false;
       const subjectId = String(resource.subject?.id ?? resource.subjectId ?? "");
       const fullSubject = getSubjectById(subjectId);
       const links = Array.isArray(fullSubject?.specializations)
@@ -269,6 +304,8 @@ window.CourseHub.store = (() => {
     getSubjectById,
     getSubjectName,
     countResourcesForSubject,
+    resourceReviewState,
+    isPublishedResource,
     defaultResourceFilters,
     resetResourceFilters,
     subjectYear,

@@ -41,6 +41,31 @@ window.CourseHub.features.profile = (() => {
     return (resources || []).filter((resource) => sameId(resource.uploader?.id, userId));
   }
 
+  function publishedOnly(resources) {
+    return (resources || []).filter((resource) => store.isPublishedResource(resource));
+  }
+
+  function mergeResources(primary, extra) {
+    const merged = new Map();
+    for (const resource of [...(extra || []), ...(primary || [])]) {
+      if (resource?.id == null) continue;
+      merged.set(String(resource.id), resource);
+    }
+    return [...merged.values()];
+  }
+
+  async function fetchOwnResources() {
+    try {
+      const result = await api.listMyResources();
+      if (Array.isArray(result)) return result;
+      if (Array.isArray(result?.items)) return result.items;
+      if (Array.isArray(result?.resources)) return result.resources;
+      return [];
+    } catch (_) {
+      return [];
+    }
+  }
+
   function personFromResources(resources, userId) {
     const match = filesByUploader(resources, userId)[0];
     if (!match?.uploader) return null;
@@ -168,41 +193,57 @@ window.CourseHub.features.profile = (() => {
     `;
   }
 
-  async function hydrate(viewId, targetId, isOwn) {
-    try {
-      const catalog = await fetchCatalog();
-      if (viewId !== profileSequence) return;
-      if (!location.hash.startsWith("#profile")) return;
-
-      const uploaded = filesByUploader(catalog, targetId);
-      const person = isOwn
-        ? store.getCurrentUser()
-        : personFromResources(catalog, targetId);
-
-      if (!person) {
-        const host = document.getElementById("app");
-        if (host && viewId === profileSequence) {
-          host.innerHTML = `<div class="card">هذا الملف غير موجود. <a href="#resources" class="text-p underline">العودة للملفات</a></div>`;
-        }
-        return;
-      }
-
-      const count = document.getElementById("profile-file-count");
-      const files = document.getElementById("profile-files");
-      if (!count || !files) {
-        const host = document.getElementById("app");
-        if (host && viewId === profileSequence) host.innerHTML = pageHtml(person, uploaded, isOwn);
-        return;
-      }
-
-      count.textContent = String(uploaded.length);
-      files.innerHTML = filesHtml(uploaded);
-    } catch (_) {
-      const files = document.getElementById("profile-files");
-      if (viewId === profileSequence && files && !files.childElementCount) {
-        files.innerHTML = `<div class="card text-center text-mu py-10">تعذر تحميل ملفات هذا الشخص.</div>`;
-      }
+  function paintFiles(person, uploaded, isOwn) {
+    const count = document.getElementById("profile-file-count");
+    const files = document.getElementById("profile-files");
+    if (!count || !files) {
+      const host = document.getElementById("app");
+      if (host) host.innerHTML = pageHtml(person, uploaded, isOwn);
+      return;
     }
+    count.textContent = String(uploaded.length);
+    files.innerHTML = filesHtml(uploaded);
+  }
+
+  async function hydrate(viewId, targetId, isOwn) {
+    const stillCurrent = () => viewId === profileSequence && location.hash.startsWith("#profile");
+    let ownUploads = [];
+
+    if (isOwn) {
+      try {
+        ownUploads = await fetchOwnResources();
+      } catch (_) {
+        ownUploads = [];
+      }
+      if (!stillCurrent()) return;
+      const person = store.getCurrentUser();
+      if (person) paintFiles(person, ownUploads, true);
+    }
+
+    let catalog = [];
+    try {
+      catalog = await fetchCatalog();
+    } catch (_) {
+      catalog = [];
+    }
+    if (!stillCurrent()) return;
+
+    const uploaded = isOwn
+      ? mergeResources(ownUploads, filesByUploader(catalog, targetId))
+      : publishedOnly(filesByUploader(catalog, targetId));
+    const person = isOwn
+      ? store.getCurrentUser()
+      : personFromResources(catalog, targetId);
+
+    if (!person) {
+      const host = document.getElementById("app");
+      if (host && stillCurrent()) {
+        host.innerHTML = `<div class="card">هذا الملف غير موجود. <a href="#resources" class="text-p underline">العودة للملفات</a></div>`;
+      }
+      return;
+    }
+
+    paintFiles(person, uploaded, isOwn);
   }
 
   return { render, actions: {} };

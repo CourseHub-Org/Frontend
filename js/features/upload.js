@@ -155,7 +155,7 @@ window.CourseHub.features.upload = (() => {
     return `
       <div class="max-w-2xl mx-auto">
         <h1 class="text-2xl font-extrabold mb-1">رفع ملف جديد</h1>
-        <p class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML، بحد أقصى 5 ميجابايت.</p>
+        <p class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML، بحد أقصى 5 ميجابايت.${store.isStudent() ? " ملف الطالب يبقى قيد المراجعة حتى يقبله أدمن الدفعة أو يرفضه، ولا يظهر للجميع قبل القبول." : ""}</p>
 
         <form class="upload-form card grid" onsubmit="App.submitUpload(event)">
           ${ui.field("عنوان الملف", `<input class="input" name="title" required maxlength="200" placeholder="مثال: ملخص الفصل الأول">`)}
@@ -346,13 +346,17 @@ window.CourseHub.features.upload = (() => {
     const academicYear = form.academicYear?.value?.trim();
     if (academicYear) formData.append("academicYear", academicYear);
 
+    const studentUpload = store.isStudent();
     utils.setLoading(button, true, "جارٍ الرفع...");
     try {
       await api.uploadResource(formData);
       await window.CourseHub.data.loadResources();
-      utils.toast("تم رفع الملف بنجاح", "ok");
+      utils.toast(
+        studentUpload ? "تم رفع الملف وهو الآن قيد المراجعة" : "تم رفع الملف بنجاح",
+        "ok"
+      );
       form.reset();
-      location.hash = "resources";
+      location.hash = studentUpload ? "profile" : "resources";
     } catch (error) {
       utils.toast(error.message || "فشل رفع الملف", "err");
     } finally {

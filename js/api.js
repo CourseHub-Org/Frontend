@@ -411,6 +411,34 @@ window.CourseHub.api = (() => {
     });
   }
 
+  /** Files the signed-in student uploaded, including ones still under review. */
+  function listMyResources() {
+    requireRole(["student", "admin"]);
+    return request("/api/profiles/me/resources");
+  }
+
+  /** Cohort review queue. The backend decides which batch the admin can see. */
+  function listPendingResources() {
+    requireAdminSession();
+    return request("/api/admin/resources/pending");
+  }
+
+  /** Publish a student upload that is under review. */
+  function approveResource(id) {
+    requireAdminSession();
+    return request(`/api/admin/resources/${encodeURIComponent(id)}/approve`, {
+      method: "POST",
+    });
+  }
+
+  /** Keep a student upload out of the public library. */
+  function rejectResource(id) {
+    requireAdminSession();
+    return request(`/api/admin/resources/${encodeURIComponent(id)}/reject`, {
+      method: "POST",
+    });
+  }
+
   function listAdminStudents(enrollmentYear) {
     const qs = enrollmentYear ? `?enrollmentYear=${encodeURIComponent(enrollmentYear)}` : "";
     return request(`/api/admin/students${qs}`);
@@ -507,6 +535,10 @@ window.CourseHub.api = (() => {
     getResource,
     uploadResource,
     deleteResource,
+    listMyResources,
+    listPendingResources,
+    approveResource,
+    rejectResource,
     listAdminStudents,
     setStudentActive,
     createCohortAdmin,
