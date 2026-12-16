@@ -159,7 +159,7 @@ window.CourseHub.features.upload = (() => {
     return `
       <div class="max-w-2xl mx-auto">
         <h1 class="text-2xl font-extrabold mb-1">رفع ملف جديد</h1>
-        <p class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML، بحد أقصى 5 ميجابايت.</p>
+        <p class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML أو صور JPG وPNG وWEBP، بحد أقصى 5 ميجابايت.</p>
 
         <form class="upload-form card grid" onsubmit="App.submitUpload(event)">
           ${ui.field("عنوان الملف", `<input class="input" name="title" required maxlength="200" placeholder="مثال: ملخص الفصل الأول">`)}
@@ -173,7 +173,7 @@ window.CourseHub.features.upload = (() => {
           ${ui.field("النوع", `<select class="input" name="category" required>${categoryOptions}</select>`)}
           ${ui.field("السنة الدراسية (اختياري)", `<input class="input" type="number" name="academicYear" min="1" max="2100" placeholder="مثال: 4 أو 2025">`)}
           ${ui.field("وصف (اختياري)", `<textarea class="input" name="description" rows="3" maxlength="1000" placeholder="وصف مختصر للملف"></textarea>`)}
-          ${ui.field("الملف (PDF أو HTML)", `<input class="input" name="file" type="file" accept="application/pdf,text/html,.pdf,.html" required>`)}
+          ${ui.field("الملف", `<input class="input" name="file" type="file" accept="application/pdf,text/html,image/jpeg,image/png,image/webp,.pdf,.html,.htm,.jpg,.jpeg,.png,.webp" required>`)}
           <button class="btn justify-center" type="submit">${icon("upload")} رفع الملف</button>
         </form>
       </div>
@@ -329,10 +329,10 @@ window.CourseHub.features.upload = (() => {
 
     const extension = utils.fileExtension(file.name);
     if (!config.ALLOWED_EXTENSIONS.includes(extension)) {
-      return utils.toast("الملفات المقبولة: PDF أو HTML فقط", "err");
+      return utils.toast("الملفات المقبولة: PDF أو HTML أو صور JPG وPNG وWEBP", "err");
     }
     if (file.size === 0) {
-      return utils.toast("الملف فارغ. اختر ملف PDF أو HTML صالحاً.", "err");
+      return utils.toast("الملف فارغ. اختر ملفاً صالحاً.", "err");
     }
     if (file.size > config.MAX_FILE_SIZE) {
       return utils.toast("الحد الأقصى لحجم الملف هو 5 ميجابايت", "err");
