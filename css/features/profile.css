@@ -117,6 +117,15 @@
   margin: 0.25rem 1.25rem 0;
 }
 
+.profile-password {
+  display: grid;
+  gap: .25rem;
+  margin: 1rem 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid #e4ebf4;
+  border-radius: 1.25rem;
+}
+
 .profile-files h2 {
   margin: 0 0 0.85rem;
   font-size: 1.05rem;
@@ -130,6 +139,7 @@
   .profile-avatar .material-symbols-rounded { font-size: 2.25rem; }
   .profile-card { margin-inline: 0; padding-inline: 1rem; }
   .profile-files { margin-inline: 0; }
+  .profile-password { margin-inline: 0; }
   .profile-row { grid-template-columns: 1fr; gap: 1rem; min-height: 0; }
   .profile-icon { width: 2.75rem; height: 2.75rem; }
   .profile-label { font-size: .95rem; }

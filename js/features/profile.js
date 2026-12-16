@@ -11,7 +11,8 @@ window.CourseHub.features = window.CourseHub.features || {};
 window.CourseHub.features.profile = (() => {
   const api = window.CourseHub.api;
   const store = window.CourseHub.store;
-  const { escapeHtml: e, icon } = window.CourseHub.utils;
+  const utils = window.CourseHub.utils;
+  const { escapeHtml: e, icon } = utils;
   let profileSequence = 0;
 
   function item(symbol, label, value, direction = "") {
@@ -158,6 +159,24 @@ window.CourseHub.features.profile = (() => {
           ${details}
         </div>
 
+        ${isOwn ? `
+          <section class="profile-password card" aria-labelledby="password-heading">
+            <h2 id="password-heading" class="font-bold text-p">تغيير كلمة المرور</h2>
+            <p class="text-xs text-mu mt-1 mb-4">أدخل كلمة المرور الحالية، ثم كلمة مرور جديدة (8 أحرف على الأقل، وتتضمن حرفًا كبيرًا وصغيرًا ورقمًا).</p>
+            <form class="grid gap-3" onsubmit="App.submitPasswordChange(event)">
+              <label class="grid gap-1 text-sm font-semibold">كلمة المرور الحالية
+                <input class="input" type="password" name="currentPassword" autocomplete="current-password" required>
+              </label>
+              <label class="grid gap-1 text-sm font-semibold">كلمة المرور الجديدة
+                <input class="input" type="password" name="newPassword" autocomplete="new-password" minlength="8" required>
+              </label>
+              <label class="grid gap-1 text-sm font-semibold">تأكيد كلمة المرور الجديدة
+                <input class="input" type="password" name="confirmPassword" autocomplete="new-password" minlength="8" required>
+              </label>
+              <button class="btn justify-center" type="submit">حفظ كلمة المرور الجديدة</button>
+            </form>
+          </section>` : ""}
+
         <section class="profile-files">
           <h2>الملفات المرفوعة</h2>
           <div id="profile-files">${filesHtml(uploaded)}</div>
@@ -166,6 +185,31 @@ window.CourseHub.features.profile = (() => {
         <footer class="profile-footer"><b>O6U</b></footer>
       </section>
     `;
+  }
+
+  async function submitPasswordChange(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('button[type="submit"]');
+    const values = Object.fromEntries(new FormData(form));
+    if (values.newPassword !== values.confirmPassword) {
+      utils.toast("تأكيد كلمة المرور الجديدة غير مطابق.", "err");
+      return;
+    }
+
+    utils.setLoading(button, true, "جارٍ تغيير كلمة المرور...");
+    try {
+      await api.changePassword({
+        currentPassword: String(values.currentPassword || ""),
+        newPassword: String(values.newPassword || ""),
+      });
+      form.reset();
+      utils.toast("تم تغيير كلمة المرور بنجاح.", "ok");
+    } catch (error) {
+      utils.toast(error?.message || "تعذر تغيير كلمة المرور.", "err");
+    } finally {
+      utils.setLoading(button, false);
+    }
   }
 
   async function hydrate(viewId, targetId, isOwn) {
@@ -205,5 +249,5 @@ window.CourseHub.features.profile = (() => {
     }
   }
 
-  return { render, actions: {} };
+  return { render, actions: { submitPasswordChange } };
 })();

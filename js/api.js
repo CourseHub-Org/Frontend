@@ -293,6 +293,11 @@ window.CourseHub.api = (() => {
     return request("/api/auth/me");
   }
 
+  /** POST /api/auth/change-password */
+  function changePassword(data) {
+    return request("/api/auth/change-password", { method: "POST", body: data });
+  }
+
   // -------------------- Specializations --------------------
 
   function listSpecializations(includeInactive = false) {
@@ -490,6 +495,7 @@ window.CourseHub.api = (() => {
     refreshToken,
     logout,
     getCurrentUser,
+    changePassword,
     // specializations
     listSpecializations,
     createSpecialization,
