@@ -275,7 +275,7 @@ window.CourseHub.features.admin = (() => {
     }
 
     const cohortAdmin = store.isCohortAdmin();
-    const allowedTabs = cohortAdmin ? ["res", "students"] : ["res", "sub", "spec", "students", "cohortAdmin"];
+    const allowedTabs = cohortAdmin ? ["res", "students", "upload"] : ["res", "sub", "spec", "students", "cohortAdmin", "upload"];
     let tab = store.adminTab.get();
     if (!allowedTabs.includes(tab)) { tab = "res"; store.adminTab.set(tab); }
     if (tab === "students") loadManagedStudents();
@@ -290,6 +290,7 @@ window.CourseHub.features.admin = (() => {
         <div class="q-tabs" role="tablist">
           <button type="button" role="tab" aria-selected="${tab === "res" ? "true" : "false"}" class="q-tab ${tab === "res" ? "is-active" : ""}" onclick="App.setAdminTab('res')"><span>الموارد</span></button>
           <button type="button" role="tab" aria-selected="${tab === "students" ? "true" : "false"}" class="q-tab ${tab === "students" ? "is-active" : ""}" onclick="App.setAdminTab('students')"><span>طلاب الدفعة</span><span class="q-tab__count">(${state.adminStudents.length})</span></button>
+          <button type="button" role="tab" aria-selected="${tab === "upload" ? "true" : "false"}" class="q-tab ${tab === "upload" ? "is-active" : ""}" onclick="App.setAdminTab('upload')"><span>رفع مورد</span></button>
           ${!cohortAdmin ? `
             <button type="button" role="tab" aria-selected="${tab === "sub" ? "true" : "false"}" class="q-tab ${tab === "sub" ? "is-active" : ""}" onclick="App.setAdminTab('sub')"><span>المقررات</span><span class="q-tab__count">(${state.subjects.length})</span></button>
             <button type="button" role="tab" aria-selected="${tab === "spec" ? "true" : "false"}" class="q-tab ${tab === "spec" ? "is-active" : ""}" onclick="App.setAdminTab('spec')"><span>التخصصات</span><span class="q-tab__count">(${state.specializations.length})</span></button>
@@ -297,7 +298,7 @@ window.CourseHub.features.admin = (() => {
           ` : ""}
         </div>
 
-        ${tab === "students" ? renderStudents() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
+        ${tab === "upload" ? window.CourseHub.features.upload.render() : tab === "students" ? renderStudents() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
       </div>
     `;
   }

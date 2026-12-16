@@ -56,7 +56,6 @@
   document.addEventListener("DOMContentLoaded", async () => {
     store.setTheme(store.getTheme());
     router.init();
-
     try {
       await data.loadAllData();
       utils.refresh();

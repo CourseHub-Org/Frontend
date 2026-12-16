@@ -31,11 +31,25 @@ window.CourseHub.store = (() => {
     } catch (_) {}
   }
 
+  let guestMode = false;
+  try {
+    guestMode = sessionStorage.getItem("coursehub_guest_mode") === "1";
+  } catch (_) {
+    guestMode = false;
+  }
+
+  // A persisted Guest session is always anonymous. Never reuse a stale
+  // account token while the browser is in Guest Mode.
+  if (guestMode) {
+    window.CourseHub.api?.setAccessToken(null);
+  }
+
   let state = {
     currentUser: null,
     specializations: [],
     subjects: [],
     resources: [],
+    adminStudents: [],
   };
 
   let authTab = "login";
@@ -89,8 +103,24 @@ window.CourseHub.store = (() => {
     state.currentUser = user || null;
   }
 
+  function setGuestMode(enabled) {
+    guestMode = Boolean(enabled);
+    if (guestMode) state.currentUser = null;
+    try {
+      if (guestMode) sessionStorage.setItem("coursehub_guest_mode", "1");
+      else sessionStorage.removeItem("coursehub_guest_mode");
+    } catch (_) {
+      // Guest mode still works for the current page if storage is unavailable.
+    }
+  }
+
+  // -------------------- Selectors --------------------
   function getCurrentUser() {
     return state.currentUser;
+  }
+
+  function isGuest() {
+    return guestMode;
   }
 
   function isAdmin() {
@@ -103,6 +133,14 @@ window.CourseHub.store = (() => {
 
   function isSystemAdmin() {
     return isAdmin() && !isCohortAdmin();
+  }
+
+  function isStudent() {
+    return String(getCurrentUser()?.role || "").toLowerCase() === "student";
+  }
+
+  function canUpload() {
+    return isStudent() || isAdmin();
   }
 
   function getSpecializationById(id) {
@@ -335,8 +373,14 @@ window.CourseHub.store = (() => {
     getState,
     patchState,
     setCurrentUser,
+    setGuestMode,
     getCurrentUser,
+    isGuest,
+    isStudent,
+    canUpload,
     isAdmin,
+    isCohortAdmin,
+    isSystemAdmin,
     getSpecializationById,
     getSubjectById,
     getResourceById,

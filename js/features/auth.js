@@ -74,7 +74,10 @@ window.CourseHub.features.auth = (() => {
   async function logout() {
     try {
       await api.logout();
-    } catch (_) {}
+    } catch (_) {
+      // Clear locally even if the backend call fails.
+    }
+    store.setGuestMode(false);
     store.setCurrentUser(null);
     store.selectedResourceId.set(null);
     store.resetResourceFilters();

@@ -58,6 +58,7 @@ window.CourseHub.features.subjects = (() => {
 
   function render() {
     const state = store.getState();
+    const canUpload = store.canUpload();
     const list = store.getFilteredSubjects();
     const activeDept = store.subjectFilters.dept;
 
@@ -74,10 +75,10 @@ window.CourseHub.features.subjects = (() => {
             <h1 class="q-page-head__title">المقررات</h1>
             <span id="subjects-count" class="q-page-head__count">${list.length}</span>
           </div>
-          <a href="#upload" class="q-btn q-btn--primary">
+          ${canUpload ? `<a href="#upload" class="q-btn q-btn--primary">
             ${icon("add", "q-icon--sm")}
             <span>رفع مورد</span>
-          </a>
+          </a>` : ""}
         </div>
 
         <div class="q-filter-bar">
@@ -170,10 +171,10 @@ window.CourseHub.features.subjects = (() => {
               ${icon("push_pin", "q-icon--sm")}
               <span>${pinned ? "مثبّت" : "تثبيت"}</span>
             </button>
-            <a href="#upload/${e(subject.id)}" class="q-btn q-btn--primary">
+            ${canUpload ? `<a href="#upload/${e(subject.id)}" class="q-btn q-btn--primary">
               ${icon("add", "q-icon--sm")}
               <span>رفع ملف</span>
-            </a>
+            </a>` : ""}
           </div>
         </div>
 
@@ -220,7 +221,7 @@ window.CourseHub.features.subjects = (() => {
             : ui.emptyState({
                 iconName: "folder_open",
                 title: "لا توجد موارد هنا بعد",
-                actionHtml: `<a href="#upload/${e(subject.id)}" class="q-btn q-btn--primary q-btn--sm">كن أول من يرفع ملفاً</a>`,
+                actionHtml: canUpload ? `<a href="#upload/${e(subject.id)}" class="q-btn q-btn--primary q-btn--sm">كن أول من يرفع ملفاً</a>` : "",
               })
         }
       </div>

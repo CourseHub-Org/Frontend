@@ -1,0 +1,78 @@
+/* Upload form */
+.upload-form {
+  gap: 1rem;
+}
+
+.upload-hint {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
+
+/* Smart search dropdown */
+.smart-field {
+  position: relative;
+}
+
+.smart-field .input,
+.smart-field .q-input {
+  padding-inline-end: 2.5rem;
+}
+
+.smart-toggle {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  height: 100%;
+  width: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  color: #526075;
+  cursor: pointer;
+}
+
+.smart-toggle:hover {
+  color: #142b52;
+}
+
+.smart-list {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 4px);
+  z-index: 30;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  max-height: 240px;
+  overflow-y: auto;
+  background: #fff;
+  border: 1px solid #d6dfec;
+  border-radius: 0.75rem;
+  box-shadow: 0 10px 24px rgba(20, 43, 82, 0.12);
+}
+
+.smart-list[hidden] {
+  display: none;
+}
+
+.smart-item,
+.smart-empty {
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  border-radius: 0.5rem;
+}
+
+.smart-item {
+  cursor: pointer;
+}
+
+.smart-item:hover {
+  background: #e6eef9;
+  color: #142b52;
+}
+
+.smart-empty {
+  color: #526075;
+}

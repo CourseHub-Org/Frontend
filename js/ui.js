@@ -229,10 +229,10 @@ window.CourseHub.ui = (() => {
         <div class="q-sidebar__spacer"></div>
 
         <div class="q-sidebar__footer">
-          <a href="#upload" class="q-btn q-btn--primary q-btn--full" onclick="App.closeMobileNav()">
+          ${store.canUpload() ? `<a href="#upload" class="q-btn q-btn--primary q-btn--full" onclick="App.closeMobileNav()">
             ${icon("add", "q-icon--sm")}
             <span>رفع مورد</span>
-          </a>
+          </a>` : ""}
 
           <button type="button" class="q-nav-item" onclick="App.toggleTheme()">
             <span class="q-nav-item__main">

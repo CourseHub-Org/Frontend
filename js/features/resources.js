@@ -11,7 +11,10 @@ window.CourseHub.features.resources = (() => {
   const utils = window.CourseHub.utils;
   const ui = window.CourseHub.ui;
   const config = window.CourseHub.config;
+  const data = window.CourseHub.data;
   const { escapeHtml: e, icon } = utils;
+  let searchTimer = null;
+  let searchSequence = 0;
 
   function renderResourcesListHtml(list) {
     if (!list.length) {
@@ -21,7 +24,7 @@ window.CourseHub.features.resources = (() => {
         actionHtml: `
           <div style="display: flex; gap: 8px; justify-content: center;">
             <button type="button" class="q-btn q-btn--secondary q-btn--sm" onclick="App.clearResourceFilters()">مسح التصفية</button>
-            <a href="#upload" class="q-btn q-btn--primary q-btn--sm">رفع ملف</a>
+            ${store.canUpload() ? `<a href="#upload" class="q-btn q-btn--primary q-btn--sm">رفع ملف</a>` : ""}
           </div>
         `,
       });
@@ -55,10 +58,10 @@ window.CourseHub.features.resources = (() => {
             <h1 class="q-page-head__title">الموارد</h1>
             <span id="resources-count" class="q-page-head__count">${list.length}</span>
           </div>
-          <a href="#upload" class="q-btn q-btn--primary">
+          ${store.canUpload() ? `<a href="#upload" class="q-btn q-btn--primary">
             ${icon("add", "q-icon--sm")}
             <span>رفع مورد</span>
-          </a>
+          </a>` : ""}
         </div>
 
         <div class="q-tabs" role="tablist">
@@ -197,21 +200,63 @@ window.CourseHub.features.resources = (() => {
 
   function setResourceFilter(key, value) {
     store.resourceFilters[key] = value;
+    if (["query", "subjectId", "category"].includes(key)) {
+      scheduleLiveSearch(key === "query" ? 300 : 0);
+      return;
+    }
     utils.refresh();
   }
 
   function setResourceQuery(query) {
     store.resourceFilters.query = query;
-    const list = store.getFilteredResources();
-    const container = document.getElementById("resources-list");
-    const countEl = document.getElementById("resources-count");
-    if (container) container.innerHTML = renderResourcesListHtml(list);
-    if (countEl) countEl.textContent = String(list.length);
+    scheduleLiveSearch(300);
   }
 
-  function clearResourceFilters() {
+  function scheduleLiveSearch(delay) {
+    if (searchTimer) clearTimeout(searchTimer);
+    const requestId = ++searchSequence;
+    searchTimer = setTimeout(async () => {
+      const filters = store.resourceFilters;
+      try {
+        let resources;
+        if (!filters.query.trim() && filters.subjectId === "all" && filters.category === "all") {
+          resources = await data.loadResources();
+        } else {
+          const result = await api.searchResources({
+            query: filters.query,
+            subjectId: filters.subjectId === "all" ? undefined : filters.subjectId,
+            category: filters.category === "all" ? undefined : filters.category,
+            page: 1,
+            pageSize: 50,
+            order: "desc",
+          });
+          resources = Array.isArray(result) ? result : result?.items || [];
+          if (requestId !== searchSequence) return;
+          store.patchState({ resources });
+        }
+        if (requestId !== searchSequence) return;
+        const filtered = store.getFilteredResources();
+        const container = document.getElementById("resources-list");
+        const countEl = document.getElementById("resources-count");
+        if (container) container.innerHTML = renderResourcesListHtml(filtered);
+        if (countEl) countEl.textContent = String(filtered.length);
+      } catch (error) {
+        if (requestId === searchSequence) utils.toast(error?.message || "تعذر البحث في الموارد", "err");
+      }
+    }, delay);
+  }
+
+  async function clearResourceFilters() {
+    if (searchTimer) clearTimeout(searchTimer);
+    searchSequence += 1;
     store.resetResourceFilters();
     utils.refresh();
+    try {
+      await data.loadResources();
+      utils.refresh();
+    } catch (error) {
+      utils.toast(error?.message || "تعذر تحميل الملفات", "err");
+    }
   }
 
   async function openFile(id) {
@@ -225,11 +270,6 @@ window.CourseHub.features.resources = (() => {
       }
       utils.downloadBlob(blob, resolvedName, true);
     } catch (error) {
-      if (error?.status === 401 && !store.getCurrentUser()) {
-        utils.toast("سجّل الدخول لفتح وتحميل الملف", "info");
-        location.hash = "auth";
-        return;
-      }
       utils.toast(error.message || "تعذر فتح المستند", "err");
     }
   }
@@ -241,11 +281,6 @@ window.CourseHub.features.resources = (() => {
       utils.downloadBlob(blob, filename || resource?.fileName || "مستند-دراسي.pdf", false);
       utils.toast("بدأ التحميل", "ok");
     } catch (error) {
-      if (error?.status === 401 && !store.getCurrentUser()) {
-        utils.toast("سجّل الدخول لتحميل الملف", "info");
-        location.hash = "auth";
-        return;
-      }
       utils.toast(error.message || "تعذر التحميل", "err");
     }
   }

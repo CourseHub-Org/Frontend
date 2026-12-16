@@ -359,3 +359,26 @@ The credentials above come from the API docs example and only work if that accou
 - Admin-only screens appear only when `/api/auth/me` returns `role: "Admin"`.
 - Search/filter inputs update results without losing keyboard focus.
 - All API responses are expected in the `ApiResponse` envelope: `{ success, data, error, traceId }`.
+
+
+## Guest Mode (Live API)
+
+Guest Mode is an anonymous, read-only browsing state. It does not use a Demo API or Demo data.
+All catalog, subject, resource, search, preview, and download requests go to the configured Live API.
+
+Upload form subject and doctor fields use sliding-window fuzzy matching for suggestions. Doctor suggestions are populated from doctor/instructor name fields returned on subjects or resources (`doctorName`, `professorName`, `instructorName`, or nested `doctor`/`professor`/`instructor.fullName`). If the API does not return a doctor directory or those fields, the doctor name remains free text; expose a doctor list or those resource fields from the backend to enable populated suggestions.
+The browser does not attach an Authorization header when no access token is present, and anonymous
+401 responses do not trigger token refresh.
+
+Permissions enforced by the frontend:
+- Guest: browse, search, preview, and download.
+- Student: Guest capabilities plus resource upload.
+- Admin: resource upload is also available from the Admin dashboard. The backend `POST /api/resources` authorization must allow both `Admin` and `Student` roles; the frontend cannot override a backend 403 response.
+- Admin: browse and administrative CRUD operations; resource deletion is Admin-only.
+
+The backend must independently permit anonymous GET access to the resource listing, search, metadata,
+and download endpoints. It must continue enforcing Student-only upload and Admin-only management/deletion.
+Frontend visibility checks are not a substitute for backend authorization.
+
+The former `js/demo.js` runtime is no longer loaded or included because the application no longer
+uses Demo API fallback behavior.

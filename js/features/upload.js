@@ -1,5 +1,7 @@
 /**
- * Feature: Upload — Production multipart upload (academicYear & description required)
+ * Feature: Upload
+ * PDF/HTML upload form (Student + Admin) with built-in Sliding-Window
+ * smart search on the Subject Name and Teacher Name fields.
  */
 
 window.CourseHub = window.CourseHub || {};
@@ -11,228 +13,368 @@ window.CourseHub.features.upload = (() => {
   const utils = window.CourseHub.utils;
   const ui = window.CourseHub.ui;
   const config = window.CourseHub.config;
-  const { escapeHtml: e, icon } = utils;
+  const { icon, escapeHtml: e } = utils;
 
-  let selectedCategory = "Summary";
+  /** Last suggestion list per field, so picks are done by index (no quoting issues). */
+  const lastResults = { subject: [], teacher: [] };
 
-  function cleanFilenameToTitle(name) {
-    return String(name || "")
-      .replace(/\.[^.]+$/, "")
-      .replace(/[_-]+/g, " ")
+  // ---------- Smart search engine (Sliding Window) ----------
+  // Slides a window (query length -1, 0, +1) across the text and keeps the
+  // smallest edit distance. Exact substrings score 0; typos still match.
+
+  /** Normalize Arabic/Latin text so أحمد == احمد, مادة == مادّه, etc. */
+  function normalize(value) {
+    return String(value ?? "")
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "") // diacritics + tatweel
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ة/g, "ه")
       .replace(/\s+/g, " ")
       .trim();
   }
 
-  function render(preselectedSubjectId = "") {
+  /** Levenshtein distance (two-row DP). */
+  function editDistance(a, b) {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const curr = [i];
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
+      }
+      prev = curr;
+    }
+    return prev[b.length];
+  }
+
+  /** Lowest normalized distance between query and any window of text. */
+  function windowScore(query, text) {
+    const q = query.length;
+    if (!q || !text) return 1;
+    if (text.includes(query)) return text.startsWith(query) ? -0.1 : 0;
+
+    let best = Infinity;
+    for (const size of [q - 1, q, q + 1]) {
+      if (size < 1) continue;
+      if (text.length <= size) {
+        best = Math.min(best, editDistance(query, text));
+        continue;
+      }
+      for (let i = 0; i + size <= text.length; i++) {
+        best = Math.min(best, editDistance(query, text.slice(i, i + size)));
+        if (best === 0) return 0;
+      }
+    }
+    return best / q;
+  }
+
+  /** Returns items sorted by relevance. getTexts(item) -> string[] fields. */
+  function smartSearch(query, items, getTexts, { limit = 50, threshold = 0.34 } = {}) {
+    const q = normalize(query);
+    if (!q) return [];
+    // Very short queries: exact substring only (avoid noisy fuzzy matches)
+    const maxScore = q.length < 3 ? 0 : threshold;
+
+    return items
+      .map((item) => ({
+        item,
+        score: Math.min(...getTexts(item).map((t) => windowScore(q, normalize(t)))),
+      }))
+      .filter((r) => r.score <= maxScore)
+      .sort((a, b) => a.score - b.score)
+      .slice(0, limit)
+      .map((r) => r.item);
+  }
+
+  // ---------- Data sources ----------
+
+  function getSubjects() {
+    const subjects = store.getState().subjects || [];
     const user = store.getCurrentUser();
-    if (!user) {
+    return store.isCohortAdmin()
+      ? subjects.filter((subject) => subject.specializations?.some((link) => Number(link.level) === Number(user?.suggestedLevel)))
+      : subjects;
+  }
+
+  /** Unique teacher names collected from subjects and existing resources. */
+  function getTeacherNames() {
+    const state = store.getState();
+    const names = new Set();
+    const add = (value) => {
+      const name = String(value ?? "").trim();
+      if (name) names.add(name);
+    };
+
+    (state.subjects || []).forEach((s) => {
+      add(s.teacherName);
+      (s.teachers || []).forEach((t) => add(typeof t === "string" ? t : t?.name));
+    });
+    (state.resources || []).forEach((r) => add(r.teacherName));
+
+    return [...names];
+  }
+
+  // ---------- Render ----------
+
+  function suggestionsHtml(kind, items) {
+    lastResults[kind] = items;
+    if (!items.length) {
+      return `<li class="smart-empty">${
+        kind === "teacher"
+          ? "لا توجد أسماء مطابقة — يمكنك كتابة الاسم يدوياً"
+          : "لا توجد نتائج مطابقة"
+      }</li>`;
+    }
+    return items
+      .map((item, index) => {
+        const label =
+          kind === "subject"
+            ? `${item.code ? item.code + " · " : ""}${item.name}`
+            : item;
+        return `<li class="smart-item" role="option" data-index="${index}">${e(label)}</li>`;
+      })
+      .join("");
+  }
+
+  function smartInput({ kind, name, placeholder, required, value = "" }) {
+    return `
+      <div class="smart-field" data-kind="${kind}">
+        <input class="q-input" type="text" name="${name}" autocomplete="off"
+               value="${e(value)}" ${required ? "required" : ""} placeholder="${placeholder}">
+        <button type="button" class="smart-toggle" tabindex="-1" aria-label="عرض القائمة">
+          ${icon("expand_more")}
+        </button>
+        <ul class="smart-list" role="listbox" hidden></ul>
+      </div>`;
+  }
+
+  function render(preselectedSubjectId = "") {
+    if (!store.canUpload()) {
       return `
         <div class="q-content__inner--narrow">
-          ${ui.emptyState({
-            iconName: "lock",
-            title: "سجّل الدخول لرفع مورد",
-            actionHtml: `<a href="#auth" class="q-btn q-btn--primary">تسجيل الدخول</a>`,
-          })}
+          ${ui.emptyState({ iconName: "lock", title: "سجّل الدخول بحساب طالب أو مسؤول لرفع مورد", actionHtml: `<a href="#auth" class="q-btn q-btn--primary">تسجيل الدخول</a>` })}
         </div>
       `;
     }
 
-    const allSubjects = store.getState().subjects;
-    const subjects = store.isCohortAdmin()
-      ? allSubjects.filter((subject) => subject.specializations?.some((link) => Number(link.level) === Number(user.suggestedLevel)))
-      : allSubjects;
-    const subjectOptions = ui.optionsHtml(
-      [
-        ["", "اختر المقرر"],
-        ...subjects.map((subject) => [
-          subject.id,
-          `${subject.code ? subject.code + " · " : ""}${subject.name}`,
-        ]),
-      ],
-      preselectedSubjectId || ""
-    );
+    const preselected = preselectedSubjectId
+      ? store.getSubjectById(preselectedSubjectId)
+      : null;
+    const preselectedLabel = preselected
+      ? `${preselected.code ? preselected.code + " · " : ""}${preselected.name}`
+      : "";
 
     const currentYear = new Date().getFullYear();
-
+    const categoryOptions = ui.optionsHtml(config.CATEGORIES.map((c) => [c.value, c.label]), "Summary");
     return `
       <div class="q-content__inner--narrow">
-        <div class="q-page-head">
-          <h1 class="q-page-head__title">رفع مورد جديد</h1>
-        </div>
-
-        ${
-          store.isSystemAdmin()
-            ? `<div class="q-callout q-callout--warn"><span>رفع الملفات متاح لطلاب الدفعة في مواد مستواهم الحالي فقط.</span></div>`
-            : ""
-        }
-
+        <div class="q-page-head"><h1 class="q-page-head__title">رفع مورد جديد</h1></div>
+        <p class="q-field__hint">الملفات المقبولة: PDF أو HTML، بحد أقصى 5 ميجابايت.</p>
         <form class="q-panel q-form-grid" onsubmit="App.submitUpload(event)">
-          <div
-            id="upload-dropzone"
-            class="q-dropzone"
-            ondragover="App.onUploadDragOver(event)"
-            ondragleave="App.onUploadDragLeave(event)"
-            ondrop="App.onUploadDrop(event)"
-          >
-            <input
-              id="upload-file-input"
-              class="q-dropzone__input"
-              name="file"
-              type="file"
-              accept=".pdf,.html,application/pdf,text/html"
-              required
-              onchange="App.onUploadFileChange(this)"
-            />
-            ${icon("upload_file", "q-icon--lg")}
-            <div class="q-dropzone__title">اسحب الملف هنا أو اضغط للاختيار</div>
-            <div class="q-dropzone__sub">مستندات وصفحات ويب · حتى 5 م.ب</div>
-            <div id="upload-file-badge" class="q-dropzone__file" hidden></div>
-          </div>
-
-          ${ui.field("المقرر", `<select class="q-select" name="subjectId" required>${subjectOptions}</select>`)}
-
-          <div class="q-field">
-            <span class="q-field__label">النوع</span>
-            <input type="hidden" id="upload-category-input" name="category" value="${e(selectedCategory)}" required />
-            <div class="q-type-picker" role="radiogroup" aria-label="النوع">
-              ${config.CATEGORIES.map(
-                (c) => `
-                  <button
-                    type="button"
-                    class="q-type-option ${selectedCategory === c.value ? "is-selected" : ""}"
-                    data-cat="${e(c.value)}"
-                    aria-pressed="${selectedCategory === c.value ? "true" : "false"}"
-                    onclick="App.selectUploadCategory('${e(c.value)}')"
-                  >
-                    ${icon(c.icon, "q-icon--sm")}
-                    <span>${e(c.label)}</span>
-                  </button>
-                `
-              ).join("")}
-            </div>
-          </div>
-
-          ${ui.field(
-            "العنوان",
-            `<input id="upload-title-input" class="q-input" name="title" required maxlength="200" placeholder="عنوان مختصر وواضح" />`
-          )}
-
-          <div class="q-form-row-2">
-            ${ui.field(
-              "السنة الدراسية",
-              `<input class="q-input q-nums" type="number" name="academicYear" required min="1" max="2100" value="${currentYear}" placeholder="${currentYear}" />`
-            )}
-            ${ui.field(
-              "الوصف",
-              `<input class="q-input" name="description" required maxlength="1000" placeholder="وصف مختصر للمحتوى أو رقم الفصل" />`
-            )}
-          </div>
-
-          <div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px;">
-            <a href="#resources" class="q-btn q-btn--secondary">إلغاء</a>
-            <button class="q-btn q-btn--primary" type="submit">نشر المورد</button>
-          </div>
+          ${ui.field("الملف (PDF أو HTML)", `<input class="q-input" name="file" type="file" accept="application/pdf,text/html,.pdf,.html" required>`)}
+          ${ui.field("المقرر (ابحث بالاسم أو الكود)", `${smartInput({ kind: "subject", name: "subjectSearch", placeholder: "ابدأ بكتابة اسم المقرر أو كوده…", required: true, value: preselectedLabel })}<input type="hidden" name="subjectId" value="${e(preselected?.id || "")}">`)}
+          ${ui.field("اسم المدرّس (اختياري)", smartInput({ kind: "teacher", name: "teacherName", placeholder: "اسم المدرّس…", required: false }))}
+          ${ui.field("النوع", `<select class="q-select" name="category" required>${categoryOptions}</select>`)}
+          ${ui.field("عنوان المورد", `<input class="q-input" name="title" required maxlength="200" placeholder="عنوان مختصر وواضح">`)}
+          ${ui.field("السنة الدراسية", `<input class="q-input q-nums" type="number" name="academicYear" required min="1" max="2100" value="${currentYear}">`)}
+          ${ui.field("الوصف", `<textarea class="q-input" name="description" required maxlength="1000" rows="3" placeholder="وصف مختصر للمحتوى أو رقم الفصل"></textarea>`)}
+          <button class="q-btn q-btn--primary" type="submit">${icon("upload_file", "q-icon--sm")} نشر المورد</button>
         </form>
       </div>
     `;
   }
 
-  function updateFileBadge(file) {
-    const badge = document.getElementById("upload-file-badge");
-    const titleInput = document.getElementById("upload-title-input");
-    if (!badge) return;
-    if (!file) {
-      badge.hidden = true;
-      badge.innerHTML = "";
-      return;
+  // ---------- Smart search actions ----------
+
+  function showList(input, kind, query) {
+    const list = input.parentElement.querySelector(".smart-list");
+    const q = query.trim();
+
+    let results;
+    if (kind === "subject") {
+      const all = [...getSubjects()].sort((a, b) =>
+        String(a.name).localeCompare(String(b.name), "ar")
+      );
+      results = q
+        ? smartSearch(q, all, (s) => [s.name, s.code || ""])
+        : all;
+    } else {
+      const all = getTeacherNames().sort((a, b) => a.localeCompare(b, "ar"));
+      results = q ? smartSearch(q, all, (t) => [t]) : all;
     }
-    badge.hidden = false;
-    badge.innerHTML = `${icon("description", "q-icon--sm")} <span>${e(file.name)}</span> <span class="meta-dot">·</span> <span class="q-nums">${e(utils.formatFileSize(file.size))}</span>`;
-    if (titleInput && !titleInput.value.trim()) {
-      titleInput.value = cleanFilenameToTitle(file.name);
+
+    list.innerHTML = suggestionsHtml(kind, results);
+    list.hidden = false;
+  }
+
+  /** Typing: a previously picked subject is no longer valid. */
+  function smartSuggest(input, kind) {
+    if (kind === "subject" && input.form.elements.subjectId) {
+      input.form.elements.subjectId.value = "";
     }
+    showList(input, kind, input.value);
   }
 
-  function onUploadFileChange(input) {
-    updateFileBadge(input?.files?.[0] || null);
+  /** Focus / click: open the menu without touching the current selection. */
+  function openSuggestions(input, kind) {
+    const hasPick = kind === "subject" && input.form.elements.subjectId?.value;
+    showList(input, kind, hasPick ? "" : input.value);
   }
 
-  function onUploadDragOver(event) {
-    event.preventDefault();
-    document.getElementById("upload-dropzone")?.classList.add("is-dragover");
+  function pickItem(li) {
+    const wrapper = li.closest(".smart-field");
+    const kind = wrapper.dataset.kind;
+    const item = lastResults[kind][Number(li.dataset.index)];
+    if (item === undefined) return;
+    const input = wrapper.querySelector("input");
+
+    if (kind === "subject") {
+      input.value = `${item.code ? item.code + " · " : ""}${item.name}`;
+      input.form.elements.subjectId.value = item.id;
+    } else {
+      input.value = item;
+    }
+    wrapper.querySelector(".smart-list").hidden = true;
   }
 
-  function onUploadDragLeave() {
-    document.getElementById("upload-dropzone")?.classList.remove("is-dragover");
-  }
+  // ---------- Delegated events (no dependency on App registration) ----------
+  // The menu closes only when you click outside, press Esc or Tab, or pick an
+  // item. Scrolling or dragging the list's scrollbar never closes it.
 
-  function onUploadDrop(event) {
-    event.preventDefault();
-    onUploadDragLeave();
-    const file = event.dataTransfer?.files?.[0];
-    const input = document.getElementById("upload-file-input");
-    if (!file || !input) return;
-    try {
-      const dt = new DataTransfer();
-      dt.items.add(file);
-      input.files = dt.files;
-    } catch (_) {}
-    updateFileBadge(file);
-  }
+  function bindEvents() {
+    if (window.CourseHub._smartUploadBound) return;
+    window.CourseHub._smartUploadBound = true;
 
-  function selectUploadCategory(category) {
-    selectedCategory = category;
-    const hidden = document.getElementById("upload-category-input");
-    if (hidden) hidden.value = category;
-    document.querySelectorAll(".q-type-option[data-cat]").forEach((btn) => {
-      const active = btn.dataset.cat === category;
-      btn.classList.toggle("is-selected", active);
-      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    const fieldOf = (el) => el?.closest?.(".smart-field");
+
+    const closeAll = (except) => {
+      document.querySelectorAll(".smart-field").forEach((wrapper) => {
+        if (wrapper !== except) {
+          const list = wrapper.querySelector(".smart-list");
+          if (list) list.hidden = true;
+        }
+      });
+    };
+
+    document.addEventListener("input", (ev) => {
+      const wrapper = fieldOf(ev.target);
+      if (wrapper && ev.target.matches("input")) {
+        smartSuggest(ev.target, wrapper.dataset.kind);
+      }
+    });
+
+    document.addEventListener("focusin", (ev) => {
+      const wrapper = fieldOf(ev.target);
+      if (wrapper && ev.target.matches("input")) {
+        closeAll(wrapper);
+        openSuggestions(ev.target, wrapper.dataset.kind);
+      }
+    });
+
+    document.addEventListener("click", (ev) => {
+      const wrapper = fieldOf(ev.target);
+      if (wrapper && ev.target.matches("input")) {
+        openSuggestions(ev.target, wrapper.dataset.kind);
+      }
+    });
+
+    document.addEventListener("mousedown", (ev) => {
+      const wrapper = fieldOf(ev.target);
+
+      // Clicked outside any smart field: close every menu.
+      if (!wrapper) {
+        closeAll();
+        return;
+      }
+      closeAll(wrapper);
+
+      const item = ev.target.closest(".smart-item");
+      if (item) {
+        ev.preventDefault();
+        pickItem(item);
+        return;
+      }
+
+      const toggle = ev.target.closest(".smart-toggle");
+      if (toggle) {
+        ev.preventDefault();
+        const input = wrapper.querySelector("input");
+        const list = wrapper.querySelector(".smart-list");
+        if (!list.hidden) {
+          list.hidden = true;
+        } else {
+          input.focus();
+          openSuggestions(input, wrapper.dataset.kind);
+        }
+        return;
+      }
+
+      // Scrollbar, padding or the "no results" row: keep focus in the input.
+      if (ev.target.closest(".smart-list")) ev.preventDefault();
+    });
+
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" || ev.key === "Tab") closeAll();
     });
   }
 
+  bindEvents();
+
+  // ---------- Submit ----------
+
   async function submitUpload(event) {
     event.preventDefault();
+    if (!store.canUpload()) {
+      return utils.toast("ليس لديك صلاحية رفع الملفات.", "err");
+    }
     const form = event.target;
     const button = form.querySelector('button[type="submit"]');
-    const file = form.file?.files?.[0];
+    const file = form.file.files[0];
 
-    if (!file) return utils.toast("اختر ملفاً أولاً", "err");
-    const ext = utils.fileExtension(file.name);
-    if (!config.ALLOWED_EXTENSIONS.includes(ext)) {
-      return utils.toast("نوع الملف غير مدعوم", "err");
+    if (!form.subjectId.value) {
+      return utils.toast("اختر المادة من نتائج البحث", "err");
     }
-    if (file.size === 0) return utils.toast("الملف فارغ", "err");
-    if (file.size > config.MAX_FILE_SIZE) return utils.toast("الحد الأقصى 5 م.ب", "err");
+    if (!file) return utils.toast("اختر ملفاً أولاً", "err");
 
-    const title = String(form.title?.value || "").trim();
-    const description = String(form.description?.value || "").trim();
-    const academicYear = String(form.academicYear?.value || "").trim();
-
-    if (!form.subjectId?.value) return utils.toast("اختر المقرر أولاً", "err");
-    if (!title) return utils.toast("أدخل عنوان المورد", "err");
-    if (!academicYear) return utils.toast("أدخل السنة الدراسية", "err");
-    if (!description) return utils.toast("أدخل وصفاً مختصراً للمورد", "err");
+    const extension = utils.fileExtension(file.name);
+    if (!config.ALLOWED_EXTENSIONS.includes(extension)) {
+      return utils.toast("الملفات المقبولة: PDF أو HTML فقط", "err");
+    }
+    if (file.size === 0) {
+      return utils.toast("الملف فارغ. اختر ملف PDF أو HTML صالحاً.", "err");
+    }
+    if (file.size > config.MAX_FILE_SIZE) {
+      return utils.toast("الحد الأقصى لحجم الملف هو 5 ميجابايت", "err");
+    }
 
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("title", title);
+    formData.append("title", form.title.value.trim());
     formData.append("subjectId", form.subjectId.value);
     formData.append("category", form.category.value);
-    formData.append("academicYear", academicYear);
-    formData.append("description", description);
 
-    utils.setLoading(button, true, "جارٍ النشر...");
+    const teacherName = form.teacherName.value.trim();
+    if (teacherName) formData.append("teacherName", teacherName);
+
+    const description = form.description.value.trim();
+    if (description) formData.append("description", description);
+
+    const academicYear = form.academicYear?.value?.trim();
+    if (academicYear) formData.append("academicYear", academicYear);
+
+    utils.setLoading(button, true, "جارٍ الرفع...");
     try {
-      const created = await api.uploadResource(formData);
+      await api.uploadResource(formData);
       await window.CourseHub.data.loadResources();
-      utils.toast("تم نشر المورد", "ok");
+      utils.toast("تم رفع الملف بنجاح", "ok");
       form.reset();
-      ui.syncDropdowns?.(form);
-      if (created?.id) store.selectedResourceId.set(created.id);
       location.hash = "resources";
     } catch (error) {
-      utils.toast(error.message || "تعذر نشر المورد", "err");
+      utils.toast(error.message || "فشل رفع الملف", "err");
     } finally {
       utils.setLoading(button, false);
     }
@@ -240,13 +382,6 @@ window.CourseHub.features.upload = (() => {
 
   return {
     render,
-    actions: {
-      onUploadFileChange,
-      onUploadDragOver,
-      onUploadDragLeave,
-      onUploadDrop,
-      selectUploadCategory,
-      submitUpload,
-    },
+    actions: { submitUpload },
   };
 })();

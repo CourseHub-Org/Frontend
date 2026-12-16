@@ -43,6 +43,7 @@ window.CourseHub.features.login = (() => {
         email: String(formData.email || "").trim(),
         password: String(formData.password || ""),
       });
+      store.setGuestMode(false);
       if (result?.user) store.setCurrentUser(result.user);
       await window.CourseHub.data.loadAllData();
       utils.resetResourceFiltersFromUser();

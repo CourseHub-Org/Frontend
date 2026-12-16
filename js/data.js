@@ -26,7 +26,7 @@ window.CourseHub.data = (() => {
   }
 
   /**
-   * Load public resources by paginating GET /api/resources/search (max pageSize 50).
+   * Load all public resources by paginating GET /api/resources/search (max pageSize 50).
    */
   async function loadResources() {
     const collected = [];
