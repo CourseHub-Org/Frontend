@@ -1,537 +1,163 @@
 /* ==========================================================
- * نظام قلم للتصميم الأكاديمي (QADS v1.0)
- * 3-Column RTL Desktop Workspace Layout
- * ----------------------------------------------------------
- * - Right Sidebar (inline-start, 248px, collapsible)
- * - Center Main Workspace (fluid, 52px topbar + 1080px max)
- * - Left Instant Preview Split Pane (inline-end, 468px)
- * - 100% Logical CSS Properties ONLY
- * ========================================================== */
+   Layout — O6U Header, Brand Lockup, Navigation & Footer
+   ========================================================== */
 
-.q-shell {
-  display: flex;
-  min-height: 100dvh;
-  width: 100%;
-  background: var(--surface-canvas);
-}
-
-/* ---------- العمود الأيمن: الشريط الجانبي (inline-start) ---------- */
-.q-sidebar {
+.site-header {
   position: sticky;
-  inset-block-start: 0;
-  block-size: 100dvh;
-  inline-size: var(--sidebar-width);
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--surface-sidebar);
-  border-inline-end: 1px solid var(--outline-subtle);
-  transition: inline-size var(--dur-panel) var(--ease-ui),
-              transform var(--dur-panel) var(--ease-ui);
+  top: 0;
   z-index: 30;
-  overflow: hidden;
+  background: rgba(255, 255, 255, 0.9);
+  border-bottom: 1px solid var(--color-outline);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
 }
 
-.q-shell.is-sidebar-collapsed .q-sidebar {
-  inline-size: 0;
-  border-inline-end-color: transparent;
+/* Signature O6U tri-color university bar (Navy -> Sunset Orange -> Nile Blue) */
+.site-header::before {
+  content: "";
+  display: block;
+  height: 3px;
+  background: linear-gradient(90deg, var(--color-blue) 0%, var(--color-secondary) 50%, var(--color-primary) 100%);
 }
 
-.q-sidebar__inner {
-  inline-size: var(--sidebar-width);
-  block-size: 100%;
+.site-header__inner {
+  max-width: 74rem;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0.65rem 1rem;
   display: flex;
-  flex-direction: column;
-  padding-block: 12px;
-  padding-inline: 12px;
-  gap: 14px;
-  overflow-y: auto;
-}
-
-.q-brand {
-  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding-inline: 6px;
-  padding-block: 4px;
+  gap: 0.75rem;
 }
 
-.q-brand__link {
-  display: flex;
+@media (min-width: 768px) {
+  .site-header__inner {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+.brand-lockup {
+  display: inline-flex;
   align-items: center;
-  gap: 9px;
-  min-inline-size: 0;
+  gap: 0.65rem;
+  text-decoration: none;
 }
 
-.q-brand__logo {
-  inline-size: 32px;
-  block-size: 32px;
+.brand-emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--color-outline);
+  box-shadow: 0 2px 8px rgba(20, 43, 82, 0.08);
+  flex-shrink: 0;
+}
+
+.brand-emblem img {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  flex-shrink: 0;
-  border-radius: var(--radius-chip);
-  background: #FFFFFF;
-  padding: 2px;
-  border: 1px solid var(--outline-subtle);
 }
 
-.q-brand__mark {
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: var(--radius-control);
-  background: var(--accent-primary);
-  color: var(--accent-on-primary);
+.o6u-badge {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--color-secondary-soft);
+  color: var(--color-secondary-hover);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
-.q-brand__text {
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 0;
-}
-
-.q-brand__name {
-  font-size: var(--text-row-title);
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--ink-primary);
-}
-
-.q-brand__sub {
-  font-size: var(--text-micro);
-  color: var(--ink-muted);
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.q-sidebar__search {
-  display: flex;
+.site-nav {
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  inline-size: 100%;
-  padding-block: 7px;
-  padding-inline: 10px;
-  border-radius: var(--radius-control);
-  background: var(--surface-elevated);
-  border: 1px solid var(--outline-subtle);
-  color: var(--ink-secondary);
-  font-size: var(--text-label);
-  transition: border-color var(--dur-micro) var(--ease-ui),
-              background-color var(--dur-micro) var(--ease-ui);
 }
 
-.q-sidebar__search:hover {
-  border-color: var(--outline-default);
-  color: var(--ink-primary);
-}
-
-.q-sidebar__search-label {
+.nav-link {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-inline-size: 0;
+  padding: 0.45rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--color-muted);
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.q-kbd {
+.nav-link:hover {
+  background: var(--color-surface-light);
+  color: var(--color-primary);
+}
+
+.nav-link.is-active {
+  background: var(--color-primary);
+  color: #fff;
+}
+
+.o6u-status-pill {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding-block: 1px;
-  padding-inline: 6px;
-  border-radius: var(--radius-chip);
-  border: 1px solid var(--outline-subtle);
-  background: var(--surface-chip);
-  color: var(--ink-muted);
-  font-size: var(--text-micro);
-  font-family: var(--font-tabular);
-  line-height: 1.4;
-}
-
-.q-nav-section {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.q-nav-section__title {
-  padding-inline: 8px;
-  padding-block-end: 4px;
-  font-size: var(--text-micro);
-  font-weight: 600;
-  color: var(--ink-muted);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.q-nav-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  inline-size: 100%;
-  padding-block: 7px;
-  padding-inline: 9px;
-  border-radius: var(--radius-control);
-  font-size: var(--text-label);
-  font-weight: 500;
-  color: var(--ink-secondary);
-  transition: background-color var(--dur-micro) var(--ease-ui),
-              color var(--dur-micro) var(--ease-ui);
-  text-align: start;
-}
-
-.q-nav-item:hover {
-  background: var(--surface-hover);
-  color: var(--ink-primary);
-}
-
-.q-nav-item.is-active {
-  background: var(--surface-active);
-  color: var(--ink-primary);
-  font-weight: 600;
-}
-
-.q-nav-item__main {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  min-inline-size: 0;
-  overflow: hidden;
-}
-
-.q-nav-item__text {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.q-nav-item__count {
-  font-size: var(--text-micro);
-  color: var(--ink-muted);
-  font-variant-numeric: tabular-nums;
-  flex-shrink: 0;
-}
-
-.q-sidebar__spacer {
-  flex: 1;
-}
-
-.q-sidebar__footer {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-block-start: 10px;
-  border-block-start: 1px solid var(--outline-subtle);
-}
-
-.q-account-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-block: 6px;
-  padding-inline: 8px;
-  border-radius: var(--radius-control);
-  transition: background-color var(--dur-micro) var(--ease-ui);
-}
-
-.q-account-row:hover {
-  background: var(--surface-hover);
-}
-
-.q-account-row__info {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-inline-size: 0;
-  flex: 1;
-}
-
-.q-avatar {
-  inline-size: 28px;
-  block-size: 28px;
-  border-radius: var(--radius-control);
-  background: var(--accent-soft-bg);
-  color: var(--accent-soft-ink);
-  border: 1px solid var(--accent-soft-border);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--text-meta);
-  font-weight: 600;
-  flex-shrink: 0;
-}
-
-.q-account-row__meta {
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 0;
-}
-
-.q-account-row__name {
-  font-size: var(--text-label);
-  font-weight: 600;
-  color: var(--ink-primary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.3;
-}
-
-.q-account-row__role {
-  font-size: var(--text-micro);
-  color: var(--ink-muted);
-  line-height: 1.3;
-}
-
-/* ---------- العمود الأوسط: مساحة المحتوى والقراءة ---------- */
-.q-main-wrap {
-  flex: 1;
-  min-inline-size: 0;
-  display: flex;
-  flex-direction: column;
-  min-block-size: 100dvh;
-}
-
-.q-topbar {
-  position: sticky;
-  inset-block-start: 0;
-  block-size: var(--topbar-height);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-inline: 20px;
-  background: var(--surface-canvas);
-  border-block-end: 1px solid var(--outline-subtle);
-  z-index: 20;
-}
-
-.q-topbar__start,
-.q-topbar__end {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-inline-size: 0;
-}
-
-.q-breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-label);
-  color: var(--ink-secondary);
-  min-inline-size: 0;
-  overflow: hidden;
-}
-
-.q-breadcrumbs a {
-  color: var(--ink-secondary);
-  white-space: nowrap;
-  transition: color var(--dur-micro) var(--ease-ui);
-}
-
-.q-breadcrumbs a:hover {
-  color: var(--ink-primary);
-}
-
-.q-breadcrumbs__sep {
-  color: var(--ink-muted);
-  font-size: var(--text-meta);
-  user-select: none;
-}
-
-.q-breadcrumbs__current {
-  color: var(--ink-primary);
+  gap: 4px;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: var(--color-secondary-soft);
+  border: 1px solid rgba(229, 110, 41, 0.25);
+  color: var(--color-secondary-hover);
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
-.q-workspace-body {
+.o6u-status-pill .i {
+  font-size: 14px;
+}
+
+.app-main {
   flex: 1;
-  display: flex;
-  min-block-size: 0;
-  min-inline-size: 0;
+  width: 100%;
+  max-width: 74rem;
+  margin: 0 auto;
+  padding: 1.75rem 1rem 2.75rem;
 }
 
-.q-content {
-  flex: 1;
-  min-inline-size: 0;
-  padding-block: 24px 48px;
-  padding-inline: clamp(16px, 3vw, 32px);
-}
-
-.q-content__inner {
-  max-inline-size: var(--content-max);
-  margin-inline: auto;
-}
-
-.q-content__inner--narrow {
-  max-inline-size: var(--prose-max);
-  margin-inline: auto;
-}
-
-/* ---------- العمود الأيسر: لوح المعاينة الفورية (inline-end) ---------- */
-.q-preview-pane {
-  position: sticky;
-  inset-block-start: var(--topbar-height);
-  block-size: calc(100dvh - var(--topbar-height));
-  inline-size: var(--preview-width);
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  background: var(--surface-elevated);
-  border-inline-start: 1px solid var(--outline-subtle);
-  z-index: 25;
-  overflow: hidden;
-}
-
-.q-preview-pane.is-fullscreen {
-  position: fixed;
-  inset: 0;
-  inline-size: 100vw;
-  block-size: 100dvh;
-  border-inline-start: 0;
-  z-index: 60;
-}
-
-.q-preview__bar {
-  block-size: var(--topbar-height);
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-inline: 14px;
-  border-block-end: 1px solid var(--outline-subtle);
-  background: var(--surface-elevated);
-}
-
-.q-preview__bar-group {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.q-preview__scroll {
-  flex: 1;
-  min-block-size: 0;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-}
-
-.q-preview__head {
-  padding-block: 16px;
-  padding-inline: 18px;
-  border-block-end: 1px solid var(--outline-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.q-preview__title {
-  font-size: var(--text-section);
-  font-weight: 600;
-  line-height: 1.45;
-  color: var(--ink-primary);
-}
-
-.q-preview__viewer {
-  background: var(--surface-sidebar);
-  border-block-end: 1px solid var(--outline-subtle);
-  min-block-size: 360px;
-  flex: 1 0 360px;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-}
-
-.q-preview-pane.is-fullscreen .q-preview__viewer {
-  min-block-size: calc(100dvh - 220px);
-}
-
-.q-preview__iframe {
-  inline-size: 100%;
-  block-size: 100%;
-  min-block-size: 360px;
-  border: 0;
-  flex: 1;
-  background: var(--surface-sidebar);
-}
-
-.q-preview__placeholder {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 28px;
-  text-align: center;
-  color: var(--ink-secondary);
-}
-
-.q-preview__meta {
-  padding-block: 16px;
-  padding-inline: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-/* ---------- غطاء الجوال للشريط الجانبي ---------- */
-.q-backdrop {
-  position: fixed;
-  inset: 0;
-  background: var(--surface-scrim);
-  z-index: 28;
-}
-
-/* ---------- استجابة الشاشات المتوسطة والصغيرة ---------- */
-@media (max-width: 1180px) {
-  .q-preview-pane:not(.is-fullscreen) {
-    position: fixed;
-    inset-block: 0;
-    inset-inline-end: 0;
-    block-size: 100dvh;
-    inline-size: min(500px, 100vw);
-    border-inline-start: 1px solid var(--outline-default);
-    box-shadow: var(--shadow-floating);
-    z-index: 45;
+@media (min-width: 768px) {
+  .app-main {
+    padding: 2.25rem 1.5rem 3.5rem;
   }
 }
 
-@media (max-width: 900px) {
-  .q-sidebar {
-    position: fixed;
-    inset-block: 0;
-    inset-inline-start: 0;
-    inline-size: var(--sidebar-width);
-    transform: translateX(100%);
-    box-shadow: var(--shadow-floating);
-    z-index: 40;
-  }
+.site-footer {
+  border-top: 1px solid var(--color-outline);
+  background: #fff;
+}
 
-  .q-shell.is-sidebar-collapsed .q-sidebar {
-    inline-size: var(--sidebar-width);
-    border-inline-end-color: var(--outline-subtle);
-  }
+.site-footer__inner {
+  max-width: 74rem;
+  margin: 0 auto;
+  padding: 1.15rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}
 
-  .q-shell.is-mobile-nav-open .q-sidebar {
-    transform: translateX(0);
-  }
-
-  .q-topbar {
-    padding-inline: 12px;
+@media (min-width: 768px) {
+  .site-footer__inner {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
   }
 }
