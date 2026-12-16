@@ -496,6 +496,11 @@ window.CourseHub.api = (() => {
     return request("/api/admin/cohort-admins");
   }
 
+  function demoteCohortAdmin(id) {
+    requireAdminSession();
+    return request(`/api/admin/cohort-admins/${encodeURIComponent(id)}/demote`, { method: "POST" });
+  }
+
   function promoteStudentToCohortAdmin(studentCode) {
     return request("/api/admin/cohort-admins/promote", {
       method: "POST",
@@ -591,6 +596,7 @@ window.CourseHub.api = (() => {
     deleteStudentAccount,
     createCohortAdmin,
     listCohortAdmins,
+    demoteCohortAdmin,
     promoteStudentToCohortAdmin,
     downloadResource,
   };

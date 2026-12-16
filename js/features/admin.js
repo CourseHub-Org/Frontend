@@ -277,9 +277,12 @@ window.CourseHub.features.admin = (() => {
           ${cohortAdminsLoading && !cohortAdminsLoaded ? `<p class="text-sm text-mu py-6 text-center">جارٍ تحميل الأدمنز…</p>` : ""}
           ${cohortAdminsError ? `<div class="text-sm text-er py-4">${e(cohortAdminsError)} <button class="btn2" onclick="App.reloadCohortAdmins()">إعادة المحاولة</button></div>` : ""}
           ${cohortAdminsLoaded && !cohortAdmins.length ? `<p class="text-sm text-mu py-6 text-center">لا يوجد أدمنز دفعات حتى الآن.</p>` : ""}
+          ${cohortAdmins.length ? `<label class="grid gap-2 mb-3 text-sm font-semibold">ابحث بكود أدمن الدفعة
+            <input class="input" type="search" inputmode="numeric" dir="ltr" placeholder="اكتب الكود الجامعي" oninput="App.filterCohortAdminsByCode(this.value)">
+          </label>` : ""}
           <div class="grid gap-2">
             ${cohortAdmins.map((admin) => `
-              <article class="cohort-admin-card">
+              <article class="cohort-admin-card cohort-admin-search-row" data-admin-code="${e(admin.studentCode || "")}">
                 <div class="flex justify-between items-start gap-2"><b>${e(admin.fullName)}</b><span class="tag">أدمن دفعة</span></div>
                 <div class="text-xs text-mu mt-1" dir="ltr">${e(admin.email)}</div>
                 <div class="cohort-admin-meta">
@@ -287,7 +290,9 @@ window.CourseHub.features.admin = (() => {
                   <span>سنة الالتحاق: <b>${e(admin.enrollmentYear || "—")}</b></span>
                   <span>التخصص: <b>${e(admin.specialization?.name || "—")}</b></span>
                 </div>
+                <div class="mt-3"><button class="btn2 !px-2 !py-1 !text-er" type="button" onclick="App.demoteCohortAdmin('${e(admin.id)}',this)">إزالة ترقية الأدمن</button></div>
               </article>`).join("")}
+            ${cohortAdmins.length ? `<p id="cohort-admin-search-empty" class="text-center text-mu py-4" hidden>لا يوجد أدمن بهذا الكود.</p>` : ""}
           </div>
         </section>
 
@@ -356,6 +361,34 @@ window.CourseHub.features.admin = (() => {
     cohortAdminsLoaded = false;
     cohortAdminsError = "";
     loadCohortAdmins(true);
+  }
+
+  function filterCohortAdminsByCode(value) {
+    const query = String(value || "").replace(/\s/g, "");
+    let visible = 0;
+    document.querySelectorAll(".cohort-admin-search-row").forEach((row) => {
+      const matches = !query || String(row.dataset.adminCode || "").includes(query);
+      row.hidden = !matches;
+      if (matches) visible += 1;
+    });
+    const empty = document.getElementById("cohort-admin-search-empty");
+    if (empty) empty.hidden = visible > 0;
+  }
+
+  async function demoteCohortAdmin(id, button) {
+    const admin = cohortAdmins.find((item) => String(item.id) === String(id));
+    if (!admin || !window.confirm(`إزالة صلاحية أدمن الدفعة من ${admin.fullName} وإرجاعه لحساب طالب؟`)) return;
+    utils.setLoading(button, true, "جارٍ الإزالة...");
+    try {
+      await api.demoteCohortAdmin(id);
+      cohortAdmins = cohortAdmins.filter((item) => String(item.id) !== String(id));
+      utils.refresh();
+      studentsLoaded = false;
+      utils.toast("تمت إزالة صلاحية أدمن الدفعة", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذرت إزالة صلاحية الأدمن", "err");
+      utils.setLoading(button, false);
+    }
   }
 
   async function setManagedStudentActive(id, isActive, button) {
@@ -654,6 +687,8 @@ window.CourseHub.features.admin = (() => {
       promoteStudentToCohortAdmin,
       submitCohortAdmin,
       reloadCohortAdmins,
+      filterCohortAdminsByCode,
+      demoteCohortAdmin,
       retryManagedStudents,
     },
   };
