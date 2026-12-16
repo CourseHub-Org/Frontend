@@ -1,4 +1,3 @@
-
 name: Deploy CourseHub Frontend to GitHub Pages
 
 on:
@@ -17,13 +16,11 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
+  # Upload and deploy must be separate jobs. In one job, deploy-pages can
+  # list artifacts before the upload is visible and fail with
+  # "No artifacts named github-pages were found".
+  build:
     runs-on: ubuntu-latest
-
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -34,8 +31,15 @@ jobs:
       - name: Upload GitHub Pages Artifact
         uses: actions/upload-pages-artifact@v4
         with:
-          path: './'
+          path: "./"
 
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
