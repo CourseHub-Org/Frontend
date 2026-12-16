@@ -12,6 +12,18 @@
   overflow-wrap: anywhere;
 }
 
+.resource-subject-picker {
+  position: relative;
+}
+
+.resource-subject-picker .input {
+  padding-inline-end: 2.5rem;
+}
+
+.resource-subject-picker .smart-list {
+  text-align: start;
+}
+
 /* Sandboxed inline preview for uploaded HTML resources */
 .file-preview-overlay {
   position: fixed;

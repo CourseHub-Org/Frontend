@@ -107,7 +107,7 @@ window.CourseHub.features.subjects = (() => {
 
   function render() {
     const filtered = filteredSubjects();
-    const specializations = store.getState().specializations.map((sp) => ({
+    const specializations = store.getUniqueSpecializations().map((sp) => ({
       value: sp.id,
       label: sp.code,
     }));

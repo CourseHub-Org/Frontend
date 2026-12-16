@@ -105,6 +105,20 @@ window.CourseHub.store = (() => {
     return state.specializations.find((s) => String(s.id) === String(id)) || null;
   }
 
+  function getUniqueSpecializations(items = state.specializations) {
+    const names = new Set();
+    const codes = new Set();
+    const normalize = (value) => String(value ?? "").normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+    return items.filter((item) => {
+      const name = normalize(item.name);
+      const code = normalize(item.code);
+      if ((name && names.has(name)) || (code && codes.has(code))) return false;
+      if (name) names.add(name);
+      if (code) codes.add(code);
+      return true;
+    });
+  }
+
   function getSubjectById(id) {
     return state.subjects.find((s) => String(s.id) === String(id)) || null;
   }
@@ -251,6 +265,7 @@ window.CourseHub.store = (() => {
     isCohortAdmin,
     isSystemAdmin,
     getSpecializationById,
+    getUniqueSpecializations,
     getSubjectById,
     getSubjectName,
     countResourcesForSubject,

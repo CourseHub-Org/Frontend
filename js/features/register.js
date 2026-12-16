@@ -17,6 +17,7 @@ window.CourseHub.features.register = (() => {
   let specsError = "";
 
   function buildSpecializationOptions(list) {
+    list = store.getUniqueSpecializations(list);
     if (loadingSpecs && list.length === 0) {
       return `<option value="" disabled selected>جارٍ تحميل التخصصات...</option>`;
     }
@@ -33,7 +34,7 @@ window.CourseHub.features.register = (() => {
   function updateDropdownInPlace() {
     const select = document.getElementById("register-specialization");
     const status = document.getElementById("register-spec-status");
-    const list = store.getState().specializations;
+    const list = store.getUniqueSpecializations();
     if (select) {
       const currentValue = select.value;
       select.innerHTML = buildSpecializationOptions(list);
@@ -73,7 +74,7 @@ window.CourseHub.features.register = (() => {
   }
 
   function render() {
-    const list = store.getState().specializations;
+    const list = store.getUniqueSpecializations();
     const currentYear = new Date().getFullYear();
 
     if (list.length === 0 && !loadingSpecs && !specsError) {
