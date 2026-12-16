@@ -176,7 +176,7 @@ window.CourseHub.features.upload = (() => {
     return `
       <div class="max-w-2xl mx-auto">
         <h1 class="text-2xl font-extrabold mb-1">رفع ملف جديد</h1>
-        <p class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML، بحد أقصى 20 ميجابايت.</p>
+        <p class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML، بحد أقصى 5 ميجابايت.</p>
 
         <form class="upload-form card grid" onsubmit="App.submitUpload(event)">
           ${ui.field("عنوان الملف", `<input class="input" name="title" required maxlength="200" placeholder="مثال: ملخص الفصل الأول">`)}
@@ -225,6 +225,7 @@ window.CourseHub.features.upload = (() => {
     list.hidden = false;
   }
 
+  /** Typing: a previously picked subject is no longer valid. */
   function smartSuggest(input, kind) {
     if (kind === "subject" && input.form.elements.subjectId) {
       input.form.elements.subjectId.value = "";
@@ -232,6 +233,7 @@ window.CourseHub.features.upload = (() => {
     showList(input, kind, input.value);
   }
 
+  /** Focus / click: open the menu without touching the current selection. */
   function openSuggestions(input, kind) {
     const hasPick = kind === "subject" && input.form.elements.subjectId?.value;
     showList(input, kind, hasPick ? "" : input.value);
@@ -254,12 +256,23 @@ window.CourseHub.features.upload = (() => {
   }
 
   // ---------- Delegated events (no dependency on App registration) ----------
+  // The menu closes only when you click outside, press Esc or Tab, or pick an
+  // item. Scrolling or dragging the list's scrollbar never closes it.
 
   function bindEvents() {
     if (window.CourseHub._smartUploadBound) return;
     window.CourseHub._smartUploadBound = true;
 
     const fieldOf = (el) => el?.closest?.(".smart-field");
+
+    const closeAll = (except) => {
+      document.querySelectorAll(".smart-field").forEach((wrapper) => {
+        if (wrapper !== except) {
+          const list = wrapper.querySelector(".smart-list");
+          if (list) list.hidden = true;
+        }
+      });
+    };
 
     document.addEventListener("input", (ev) => {
       const wrapper = fieldOf(ev.target);
@@ -271,6 +284,7 @@ window.CourseHub.features.upload = (() => {
     document.addEventListener("focusin", (ev) => {
       const wrapper = fieldOf(ev.target);
       if (wrapper && ev.target.matches("input")) {
+        closeAll(wrapper);
         openSuggestions(ev.target, wrapper.dataset.kind);
       }
     });
@@ -282,18 +296,26 @@ window.CourseHub.features.upload = (() => {
       }
     });
 
-    // mousedown + preventDefault keeps focus in the input (no blur flicker)
     document.addEventListener("mousedown", (ev) => {
-      const item = ev.target.closest?.(".smart-item");
+      const wrapper = fieldOf(ev.target);
+
+      // Clicked outside any smart field: close every menu.
+      if (!wrapper) {
+        closeAll();
+        return;
+      }
+      closeAll(wrapper);
+
+      const item = ev.target.closest(".smart-item");
       if (item) {
         ev.preventDefault();
         pickItem(item);
         return;
       }
-      const toggle = ev.target.closest?.(".smart-toggle");
+
+      const toggle = ev.target.closest(".smart-toggle");
       if (toggle) {
         ev.preventDefault();
-        const wrapper = fieldOf(toggle);
         const input = wrapper.querySelector("input");
         const list = wrapper.querySelector(".smart-list");
         if (!list.hidden) {
@@ -302,14 +324,15 @@ window.CourseHub.features.upload = (() => {
           input.focus();
           openSuggestions(input, wrapper.dataset.kind);
         }
+        return;
       }
+
+      // Scrollbar, padding or the "no results" row: keep focus in the input.
+      if (ev.target.closest(".smart-list")) ev.preventDefault();
     });
 
-    document.addEventListener("focusout", (ev) => {
-      const wrapper = fieldOf(ev.target);
-      if (wrapper && ev.target.matches("input")) {
-        wrapper.querySelector(".smart-list").hidden = true;
-      }
+    document.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape" || ev.key === "Tab") closeAll();
     });
   }
 
