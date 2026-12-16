@@ -338,6 +338,22 @@ window.CourseHub.api = (() => {
     });
   }
 
+  function listAdminStudents(enrollmentYear) {
+    const qs = enrollmentYear ? `?enrollmentYear=${encodeURIComponent(enrollmentYear)}` : "";
+    return request(`/api/admin/students${qs}`);
+  }
+
+  function setStudentActive(id, isActive) {
+    return request(`/api/admin/students/${encodeURIComponent(id)}/active`, {
+      method: "PUT",
+      body: { isActive },
+    });
+  }
+
+  function createCohortAdmin(data) {
+    return request("/api/admin/cohort-admins", { method: "POST", body: data });
+  }
+
   async function downloadResource(id, inline = false, retry = true) {
     const token = getAccessToken();
     const headers = { Accept: "*/*" };
@@ -406,6 +422,9 @@ window.CourseHub.api = (() => {
     getResource,
     uploadResource,
     deleteResource,
+    listAdminStudents,
+    setStudentActive,
+    createCohortAdmin,
     downloadResource,
   };
 })();

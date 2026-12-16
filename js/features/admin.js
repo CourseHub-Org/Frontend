@@ -12,6 +12,29 @@ window.CourseHub.features.admin = (() => {
   const ui = window.CourseHub.ui;
   const data = window.CourseHub.data;
   const { escapeHtml: e } = utils;
+  let studentsLoading = false;
+  let studentsLoaded = false;
+  let studentsLoadedForUser = null;
+  let studentsLoadError = "";
+
+  async function loadManagedStudents() {
+    const userId = String(store.getCurrentUser()?.id || "");
+    if (studentsLoading || (studentsLoaded && studentsLoadedForUser === userId)) return;
+    studentsLoading = true;
+    studentsLoadError = "";
+    try {
+      const students = await api.listAdminStudents();
+      store.patchState({ adminStudents: Array.isArray(students) ? students : [] });
+      studentsLoaded = true;
+      studentsLoadedForUser = userId;
+    } catch (error) {
+      studentsLoadError = error.message || "تعذر تحميل الطلاب";
+      utils.toast(studentsLoadError, "err");
+    } finally {
+      studentsLoading = false;
+      utils.refresh();
+    }
+  }
 
   function renderSpecializations() {
     const list = store.getState().specializations;
@@ -145,7 +168,13 @@ window.CourseHub.features.admin = (() => {
   }
 
   function renderResources() {
-    const list = store.getState().resources;
+    const state = store.getState();
+    const list = store.isCohortAdmin()
+      ? state.resources.filter((resource) => {
+          const subject = store.getSubjectById(resource.subject?.id ?? resource.subjectId);
+          return subject?.specializations?.some((link) => Number(link.level) === Number(store.getCurrentUser()?.suggestedLevel));
+        })
+      : state.resources;
 
     if (!list.length) {
       return ui.emptyState({
@@ -194,6 +223,47 @@ window.CourseHub.features.admin = (() => {
     `;
   }
 
+  function renderStudents() {
+    const rows = store.getState().adminStudents || [];
+    if (studentsLoadError) return ui.emptyState({ iconName: "error", title: "تعذر تحميل طلاب الدفعة", actionHtml: `<button type="button" class="q-btn q-btn--secondary q-btn--sm" onclick="App.retryManagedStudents()">إعادة المحاولة</button>` });
+    if (!studentsLoaded) {
+      loadManagedStudents();
+      return ui.emptyState({ iconName: "group", title: "جارٍ تحميل طلاب الدفعة" });
+    }
+    if (!rows.length) return ui.emptyState({ iconName: "group", title: "لا يوجد طلاب في هذه الدفعة" });
+    return `
+      <div class="q-table-wrap">
+        <table class="q-table">
+          <thead><tr><th>الطالب</th><th>الكود</th><th>سنة الالتحاق</th><th>المستوى</th><th>التخصص</th><th>ملفات مرفوعة</th><th>الحساب</th><th>إجراء</th></tr></thead>
+          <tbody>${rows.map((student) => `
+            <tr>
+              <td>${e(student.fullName)}<br /><small>${e(student.email)}</small></td>
+              <td class="q-nums">${e(student.studentCode)}</td>
+              <td class="q-nums">${e(student.enrollmentYear)}</td>
+              <td class="q-nums">${e(utils.levelLabel(student.suggestedLevel))}</td>
+              <td>${e(student.specialization?.name || "—")}</td>
+              <td class="q-nums">${e(student.uploadedFileCount)}</td>
+              <td>${student.isActive ? "نشط" : "موقوف"}</td>
+              <td><button type="button" class="q-btn q-btn--${student.isActive ? "danger" : "secondary"} q-btn--sm" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${student.isActive ? "إيقاف" : "تفعيل"}</button></td>
+            </tr>`).join("")}</tbody>
+        </table>
+      </div>`;
+  }
+
+  function renderCohortAdminForm() {
+    const thisYear = new Date().getFullYear();
+    return `
+      <form class="q-panel q-form-grid" onsubmit="App.submitCohortAdmin(event)">
+        <h2 class="q-section-head__title">إنشاء أدمن دفعة</h2>
+        <p>تُحسب مواد الدفعة من المستوى المقترح لسنة الالتحاق.</p>
+        ${ui.field("الاسم الكامل", `<input class="q-input" name="fullName" required minlength="3" maxlength="150" />`)}
+        ${ui.field("البريد الإلكتروني", `<input class="q-input" name="email" type="email" required maxlength="256" />`)}
+        ${ui.field("كلمة المرور المؤقتة", `<input class="q-input" name="password" type="password" required minlength="8" autocomplete="new-password" />`)}
+        ${ui.field("الكود الجامعي", `<input class="q-input q-nums" name="studentCode" required pattern="[0-9]{8}" maxlength="8" />`)}
+        ${ui.field("سنة الالتحاق", `<input class="q-input q-nums" name="enrollmentYear" type="number" required min="2015" max="${thisYear}" />`)}
+        <button class="q-btn q-btn--primary" type="submit">إنشاء الحساب</button>
+      </form>`;
+  }
   function render() {
     if (!store.isAdmin()) {
       return ui.emptyState({
@@ -204,7 +274,11 @@ window.CourseHub.features.admin = (() => {
       });
     }
 
-    const tab = store.adminTab.get();
+    const cohortAdmin = store.isCohortAdmin();
+    const allowedTabs = cohortAdmin ? ["res", "students"] : ["res", "sub", "spec", "students", "cohortAdmin"];
+    let tab = store.adminTab.get();
+    if (!allowedTabs.includes(tab)) { tab = "res"; store.adminTab.set(tab); }
+    if (tab === "students") loadManagedStudents();
     const state = store.getState();
 
     return `
@@ -214,21 +288,16 @@ window.CourseHub.features.admin = (() => {
         </div>
 
         <div class="q-tabs" role="tablist">
-          <button type="button" role="tab" aria-selected="${tab === "res" ? "true" : "false"}" class="q-tab ${tab === "res" ? "is-active" : ""}" onclick="App.setAdminTab('res')">
-            <span>الموارد</span>
-            <span class="q-tab__count">(${state.resources.length})</span>
-          </button>
-          <button type="button" role="tab" aria-selected="${tab === "sub" ? "true" : "false"}" class="q-tab ${tab === "sub" ? "is-active" : ""}" onclick="App.setAdminTab('sub')">
-            <span>المقررات</span>
-            <span class="q-tab__count">(${state.subjects.length})</span>
-          </button>
-          <button type="button" role="tab" aria-selected="${tab === "spec" ? "true" : "false"}" class="q-tab ${tab === "spec" ? "is-active" : ""}" onclick="App.setAdminTab('spec')">
-            <span>التخصصات</span>
-            <span class="q-tab__count">(${state.specializations.length})</span>
-          </button>
+          <button type="button" role="tab" aria-selected="${tab === "res" ? "true" : "false"}" class="q-tab ${tab === "res" ? "is-active" : ""}" onclick="App.setAdminTab('res')"><span>الموارد</span></button>
+          <button type="button" role="tab" aria-selected="${tab === "students" ? "true" : "false"}" class="q-tab ${tab === "students" ? "is-active" : ""}" onclick="App.setAdminTab('students')"><span>طلاب الدفعة</span><span class="q-tab__count">(${state.adminStudents.length})</span></button>
+          ${!cohortAdmin ? `
+            <button type="button" role="tab" aria-selected="${tab === "sub" ? "true" : "false"}" class="q-tab ${tab === "sub" ? "is-active" : ""}" onclick="App.setAdminTab('sub')"><span>المقررات</span><span class="q-tab__count">(${state.subjects.length})</span></button>
+            <button type="button" role="tab" aria-selected="${tab === "spec" ? "true" : "false"}" class="q-tab ${tab === "spec" ? "is-active" : ""}" onclick="App.setAdminTab('spec')"><span>التخصصات</span><span class="q-tab__count">(${state.specializations.length})</span></button>
+            <button type="button" role="tab" aria-selected="${tab === "cohortAdmin" ? "true" : "false"}" class="q-tab ${tab === "cohortAdmin" ? "is-active" : ""}" onclick="App.setAdminTab('cohortAdmin')"><span>أدمنز الدفعات</span></button>
+          ` : ""}
         </div>
 
-        ${tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
+        ${tab === "students" ? renderStudents() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
       </div>
     `;
   }
@@ -238,6 +307,43 @@ window.CourseHub.features.admin = (() => {
     utils.refresh();
   }
 
+  function retryManagedStudents() { studentsLoaded = false; studentsLoadError = ""; loadManagedStudents(); }
+
+  async function setManagedStudentActive(id, isActive, button) {
+    utils.setLoading(button, true, "...");
+    try {
+      await api.setStudentActive(id, isActive);
+      studentsLoaded = false;
+      await loadManagedStudents();
+      utils.toast(isActive ? "تم تفعيل الحساب" : "تم إيقاف الحساب", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذر تحديث الحساب", "err");
+      utils.setLoading(button, false);
+    }
+  }
+
+  async function submitCohortAdmin(event) {
+    event.preventDefault();
+    const form = event.target;
+    const button = form.querySelector('button[type="submit"]');
+    const values = Object.fromEntries(new FormData(form));
+    utils.setLoading(button, true, "جارٍ الإنشاء...");
+    try {
+      await api.createCohortAdmin({
+        fullName: String(values.fullName || "").trim(),
+        email: String(values.email || "").trim(),
+        password: String(values.password || ""),
+        studentCode: String(values.studentCode || "").trim(),
+        enrollmentYear: Number(values.enrollmentYear),
+      });
+      form.reset();
+      utils.toast("تم إنشاء أدمن الدفعة", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذر إنشاء الحساب", "err");
+    } finally {
+      utils.setLoading(button, false);
+    }
+  }
   function fillForm(form, values) {
     Object.entries(values).forEach(([key, value]) => {
       const input = form.elements[key];
@@ -434,6 +540,9 @@ window.CourseHub.features.admin = (() => {
       submitSubject,
       editSubject,
       cancelSubjectEdit,
+      setManagedStudentActive,
+      submitCohortAdmin,
+      retryManagedStudents,
     },
   };
 })();

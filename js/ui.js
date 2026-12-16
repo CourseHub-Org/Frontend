@@ -366,6 +366,7 @@ window.CourseHub.ui = (() => {
     const yearText = utils.academicYearLabel(resource.academicYear) || "—";
     const isSaved = store.isBookmarked(resource.id);
     const isVoted = store.isUpvoted(resource.id);
+    const canDeleteResource = store.isSystemAdmin() || (store.isCohortAdmin() && fullSubject?.specializations?.some((link) => Number(link.level) === Number(store.getCurrentUser()?.suggestedLevel)));
     const isFullscreen = store.previewFullscreen.get();
     const cached = previewCache.get(String(resource.id));
     const isLoading = String(previewLoadingId) === String(resource.id);
@@ -495,7 +496,7 @@ window.CourseHub.ui = (() => {
             </button>
 
             ${
-              store.isAdmin()
+              canDeleteResource
                 ? `<button type="button" class="q-btn q-btn--danger q-btn--sm" onclick="App.confirmDelete('resource','${e(resource.id)}',this)">حذف</button>`
                 : ""
             }

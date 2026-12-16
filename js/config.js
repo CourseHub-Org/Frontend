@@ -51,5 +51,5 @@ window.CourseHub.config = {
   ],
 
   ALLOWED_EXTENSIONS: ["pdf", "html"],
-  MAX_FILE_SIZE: 20 * 1024 * 1024, // 20 م.ب (حد الخادم)
+  MAX_FILE_SIZE: 5 * 1024 * 1024, // 5 م.ب
 };

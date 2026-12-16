@@ -37,7 +37,10 @@ window.CourseHub.features.upload = (() => {
       `;
     }
 
-    const subjects = store.getState().subjects;
+    const allSubjects = store.getState().subjects;
+    const subjects = store.isCohortAdmin()
+      ? allSubjects.filter((subject) => subject.specializations?.some((link) => Number(link.level) === Number(user.suggestedLevel)))
+      : allSubjects;
     const subjectOptions = ui.optionsHtml(
       [
         ["", "اختر المقرر"],
@@ -58,8 +61,8 @@ window.CourseHub.features.upload = (() => {
         </div>
 
         ${
-          store.isAdmin()
-            ? `<div class="q-callout q-callout--warn"><span>الرفع متاح لحسابات الطلاب فقط.</span></div>`
+          store.isSystemAdmin()
+            ? `<div class="q-callout q-callout--warn"><span>رفع الملفات متاح لطلاب الدفعة في مواد مستواهم الحالي فقط.</span></div>`
             : ""
         }
 
@@ -82,7 +85,7 @@ window.CourseHub.features.upload = (() => {
             />
             ${icon("upload_file", "q-icon--lg")}
             <div class="q-dropzone__title">اسحب الملف هنا أو اضغط للاختيار</div>
-            <div class="q-dropzone__sub">مستندات وصفحات ويب · حتى 20 م.ب</div>
+            <div class="q-dropzone__sub">مستندات وصفحات ويب · حتى 5 م.ب</div>
             <div id="upload-file-badge" class="q-dropzone__file" hidden></div>
           </div>
 
@@ -200,7 +203,7 @@ window.CourseHub.features.upload = (() => {
       return utils.toast("نوع الملف غير مدعوم", "err");
     }
     if (file.size === 0) return utils.toast("الملف فارغ", "err");
-    if (file.size > config.MAX_FILE_SIZE) return utils.toast("الحد الأقصى 20 م.ب", "err");
+    if (file.size > config.MAX_FILE_SIZE) return utils.toast("الحد الأقصى 5 م.ب", "err");
 
     const title = String(form.title?.value || "").trim();
     const description = String(form.description?.value || "").trim();

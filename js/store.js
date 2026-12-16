@@ -83,6 +83,9 @@ window.CourseHub.store = (() => {
   }
 
   function setCurrentUser(user) {
+    if (String(state.currentUser?.id || "") !== String(user?.id || "")) {
+      state.adminStudents = [];
+    }
     state.currentUser = user || null;
   }
 
@@ -92,6 +95,14 @@ window.CourseHub.store = (() => {
 
   function isAdmin() {
     return String(getCurrentUser()?.role || "").toLowerCase() === "admin";
+  }
+
+  function isCohortAdmin() {
+    return isAdmin() && String(getCurrentUser()?.adminScope || "").toLowerCase() === "cohort";
+  }
+
+  function isSystemAdmin() {
+    return isAdmin() && !isCohortAdmin();
   }
 
   function getSpecializationById(id) {
