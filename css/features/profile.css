@@ -101,6 +101,10 @@
 
 .profile-upload-quota { margin-top: 1.25rem; padding: 1.25rem 1.5rem; }
 .profile-upload-quota__heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; color: #123b73; font-weight: 700; }
+.profile-upload-quota__numbers { display: flex; align-items: center; gap: 1.25rem; }
+.profile-upload-quota__numbers span { display: grid; justify-items: start; gap: .1rem; }
+.profile-upload-quota__numbers small { color: #526987; font-size: .72rem; font-weight: 500; }
+.profile-upload-quota__numbers b { color: #123b73; font-size: .95rem; }
 .profile-upload-quota__track { height: .8rem; margin-top: .9rem; overflow: hidden; border-radius: 999px; background: #e7eef8; }
 .profile-upload-quota__track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2172c8, #143967); transition: width .25s ease; }
 .profile-upload-quota p { margin-top: .6rem; color: #526987; font-size: .9rem; }
@@ -160,6 +164,8 @@
   .profile-password { margin-inline: 0; }
   .profile-account-status { margin-inline: 0; }
   .profile-row { grid-template-columns: 1fr; gap: 1rem; min-height: 0; }
+  .profile-upload-quota__heading { align-items: flex-start; flex-direction: column; }
+  .profile-upload-quota__numbers { width: 100%; justify-content: space-between; }
   .profile-icon { width: 2.75rem; height: 2.75rem; }
   .profile-label { font-size: .95rem; }
 }

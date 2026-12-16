@@ -38,6 +38,7 @@ window.CourseHub.router = (() => {
       subject: () => features.subjects.renderDetail(argument),
       resources: () => features.resources.render(),
       upload: () => features.upload.render(argument),
+      contact: () => features.contact.render(),
       auth: () => features.auth.render(),
       profile: () => features.profile.render(argument),
       admin: () => features.admin.render(),
