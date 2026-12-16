@@ -160,7 +160,9 @@ window.CourseHub.features.profile = (() => {
         </section>`
       : "";
 
-    const hasPassword = store.getCurrentUser()?.hasPassword !== false;
+    const currentUser = store.getCurrentUser();
+    const hasPassword = currentUser?.hasPassword !== false;
+    const isGoogleAccount = currentUser?.isGoogleAccount === true;
     return `
       <section class="profile-page" dir="rtl">
         <header class="profile-banner">
@@ -178,7 +180,7 @@ window.CourseHub.features.profile = (() => {
 
         ${studentStatus}
 
-        ${isOwn ? `
+        ${isOwn && !isGoogleAccount ? `
           <section class="profile-password card" aria-labelledby="password-heading">
             <h2 id="password-heading" class="font-bold text-p">تغيير كلمة المرور</h2>
             <p class="text-xs text-mu mt-1 mb-4">${hasPassword ? "أدخل كلمة المرور الحالية، ثم كلمة مرور جديدة." : "أنشئ كلمة مرور لحسابك؛ بعد ذلك يمكنك تسجيل الدخول بالبريد وكلمة المرور."} (8 أحرف على الأقل، وتتضمن حرفًا كبيرًا وصغيرًا ورقمًا).</p>
