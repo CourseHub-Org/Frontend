@@ -486,6 +486,13 @@ window.CourseHub.api = (() => {
     return request("/api/admin/cohort-admins");
   }
 
+  function promoteStudentToCohortAdmin(studentCode) {
+    return request("/api/admin/cohort-admins/promote", {
+      method: "POST",
+      body: { studentCode },
+    });
+  }
+
   /**
    * Download a resource file (PDF/HTML) with automatic 401 refresh retry.
    * Returns { blob, filename }.
@@ -572,6 +579,7 @@ window.CourseHub.api = (() => {
     setStudentActive,
     createCohortAdmin,
     listCohortAdmins,
+    promoteStudentToCohortAdmin,
     downloadResource,
   };
 })();

@@ -197,14 +197,18 @@ window.CourseHub.features.admin = (() => {
     if (!rows.length) return `<div class="card text-center py-8 text-mu">لا يوجد طلاب في هذه الدفعة.</div>`;
 
     return `
+      ${!store.isCohortAdmin() ? `<label class="card grid gap-2 mb-3 text-sm font-semibold" for="admin-student-code-search">
+        البحث بكود الطالب
+        <input id="admin-student-code-search" class="input" type="search" inputmode="numeric" dir="ltr" placeholder="اكتب الكود الجامعي" oninput="App.filterManagedStudentsByCode(this.value)">
+      </label>` : ""}
       <div class="card overflow-x-auto">
         <div class="admin-students-list" dir="rtl">
           <div class="admin-student-grid admin-students-header text-mu">
             <span>الطالب</span><span>الكود</span><span>سنة الالتحاق</span><span>المستوى</span>
-            <span>التخصص</span><span>ملفات مرفوعة</span><span>الحساب</span><span>إجراء</span>
+            <span>التخصص</span><span>ملفات مرفوعة</span><span>الحساب</span><span>${store.isCohortAdmin() ? "إجراء" : "إجراءات"}</span>
           </div>
           ${rows.map((student) => `
-            <div class="admin-student-grid admin-student-row">
+            <div class="admin-student-grid admin-student-row" data-student-code="${e(student.studentCode)}">
               <span class="student-name-cell"><b>${e(student.fullName)}</b><small>${e(student.email)}</small></span>
               <span class="mono student-code-cell" dir="ltr">${e(student.studentCode)}</span>
               <span class="mono student-year-cell">${e(student.enrollmentYear)}</span>
@@ -212,10 +216,42 @@ window.CourseHub.features.admin = (() => {
               <span class="student-specialization-cell">${e(student.specialization?.name || "—")}</span>
               <span class="mono student-files-cell">${e(student.uploadedFileCount)}</span>
               <span class="student-status-cell">${student.isActive ? "نشط" : "موقوف"}</span>
-              <span class="student-action-cell"><button class="btn2 !px-2 !py-1 ${student.isActive ? "!text-er" : "!text-ok"}" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${student.isActive ? "إيقاف" : "تفعيل"}</button></span>
+              <span class="student-action-cell">
+                <button class="btn2 !px-2 !py-1 ${student.isActive ? "!text-er" : "!text-ok"}" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${student.isActive ? "إيقاف" : "تفعيل"}</button>
+                ${!store.isCohortAdmin() ? `<button class="btn2 !px-2 !py-1" onclick="App.promoteStudentToCohortAdmin('${e(student.studentCode)}',this)">ترقية</button>` : ""}
+              </span>
             </div>`).join("")}
+          <p id="admin-student-search-empty" class="text-center text-mu py-5" hidden>لا يوجد طالب بهذا الكود.</p>
         </div>
       </div>`;
+  }
+
+  function filterManagedStudentsByCode(value) {
+    const query = String(value || "").replace(/\s/g, "");
+    let visibleCount = 0;
+    document.querySelectorAll(".admin-student-row").forEach((row) => {
+      const matches = !query || String(row.dataset.studentCode || "").includes(query);
+      row.hidden = !matches;
+      if (matches) visibleCount += 1;
+    });
+    const empty = document.getElementById("admin-student-search-empty");
+    if (empty) empty.hidden = visibleCount > 0;
+  }
+
+  async function promoteStudentToCohortAdmin(studentCode, button) {
+    if (!window.confirm(`هل تريد ترقية صاحب الكود ${studentCode} ليصبح أدمن دفعته؟ سيحتاج لتسجيل الدخول مرة أخرى.`)) return;
+    utils.setLoading(button, true, "جارٍ الترقية...");
+    try {
+      const promoted = await api.promoteStudentToCohortAdmin(studentCode);
+      store.patchState({ adminStudents: (store.getState().adminStudents || []).filter((student) => student.studentCode !== studentCode) });
+      studentsLoaded = false;
+      cohortAdminsLoaded = false;
+      await Promise.all([loadManagedStudents(), loadCohortAdmins(true)]);
+      utils.toast(`تمت ترقية ${promoted?.fullName || "الطالب"} إلى أدمن دفعته.`, "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذرت ترقية الطالب.", "err");
+      utils.setLoading(button, false);
+    }
   }
 
   function renderCohortAdminForm() {
@@ -541,6 +577,8 @@ window.CourseHub.features.admin = (() => {
       editSubject,
       cancelSubjectEdit,
       setManagedStudentActive,
+      filterManagedStudentsByCode,
+      promoteStudentToCohortAdmin,
       submitCohortAdmin,
       reloadCohortAdmins,
       retryManagedStudents,
