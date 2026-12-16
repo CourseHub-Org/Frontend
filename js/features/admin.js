@@ -49,10 +49,10 @@ window.CourseHub.features.admin = (() => {
                 <td class="py-2 font-semibold">${e(sp.name)}</td>
                 <td class="mono">${e(sp.code)}</td>
                 <td>${sp.isActive === false ? `<span class="text-er">Inactive</span>` : `<span class="text-ok">Active</span>`}</td>
-                <td class="flex gap-1 py-2">
+                <td class="py-2"><div class="admin-row-actions">
                   <button class="btn2 !px-2 !py-1" onclick="App.editSpecialization('${sp.id}')">تعديل</button>
                   <button class="btn2 !px-2 !py-1 !text-er" onclick="App.confirmDelete('specialization','${sp.id}',this)">حذف</button>
-                </td>
+                </div></td>
               </tr>`).join("")}
           </tbody></table>
         </div>
@@ -98,10 +98,10 @@ window.CourseHub.features.admin = (() => {
                   <td class="mono">${e(subject.code)}</td>
                   <td>${e(sp?.code || "—")}</td>
                   <td>${e(store.subjectYear(subject))} / ${e(store.subjectTerm(subject))}</td>
-                  <td class="flex gap-1 py-2">
+                  <td class="py-2"><div class="admin-row-actions">
                     <button class="btn2 !px-2 !py-1" onclick="App.editSubject('${subject.id}')">تعديل</button>
                     <button class="btn2 !px-2 !py-1 !text-er" onclick="App.confirmDelete('subject','${subject.id}',this)">حذف</button>
-                  </td>
+                  </div></td>
                 </tr>`;
             }).join("")}
           </tbody></table>
@@ -144,10 +144,10 @@ window.CourseHub.features.admin = (() => {
               <td>${e(resource.category || "—")}</td>
               <td>${e(resource.uploader?.fullName || "—")}</td>
               <td class="mono">${utils.formatFileSize(resource.fileSize)}</td>
-              <td class="flex gap-1 py-2">
+              <td class="py-2"><div class="admin-row-actions">
                 <button class="btn2 !px-2 !py-1" onclick="App.openFile('${resource.id}')">فتح</button>
                 <button class="btn2 !px-2 !py-1 !text-er" onclick="App.confirmDelete('resource','${resource.id}',this)">حذف</button>
-              </td>
+              </div></td>
             </tr>`).join("")}
         </tbody></table>
       </div>
@@ -176,23 +176,23 @@ window.CourseHub.features.admin = (() => {
 
     return `
       <div class="card overflow-x-auto">
-        <table class="admin-table admin-students-table w-full text-sm" dir="rtl"><colgroup>
-          <col class="student-col-name"><col class="student-col-code"><col class="student-col-year"><col class="student-col-level">
-          <col class="student-col-specialization"><col class="student-col-files"><col class="student-col-status"><col class="student-col-action">
-        </colgroup><thead><tr class="text-right text-mu border-b border-ov">
-          <th>الطالب</th><th>الكود</th><th>سنة الالتحاق</th><th>المستوى</th><th>التخصص</th><th>ملفات مرفوعة</th><th>الحساب</th><th>إجراء</th></tr></thead><tbody>
+        <div class="admin-students-list" dir="rtl">
+          <div class="admin-student-grid admin-students-header text-mu">
+            <span>الطالب</span><span>الكود</span><span>سنة الالتحاق</span><span>المستوى</span>
+            <span>التخصص</span><span>ملفات مرفوعة</span><span>الحساب</span><span>إجراء</span>
+          </div>
           ${rows.map((student) => `
-            <tr class="border-b border-ov/60">
-              <td class="py-2 font-semibold">${e(student.fullName)}<br><small class="text-mu font-normal">${e(student.email)}</small></td>
-              <td class="mono">${e(student.studentCode)}</td>
-              <td class="mono">${e(student.enrollmentYear)}</td>
-              <td>${student.suggestedLevel ? `Year ${e(student.suggestedLevel)}` : "—"}</td>
-              <td>${e(student.specialization?.name || "—")}</td>
-              <td class="mono">${e(student.uploadedFileCount)}</td>
-              <td>${student.isActive ? "نشط" : "موقوف"}</td>
-              <td><button class="btn2 !px-2 !py-1 ${student.isActive ? "!text-er" : "!text-ok"}" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${student.isActive ? "إيقاف" : "تفعيل"}</button></td>
-            </tr>`).join("")}
-        </tbody></table>
+            <div class="admin-student-grid admin-student-row">
+              <span class="student-name-cell"><b>${e(student.fullName)}</b><small>${e(student.email)}</small></span>
+              <span class="mono student-code-cell" dir="ltr">${e(student.studentCode)}</span>
+              <span class="mono student-year-cell">${e(student.enrollmentYear)}</span>
+              <span class="student-level-cell">${student.suggestedLevel ? `Year ${e(student.suggestedLevel)}` : "—"}</span>
+              <span class="student-specialization-cell">${e(student.specialization?.name || "—")}</span>
+              <span class="mono student-files-cell">${e(student.uploadedFileCount)}</span>
+              <span class="student-status-cell">${student.isActive ? "نشط" : "موقوف"}</span>
+              <span class="student-action-cell"><button class="btn2 !px-2 !py-1 ${student.isActive ? "!text-er" : "!text-ok"}" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${student.isActive ? "إيقاف" : "تفعيل"}</button></span>
+            </div>`).join("")}
+        </div>
       </div>`;
   }
 

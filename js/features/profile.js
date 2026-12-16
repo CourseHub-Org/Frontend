@@ -59,7 +59,7 @@ window.CourseHub.features.profile = (() => {
           </div>
         </div>
 
-        <footer class="profile-footer"><span class="material-symbols-rounded" aria-hidden="true">school</span><b>O6U</b></footer>
+        <footer class="profile-footer"><b>O6U</b></footer>
       </section>
     `;
   }
