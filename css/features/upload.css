@@ -13,8 +13,7 @@
   position: relative;
 }
 
-.smart-field .input,
-.smart-field .q-input {
+.smart-field .input {
   padding-inline-end: 2.5rem;
 }
 
