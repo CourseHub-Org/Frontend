@@ -1,6 +1,6 @@
 /**
  * Feature: Profile
- * Current user's account summary.
+ * Student profile styled after the supplied O6U profile reference.
  */
 
 window.CourseHub = window.CourseHub || {};
@@ -8,7 +8,18 @@ window.CourseHub.features = window.CourseHub.features || {};
 
 window.CourseHub.features.profile = (() => {
   const store = window.CourseHub.store;
-  const { escapeHtml: e } = window.CourseHub.utils;
+  const { escapeHtml: e, icon } = window.CourseHub.utils;
+
+  function item(symbol, label, value, direction = "") {
+    return `
+      <div class="profile-item">
+        <span class="profile-icon">${icon(symbol)}</span>
+        <div class="profile-copy">
+          <div class="profile-label">${label}</div>
+          <div class="profile-value" ${direction ? `dir="${direction}"` : ""}>${value}</div>
+        </div>
+      </div>`;
+  }
 
   function render() {
     const user = store.getCurrentUser();
@@ -17,30 +28,39 @@ window.CourseHub.features.profile = (() => {
     }
 
     const specialization = store.getSpecializationById(user.specialization?.id);
-    const uploaded = store
-      .getState()
-      .resources.filter((resource) => String(resource.uploader?.id) === String(user.id));
+    const uploaded = store.getState().resources.filter(
+      (resource) => String(resource.uploader?.id) === String(user.id)
+    );
+    const level = user.suggestedLevel ? `Year ${e(user.suggestedLevel)}` : "—";
 
     return `
-      <div class="max-w-3xl mx-auto">
-        <div class="flex items-center justify-between gap-3 mb-5">
-          <div>
-            <h1 class="text-2xl font-extrabold text-p">ملفي الشخصي</h1>
-            <p class="text-xs text-mu mt-0.5">جامعة 6 أكتوبر · O6U</p>
+      <section class="profile-page" dir="rtl">
+        <header class="profile-banner">
+          <img src="assets/o6u-logo.svg" alt="شعار جامعة 6 أكتوبر" class="profile-university-logo">
+          <div class="profile-banner-copy">
+            <h1>ملفي الشخصي</h1>
+            <p>جامعة 6 أكتوبر · O6U</p>
           </div>
-          <img src="assets/o6u-logo.svg" alt="شعار جامعة 6 أكتوبر" class="w-11 h-9 object-contain" />
+          <div class="profile-avatar" aria-hidden="true">${icon("school")}</div>
+        </header>
+
+        <div class="profile-card card">
+          <div class="profile-row">
+            ${item("person", "الاسم", e(user.fullName))}
+            ${item("mail", "البريد الإلكتروني", e(user.email), "ltr")}
+          </div>
+          <div class="profile-row">
+            ${item("code", "التخصص", e(specialization?.name || user.specialization?.name || "—"))}
+            ${item("badge", "الرقم الجامعي", e(user.studentCode || "—"), "ltr")}
+          </div>
+          <div class="profile-row">
+            ${item("calendar_month", "المستوى المقترح", level, "ltr")}
+            ${item("school", "عدد الملفات التي رفعتها", String(uploaded.length), "ltr")}
+          </div>
         </div>
-        <div class="profile-grid card grid sm:grid-cols-2">
-          <div><div class="text-xs text-mu">الاسم</div><div class="font-semibold">${e(user.fullName)}</div></div>
-          <div><div class="text-xs text-mu">البريد الإلكتروني</div><div class="font-semibold" dir="ltr">${e(user.email)}</div></div>
-          <div><div class="text-xs text-mu">الرقم الجامعي</div><div class="font-semibold mono" dir="ltr">${e(user.studentCode || "—")}</div></div>
-          <div><div class="text-xs text-mu">الدور</div><div class="font-semibold">${e(user.role)}</div></div>
-          <div><div class="text-xs text-mu">التخصص</div><div class="font-semibold">${e(specialization?.name || user.specialization?.name || "—")}</div></div>
-          <div><div class="text-xs text-mu">سنة القبول</div><div class="font-semibold">${e(user.enrollmentYear || "—")}</div></div>
-          ${user.suggestedLevel ? `<div><div class="text-xs text-mu">المستوى المقترح</div><div class="font-semibold">Year ${e(user.suggestedLevel)}</div></div>` : ""}
-          <div><div class="text-xs text-mu">عدد الملفات التي رفعتها</div><div class="font-semibold">${uploaded.length}</div></div>
-        </div>
-      </div>
+
+        <footer class="profile-footer"><span class="material-symbols-rounded" aria-hidden="true">school</span><b>O6U</b></footer>
+      </section>
     `;
   }
 
