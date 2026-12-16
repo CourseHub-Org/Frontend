@@ -535,6 +535,10 @@ window.CourseHub.api = (() => {
     return request(`/api/profiles/${encodeURIComponent(id)}`, { omitAuth: true, retry: false });
   }
 
+  function getMyUploadQuota() {
+    return request("/api/profiles/me/upload-quota");
+  }
+
   function setStudentActive(id, isActive) {
     return request(`/api/admin/students/${encodeURIComponent(id)}/active`, {
       method: "PUT",
@@ -653,6 +657,7 @@ window.CourseHub.api = (() => {
     listAdminStudents,
     getAdminStudent,
     getPublicProfile,
+    getMyUploadQuota,
     setStudentActive,
     deleteStudentAccount,
     createCohortAdmin,

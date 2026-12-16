@@ -160,7 +160,7 @@ window.CourseHub.features.upload = (() => {
     return `
       <div class="max-w-2xl mx-auto">
         <h1 class="text-2xl font-extrabold mb-1">رفع ملف جديد</h1>
-        <p class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML أو صور JPG وPNG وWEBP، بحد أقصى 5 ميجابايت.</p>
+        <p class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML أو صور JPG وPNG وWEBP. الحد الأقصى للملف 50 ميجابايت، ولكل حساب مساحة رفع إجمالية 50 ميجابايت.</p>
 
         <form class="upload-form card grid" onsubmit="App.submitUpload(event)">
           ${ui.field("عنوان الملف", `<input class="input" name="title" required maxlength="200" placeholder="مثال: ملخص الفصل الأول">`)}
@@ -336,7 +336,7 @@ window.CourseHub.features.upload = (() => {
       return utils.toast("الملف فارغ. اختر ملفاً صالحاً.", "err");
     }
     if (file.size > config.MAX_FILE_SIZE) {
-      return utils.toast("الحد الأقصى لحجم الملف هو 5 ميجابايت", "err");
+      return utils.toast("الحد الأقصى لحجم الملف هو 50 ميجابايت", "err");
     }
 
     const formData = new FormData();

@@ -62,6 +62,25 @@ window.CourseHub.features.profile = (() => {
       .join("")}</div>`;
   }
 
+  function formatBytes(bytes) {
+    const value = Math.max(0, Number(bytes) || 0);
+    if (value < 1024 * 1024) return `${(value / 1024).toFixed(0)} كيلوبايت`;
+    return `${(value / (1024 * 1024)).toFixed(1)} ميجابايت`;
+  }
+
+  function uploadQuotaHtml(quota) {
+    if (!quota) return `<section class="profile-upload-quota card" id="profile-upload-quota"><span class="text-mu">تعذر تحميل مساحة الرفع.</span></section>`;
+    const limit = Math.max(1, Number(quota.limitBytes) || window.CourseHub.config.MAX_USER_UPLOAD_SIZE);
+    const used = Math.min(limit, Math.max(0, Number(quota.usedBytes) || 0));
+    const remaining = Math.max(0, limit - used);
+    const percentage = Math.min(100, Math.round((used / limit) * 100));
+    return `<section class="profile-upload-quota card" id="profile-upload-quota" aria-label="مساحة رفع الملفات">
+      <div class="profile-upload-quota__heading"><h2>مساحة رفع الملفات</h2><strong dir="ltr">${formatBytes(used)} / ${formatBytes(limit)}</strong></div>
+      <div class="profile-upload-quota__track" role="progressbar" aria-label="المساحة المستخدمة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percentage}"><span style="width:${percentage}%"></span></div>
+      <p>المتبقي لك <b>${formatBytes(remaining)}</b> من إجمالي 50 ميجابايت.</p>
+    </section>`;
+  }
+
   /**
    * Read the same paged catalog the library already uses.
    * Results stay local to this page.
@@ -119,7 +138,7 @@ window.CourseHub.features.profile = (() => {
     return pageHtml(person, uploaded, isOwn);
   }
 
-  function pageHtml(person, uploaded, isOwn, managedStudent = null, publicProfile = null) {
+  function pageHtml(person, uploaded, isOwn, managedStudent = null, publicProfile = null, uploadQuota = null) {
     const student = isOwn ? person : (publicProfile || managedStudent);
     const specialization = student
       ? store.getSpecializationById(student.specialization?.id)
@@ -178,6 +197,8 @@ window.CourseHub.features.profile = (() => {
           ${details}
         </div>
 
+        ${isOwn ? uploadQuotaHtml(uploadQuota) : ""}
+
         ${studentStatus}
 
         ${isOwn && !isGoogleAccount ? `
@@ -235,12 +256,13 @@ window.CourseHub.features.profile = (() => {
 
   async function hydrate(viewId, targetId, isOwn) {
     try {
-      const [catalog, publicProfile, managedStudentResult] = await Promise.all([
+      const [catalog, publicProfile, managedStudentResult, uploadQuota] = await Promise.all([
         isOwn ? fetchCatalog() : Promise.resolve([]),
         !isOwn ? api.getPublicProfile(targetId).catch(() => null) : Promise.resolve(null),
         !isOwn && store.isSystemAdmin()
           ? api.getAdminStudent(targetId).catch(() => null)
           : Promise.resolve(null),
+        isOwn ? api.getMyUploadQuota().catch(() => null) : Promise.resolve(null),
       ]);
       if (viewId !== profileSequence) return;
       if (!location.hash.startsWith("#profile")) return;
@@ -268,6 +290,9 @@ window.CourseHub.features.profile = (() => {
         }
         return;
       }
+
+      const quota = document.getElementById("profile-upload-quota");
+      if (quota) quota.outerHTML = uploadQuotaHtml(uploadQuota);
 
       const count = document.getElementById("profile-file-count");
       const files = document.getElementById("profile-files");

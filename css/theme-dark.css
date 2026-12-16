@@ -76,10 +76,14 @@ html[data-theme="dark"] .profile-banner {
 html[data-theme="dark"] .profile-banner-copy p { color: #bacbe3; }
 html[data-theme="dark"] .profile-card,
 html[data-theme="dark"] .profile-password,
-html[data-theme="dark"] .profile-account-status {
+html[data-theme="dark"] .profile-account-status,
+html[data-theme="dark"] .profile-upload-quota {
   background: rgba(27, 39, 55, .97);
   border-color: var(--color-outline);
 }
+html[data-theme="dark"] .profile-upload-quota__heading { color: #e1eaf7; }
+html[data-theme="dark"] .profile-upload-quota__track { background: #25374f; }
+html[data-theme="dark"] .profile-upload-quota p { color: #bacbe3; }
 html[data-theme="dark"] .profile-row { border-bottom-color: var(--color-outline); }
 html[data-theme="dark"] .profile-label,
 html[data-theme="dark"] .profile-value { color: #e1eaf7; }

@@ -34,5 +34,6 @@ window.CourseHub.config = {
 
   // Allowed upload extensions. The backend must accept the same list.
   ALLOWED_EXTENSIONS: ["pdf", "html", "htm", "jpg", "jpeg", "png", "webp"],
-  MAX_FILE_SIZE: 5 * 1024 * 1024, // 5 MiB (backend limit)
+  MAX_FILE_SIZE: 50 * 1024 * 1024, // 50 MiB per file; account quota is enforced by the API.
+  MAX_USER_UPLOAD_SIZE: 50 * 1024 * 1024,
 };
