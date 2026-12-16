@@ -1,6 +1,9 @@
 /**
  * ==========================================================
- * Router — Hash-based SPA routing for Qalam 3-column shell
+ * Router
+ * ----------------------------------------------------------
+ * Hash-based SPA routing. Each route delegates to a feature
+ * module's render function.
  * ==========================================================
  */
 
@@ -8,6 +11,7 @@ window.CourseHub = window.CourseHub || {};
 
 window.CourseHub.router = (() => {
   const ui = window.CourseHub.ui;
+  const utils = window.CourseHub.utils;
 
   function parseHash() {
     const raw = location.hash.replace(/^#/, "");
@@ -22,45 +26,37 @@ window.CourseHub.router = (() => {
   function render() {
     const { route, argument } = parseHash();
     const appElement = document.getElementById("app");
-    const sidebarElement = document.getElementById("sidebar");
-    const topbarElement = document.getElementById("topbar");
-    if (!appElement || !sidebarElement || !topbarElement) return;
+    const headerElement = document.getElementById("header-content");
+    if (!appElement || !headerElement) return;
 
     const features = window.CourseHub.features;
-    sidebarElement.innerHTML = ui.renderSidebar(route, argument);
-    topbarElement.innerHTML = ui.renderTopbar(route, argument);
-    ui.syncShellClasses();
+    headerElement.innerHTML = ui.header(route);
 
     const routes = {
       home: () => features.home.render(),
       subjects: () => features.subjects.render(),
       subject: () => features.subjects.renderDetail(argument),
       resources: () => features.resources.render(),
-      saved: () => features.resources.renderSaved(),
-      "my-uploads": () => features.resources.renderMyUploads(),
       upload: () => features.upload.render(argument),
       auth: () => features.auth.render(),
       profile: () => features.profile.render(),
       admin: () => features.admin.render(),
     };
 
-    const renderView = routes[route] || (() => ui.emptyState({
-      iconName: "search_off",
-      title: "الصفحة غير موجودة",
-      desc: "تحقق من الرابط أو عد إلى المساحة الرئيسية.",
-      actionHtml: `<a href="#home" class="q-btn q-btn--primary">العودة إلى الرئيسية</a>`,
-    }));
+    const renderView = routes[route] || (() => `
+      <div class="card text-center py-12">
+        <h1 class="text-2xl font-bold">404</h1>
+        <p class="text-mu mt-2">الصفحة غير موجودة.</p>
+        <a href="#home" class="btn mt-4">الرئيسية</a>
+      </div>
+    `);
 
     appElement.innerHTML = renderView();
-    ui.enhanceDropdowns?.(appElement);
-    ui.renderPreviewPane();
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function init() {
-    window.addEventListener("hashchange", () => {
-      render();
-      window.scrollTo({ top: 0, behavior: "instant" });
-    });
+    window.addEventListener("hashchange", render);
     render();
   }
 
