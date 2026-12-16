@@ -1,0 +1,90 @@
+/* Dark palette and component adjustments, activated by the saved theme choice. */
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #111a27;
+  --color-surface: #1b2737;
+  --color-surface-light: #263448;
+  --color-surface-soft: #26364b;
+  --color-outline: #394a60;
+  --color-muted: #a9b7ca;
+  --color-text: #e6edf7;
+  --color-primary-text: #d6e3fb;
+  --color-secondary-soft: #3b2c22;
+  --color-secondary-hover: #ffad72;
+  --color-blue-soft: #193447;
+  --color-success: #31a765;
+  --color-error: #e66b72;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, .2), 0 8px 24px -14px rgba(0, 0, 0, .45);
+  --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, .24), 0 16px 32px -16px rgba(0, 0, 0, .55);
+}
+
+html[data-theme="dark"] body {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(229, 110, 41, .045) 0%, transparent 32%),
+    radial-gradient(circle at 88% 4%, rgba(0, 122, 184, .08) 0%, transparent 34%),
+    var(--color-bg);
+}
+
+html[data-theme="dark"] .site-header { background: rgba(17, 26, 39, .92); }
+html[data-theme="dark"] .site-footer,
+html[data-theme="dark"] .brand-emblem,
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .btn2,
+html[data-theme="dark"] .input,
+html[data-theme="dark"] .inp,
+html[data-theme="dark"] .pill,
+html[data-theme="dark"] .smart-list,
+html[data-theme="dark"] .cohort-admin-card {
+  background-color: var(--color-surface);
+}
+
+html[data-theme="dark"] .text-p,
+html[data-theme="dark"] .nav-link:hover,
+html[data-theme="dark"] .tag--navy,
+html[data-theme="dark"] .tag--uploader { color: var(--color-primary-text) !important; }
+html[data-theme="dark"] .text-mu,
+html[data-theme="dark"] .smart-empty { color: var(--color-muted) !important; }
+html[data-theme="dark"] .text-er { color: #ff9ca2 !important; }
+html[data-theme="dark"] .text-ok { color: #75dda0 !important; }
+html[data-theme="dark"] .text-s { color: #ffb17d !important; }
+html[data-theme="dark"] .tag--blue { color: #8bd3ff; }
+html[data-theme="dark"] .tag--orange { color: #ffc18f; }
+
+html[data-theme="dark"] .bg-white { background-color: var(--color-surface) !important; }
+html[data-theme="dark"] .bg-lo,
+html[data-theme="dark"] .bg-sv { background-color: var(--color-surface-light) !important; }
+html[data-theme="dark"] .bg-bg { background-color: var(--color-bg) !important; }
+html[data-theme="dark"] .border-ov { border-color: var(--color-outline) !important; }
+
+html[data-theme="dark"] .btn2 { color: var(--color-primary-text); }
+html[data-theme="dark"] .btn2:hover,
+html[data-theme="dark"] .pill:hover,
+html[data-theme="dark"] .smart-item:hover { background-color: var(--color-surface-light); }
+html[data-theme="dark"] .nav-link.is-active,
+html[data-theme="dark"] .pill.on { color: #fff !important; }
+html[data-theme="dark"] .smart-item:hover { color: var(--color-primary-text); }
+html[data-theme="dark"] .admin-students-header { border-bottom-color: var(--color-outline); }
+html[data-theme="dark"] .file-preview__frame { background: #111a27; }
+
+/* Keep the custom student profile legible alongside the shared app theme. */
+html[data-theme="dark"] .profile-page { color: var(--color-text); }
+html[data-theme="dark"] .profile-banner {
+  color: #e6edf7;
+  background: radial-gradient(ellipse at 10% 120%, rgba(39, 146, 236, .2), transparent 40%), linear-gradient(110deg, #172437 0%, #1b2e47 64%, #203a59 100%);
+  border-color: #344a66;
+}
+html[data-theme="dark"] .profile-banner-copy p { color: #bacbe3; }
+html[data-theme="dark"] .profile-card,
+html[data-theme="dark"] .profile-password,
+html[data-theme="dark"] .profile-account-status {
+  background: rgba(27, 39, 55, .97);
+  border-color: var(--color-outline);
+}
+html[data-theme="dark"] .profile-row { border-bottom-color: var(--color-outline); }
+html[data-theme="dark"] .profile-label,
+html[data-theme="dark"] .profile-value { color: #e1eaf7; }
+html[data-theme="dark"] .profile-icon { color: #a9ceff; background: #263c58; }
+
+@media (max-width: 520px) {
+  .theme-toggle-label { display: none; }
+}

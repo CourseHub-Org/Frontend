@@ -5,6 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>CourseHub · جامعة 6 أكتوبر</title>
   <link rel="icon" type="image/svg+xml" href="assets/o6u-logo.svg" />
+  <script>
+    try {
+      document.documentElement.dataset.theme = localStorage.getItem("coursehub_theme") === "dark" ? "dark" : "light";
+      document.documentElement.style.colorScheme = document.documentElement.dataset.theme;
+    } catch (_) {
+      document.documentElement.dataset.theme = "light";
+    }
+  </script>
 
   <!-- Google Fonts: Cairo for headings, IBM Plex Sans Arabic for body, JetBrains Mono for numbers/meta -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -75,6 +83,7 @@
 
   <!-- Generic helpers last so they can override feature rules -->
   <link rel="stylesheet" href="css/utilities.css?v=o6u2" />
+  <link rel="stylesheet" href="css/theme-dark.css?v=dark-mode-1" />
 
   <!--
     BACKEND BASE URL
@@ -111,7 +120,7 @@
   <script src="js/utils.js?v=guest-live-1"></script>
   <script src="js/api.js?v=student-admin-detail-1"></script>
   <script src="js/store.js?v=dedupe-specializations-1"></script>
-  <script src="js/ui.js?v=public-upload-nav-1"></script>
+  <script src="js/ui.js?v=dark-mode-1"></script>
   <script src="js/data.js?v=guest-live-1"></script>
 
   <!-- Feature modules: one file per area -->
@@ -127,6 +136,6 @@
 
   <!-- Routing + bootstrap (must be last) -->
   <script src="js/router.js?v=uploader-profile-1"></script>
-  <script src="js/init.js?v=password-change-1"></script>
+  <script src="js/init.js?v=dark-mode-1"></script>
 </body>
 </html>

@@ -96,6 +96,7 @@ window.CourseHub.ui = (() => {
           <button class="btn2 !py-1.5" onclick="App.logout()" aria-label="تسجيل الخروج">${icon("logout")}</button>
         `
         : `<a href="#auth" class="btn !py-1.5">${icon("login")}<span>تسجيل الدخول</span></a>`;
+    const darkModeOn = document.documentElement.dataset.theme === "dark";
 
     return `
       <a href="#home" class="brand-lockup" aria-label="الصفحة الرئيسية — جامعة 6 أكتوبر">
@@ -111,7 +112,14 @@ window.CourseHub.ui = (() => {
         </div>
       </a>
       <nav class="site-nav order-3 md:order-none w-full md:w-auto flex gap-1 overflow-x-auto" aria-label="التنقل الرئيسي">${navHtml}</nav>
-      <div class="flex items-center gap-2">${actions}</div>
+      <div class="flex items-center gap-2">
+        <button class="btn2 theme-toggle !py-1.5" type="button" onclick="App.toggleTheme()"
+          aria-pressed="${darkModeOn}" aria-label="${darkModeOn ? "التبديل إلى الوضع الفاتح" : "التبديل إلى الوضع الداكن"}"
+          title="${darkModeOn ? "الوضع الفاتح" : "الوضع الداكن"}">
+          ${icon(darkModeOn ? "light_mode" : "dark_mode")}<span class="theme-toggle-label">${darkModeOn ? "الوضع الفاتح" : "الوضع الداكن"}</span>
+        </button>
+        ${actions}
+      </div>
     `;
   }
 

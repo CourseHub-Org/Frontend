@@ -25,6 +25,18 @@
     ...features.admin.actions,
     refresh: () => utils.refresh(),
     toast: (message, type) => utils.toast(message, type),
+    toggleTheme: () => {
+      const root = document.documentElement;
+      const nextTheme = root.dataset.theme === "dark" ? "light" : "dark";
+      root.dataset.theme = nextTheme;
+      root.style.colorScheme = nextTheme;
+      try {
+        localStorage.setItem("coursehub_theme", nextTheme);
+      } catch (_) {
+        // Theme changes still apply for the current page when storage is unavailable.
+      }
+      utils.refresh();
+    },
   };
 
   document.addEventListener("DOMContentLoaded", async () => {
