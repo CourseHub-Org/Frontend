@@ -43,6 +43,37 @@
 .student-action-cell { display: flex; justify-content: flex-start; }
 .admin-row-actions { display: flex; align-items: center; gap: .35rem; white-space: nowrap; }
 
+.cohort-admin-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(350px, 460px);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.cohort-admin-list,
+.cohort-admin-form { min-width: 0; }
+
+.cohort-admin-card {
+  padding: .85rem 1rem;
+  border: 1px solid var(--color-outline);
+  border-radius: .85rem;
+  background: #fff;
+}
+
+.cohort-admin-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .45rem 1rem;
+  margin-top: .7rem;
+  color: var(--color-muted);
+  font-size: .75rem;
+}
+.cohort-admin-meta b { color: var(--color-text); }
+
+@media (max-width: 900px) {
+  .cohort-admin-layout { grid-template-columns: 1fr; }
+}
+
 /* Generic table helpers (kept for custom admin tables) */
 .th {
   padding: 0.5rem 0.75rem;
