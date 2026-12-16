@@ -550,6 +550,14 @@ window.CourseHub.api = (() => {
     });
   }
 
+  function setStudentBan(id, isBanned, banIp = true) {
+    requireAdminSession();
+    return request(`/api/admin/students/${encodeURIComponent(id)}/ban`, {
+      method: "PUT",
+      body: { isBanned, banIp },
+    });
+  }
+
   function deleteStudentAccount(id) {
     requireAdminSession();
     return request(`/api/admin/students/${encodeURIComponent(id)}`, { method: "DELETE" });
@@ -680,6 +688,7 @@ window.CourseHub.api = (() => {
     getMyUploadQuota,
     sendContactMessage,
     setStudentActive,
+    setStudentBan,
     deleteStudentAccount,
     createCohortAdmin,
     listCohortAdmins,

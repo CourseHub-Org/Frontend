@@ -43,10 +43,12 @@ window.CourseHub.ui = (() => {
     `;
   }
 
-  function passwordInput(name, { autocomplete = "current-password", placeholder = "", required = true, minLength = null, dir = "ltr" } = {}) {
+  function passwordInput(name, { autocomplete = "current-password", placeholder = "", required = true, minLength = null, dir = "ltr", pattern = null, title = "" } = {}) {
     const minLengthAttribute = minLength ? ` minlength="${Number(minLength)}"` : "";
+    const patternAttribute = pattern ? ` pattern="${e(pattern)}"` : "";
+    const titleAttribute = title ? ` title="${e(title)}"` : "";
     return `<div class="password-field" dir="${e(dir)}">
-      <input class="input" type="password" name="${e(name)}" autocomplete="${e(autocomplete)}"${required ? " required" : ""}${minLengthAttribute}${placeholder ? ` placeholder="${e(placeholder)}"` : ""} dir="${e(dir)}">
+      <input class="input" type="password" name="${e(name)}" autocomplete="${e(autocomplete)}"${required ? " required" : ""}${minLengthAttribute}${patternAttribute}${titleAttribute}${placeholder ? ` placeholder="${e(placeholder)}"` : ""} dir="${e(dir)}">
       <button class="password-toggle" type="button" onclick="App.togglePasswordVisibility(this)" aria-label="إظهار كلمة المرور" aria-pressed="false">${icon("visibility")}</button>
     </div>`;
   }

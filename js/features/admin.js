@@ -274,8 +274,9 @@ window.CourseHub.features.admin = (() => {
               <span class="student-level-cell">${student.suggestedLevel ? `Year ${e(student.suggestedLevel)}` : "—"}</span>
               <span class="student-specialization-cell">${e(student.specialization?.name || "—")}</span>
               <span class="mono student-files-cell">${e(student.uploadedFileCount)}</span>
-              <span class="student-status-cell">${student.isActive ? "نشط" : "موقوف"}</span>
+              <span class="student-status-cell">${student.isBanned ? "محظور" : student.isActive ? "نشط" : "موقوف"}</span>
               <span class="student-action-cell">
+                ${store.isSystemAdmin() ? `<button class="btn2 !px-2 !py-1 ${student.isBanned ? "!text-ok" : "!text-er"}" onclick="App.setManagedStudentBan('${e(student.id)}',${!student.isBanned},this)">${student.isBanned ? "رفع الحظر" : student.hasKnownIp ? "حظر الحساب وIP" : "حظر الحساب"}</button>` : ""}
                 <button class="btn2 !px-2 !py-1 ${student.isActive ? "!text-er" : "!text-ok"}" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${student.isActive ? "إيقاف" : "تفعيل"}</button>
                 ${!store.isCohortAdmin() ? `<button class="btn2 !px-2 !py-1" onclick="App.promoteStudentToCohortAdmin('${e(student.studentCode)}',this)">ترقية</button>
                 <button class="btn2 !px-2 !py-1 !text-er" onclick="App.deleteManagedStudent('${e(student.id)}',this)">حذف نهائي</button>` : ""}
@@ -561,6 +562,26 @@ window.CourseHub.features.admin = (() => {
     }
   }
 
+  async function setManagedStudentBan(id, isBanned, button) {
+    const student = (store.getState().adminStudents || []).find((item) => String(item.id) === String(id));
+    if (!student || !store.isSystemAdmin()) return;
+    const lastIp = student.lastKnownIpAddress ? ` (${student.lastKnownIpAddress})` : "";
+    const action = isBanned ? `حظر حساب ${student.fullName}${lastIp} ومنع التسجيل والدخول من هذا الـIP؟` : `رفع الحظر عن حساب ${student.fullName}${lastIp} والـIP المرتبط به؟`;
+    if (!window.confirm(action)) return;
+    utils.setLoading(button, true, isBanned ? "جارٍ الحظر..." : "جارٍ رفع الحظر...");
+    try {
+      await api.setStudentBan(id, isBanned, isBanned ? Boolean(student.hasKnownIp) : true);
+      store.patchState({ adminStudents: (store.getState().adminStudents || []).map((item) => String(item.id) === String(id)
+        ? { ...item, isBanned, isIpBanned: isBanned }
+        : item) });
+      utils.refresh();
+      utils.toast(isBanned ? (student.hasKnownIp ? "تم حظر الحساب وآخر IP معروف له" : "تم حظر الحساب، ولا يوجد IP مسجل لحظره") : "تم رفع الحظر عن الحساب والـIP", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذر تحديث الحظر", "err");
+      utils.setLoading(button, false);
+    }
+  }
+
   function editResourceMetadata(id) {
     editingResourceId = String(id);
     utils.refresh();
@@ -822,6 +843,7 @@ window.CourseHub.features.admin = (() => {
       editSubject,
       cancelSubjectEdit,
       setManagedStudentActive,
+      setManagedStudentBan,
       deleteManagedStudent,
       editResourceMetadata,
       submitResourceMetadata,
