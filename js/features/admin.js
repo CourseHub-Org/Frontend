@@ -22,7 +22,58 @@ window.CourseHub.features.admin = (() => {
   let cohortAdminsLoading = false;
   let cohortAdminsLoaded = false;
   let cohortAdminsError = "";
+  let auditLogs = null;
+  let auditLogsLoading = false;
+  let auditLogsError = "";
+  let auditLogsQuery = "";
+  let auditLogsPage = 1;
   let editingResourceId = null;
+
+  async function loadAuditLogs({ page = auditLogsPage, query = auditLogsQuery } = {}) {
+    if (auditLogsLoading) return;
+    auditLogsLoading = true;
+    auditLogsError = "";
+    auditLogsPage = page;
+    auditLogsQuery = query;
+    try {
+      auditLogs = await api.listAuditLogs({ page, pageSize: 50, query });
+    } catch (error) {
+      auditLogsError = error.message || "تعذر تحميل سجل التغييرات";
+    } finally {
+      auditLogsLoading = false;
+      utils.refresh();
+    }
+  }
+
+  function renderAuditLogs() {
+    if (!auditLogs && !auditLogsLoading && !auditLogsError) loadAuditLogs();
+    if (auditLogsLoading && !auditLogs) return `<section class="card text-center py-8 text-mu">جارٍ تحميل سجل التغييرات…</section>`;
+    if (auditLogsError && !auditLogs) return `<section class="card text-center py-8 text-er">${e(auditLogsError)} <button class="btn2 mr-2" onclick="App.loadAuditLogs()">إعادة المحاولة</button></section>`;
+    const page = auditLogs || { items: [], totalCount: 0, page: 1, totalPages: 1 };
+    const methodLabels = { POST: "إضافة / تنفيذ", PUT: "تعديل", PATCH: "تعديل", DELETE: "حذف" };
+    return `<section class="card" dir="rtl">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div><h2 class="font-bold">سجل التغييرات</h2><p class="text-xs text-mu mt-1">${Number(page.totalCount || 0)} عملية مسجلة</p></div>
+        <button class="btn2 !px-3 !py-2" type="button" onclick="App.loadAuditLogs({force:true})">تحديث</button>
+      </div>
+      <form class="flex flex-wrap gap-2 mb-4" onsubmit="App.searchAuditLogs(event)">
+        <input class="input flex-1 min-w-56" name="query" value="${e(auditLogsQuery)}" placeholder="ابحث باسم المنفذ أو الكود أو المسار" aria-label="البحث في سجل التغييرات">
+        <button class="btn2" type="submit">بحث</button>
+      </form>
+      ${auditLogsError ? `<p class="text-er text-sm mb-3">${e(auditLogsError)}</p>` : ""}
+      ${!page.items?.length ? `<p class="text-center text-mu py-8">لا توجد تغييرات مسجلة حتى الآن.</p>` : `<div class="overflow-x-auto"><table class="admin-table w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov"><th class="py-2">المنفذ</th><th>الصلاحية</th><th>العملية</th><th>المسار</th><th>النتيجة</th><th>التاريخ والوقت</th></tr></thead><tbody>
+        ${page.items.map((item) => `<tr class="border-b border-ov/60"><td class="py-3 font-semibold">${e(item.actorName)}<div class="text-xs text-mu mono" dir="ltr">${e(item.actorId)}</div></td><td>${e(item.actorRole)}</td><td>${e(methodLabels[item.httpMethod] || item.httpMethod)} <span class="mono text-xs">${e(item.httpMethod)}</span></td><td class="mono text-xs" dir="ltr">${e(item.path)}</td><td>${e(item.statusCode)}</td><td dir="ltr" class="whitespace-nowrap">${e(new Date(item.occurredAtUtc).toLocaleString())}</td></tr>`).join("")}
+      </tbody></table></div>`}
+      <div class="flex items-center justify-between mt-4 text-sm"><span class="text-mu">صفحة ${e(page.page || 1)} من ${e(page.totalPages || 1)}</span><div class="flex gap-2"><button class="btn2 !px-3 !py-1" type="button" ${page.page <= 1 ? "disabled" : ""} onclick="App.loadAuditLogs({page:${Math.max(1, (page.page || 1) - 1)}})">السابق</button><button class="btn2 !px-3 !py-1" type="button" ${page.page >= page.totalPages ? "disabled" : ""} onclick="App.loadAuditLogs({page:${Math.min(page.totalPages || 1, (page.page || 1) + 1)}})">التالي</button></div></div>
+    </section>`;
+  }
+
+  function searchAuditLogs(event) {
+    event.preventDefault();
+    const query = String(new FormData(event.currentTarget).get("query") || "").trim();
+    auditLogs = null;
+    loadAuditLogs({ page: 1, query });
+  }
 
   async function loadCohortAdmins(force = false) {
     if (cohortAdminsLoading || (cohortAdminsLoaded && !force)) return;
@@ -364,9 +415,10 @@ window.CourseHub.features.admin = (() => {
     }
 
     const cohortAdmin = store.isCohortAdmin();
+    const systemAdmin = store.isSystemAdmin();
     const allowedTabs = cohortAdmin
       ? ["res", "students", "cohortPeers", "upload"]
-      : ["res", "sub", "spec", "students", "cohortAdmin", "upload"];
+      : ["res", "sub", "spec", "students", "cohortAdmin", "upload", ...(systemAdmin ? ["audit"] : [])];
     let tab = store.adminTab.get();
     if (!allowedTabs.includes(tab)) {
       tab = "res";
@@ -387,9 +439,10 @@ window.CourseHub.features.admin = (() => {
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "sub" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('sub')">المواد (${state.subjects.length})</button>
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "spec" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('spec')">التخصصات (${state.specializations.length})</button>
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "cohortAdmin" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('cohortAdmin')">أدمنز الدفعات</button>` : ""}
+          ${systemAdmin ? `<button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "audit" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('audit')">سجل التغييرات</button>` : ""}
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "upload" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('upload')">رفع ملف جديد</button>
         </div>
-        ${tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : tab === "upload" ? window.CourseHub.features.upload.render() : renderResources()}
+        ${tab === "audit" ? renderAuditLogs() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : tab === "upload" ? window.CourseHub.features.upload.render() : renderResources()}
       </div>
     `;
   }
@@ -720,6 +773,8 @@ window.CourseHub.features.admin = (() => {
     render,
     actions: {
       setAdminTab,
+      loadAuditLogs,
+      searchAuditLogs,
       confirmDelete,
       submitSpecialization,
       editSpecialization,
