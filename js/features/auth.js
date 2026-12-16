@@ -11,6 +11,7 @@ window.CourseHub.features.auth = (() => {
   const store = window.CourseHub.store;
   const utils = window.CourseHub.utils;
   const ui = window.CourseHub.ui;
+  const { icon } = utils;
 
   function render() {
     const isRegister = store.authTab.get() === "register";
@@ -45,6 +46,16 @@ window.CourseHub.features.auth = (() => {
     if (tab === "register") {
       window.CourseHub.features.register?.ensureSpecializations?.(false);
     }
+  }
+
+  function togglePasswordVisibility(button) {
+    const input = button.closest(".password-field")?.querySelector("input");
+    if (!input) return;
+    const showPassword = input.type === "password";
+    input.type = showPassword ? "text" : "password";
+    button.innerHTML = icon(showPassword ? "visibility_off" : "visibility");
+    button.setAttribute("aria-label", showPassword ? "إخفاء كلمة المرور" : "إظهار كلمة المرور");
+    button.setAttribute("aria-pressed", String(showPassword));
   }
 
   function updateHeader() {
@@ -117,7 +128,7 @@ window.CourseHub.features.auth = (() => {
   return {
     render,
     loadCurrentUser,
-    actions: { setAuthTab, logout },
+    actions: { setAuthTab, logout, togglePasswordVisibility },
     completeGoogleLogin,
   };
 })();

@@ -12,6 +12,7 @@ window.CourseHub.features.profile = (() => {
   const api = window.CourseHub.api;
   const store = window.CourseHub.store;
   const utils = window.CourseHub.utils;
+  const ui = window.CourseHub.ui;
   const { escapeHtml: e, icon } = utils;
   let profileSequence = 0;
 
@@ -183,13 +184,13 @@ window.CourseHub.features.profile = (() => {
             <p class="text-xs text-mu mt-1 mb-4">${hasPassword ? "أدخل كلمة المرور الحالية، ثم كلمة مرور جديدة." : "أنشئ كلمة مرور لحسابك؛ بعد ذلك يمكنك تسجيل الدخول بالبريد وكلمة المرور."} (8 أحرف على الأقل، وتتضمن حرفًا كبيرًا وصغيرًا ورقمًا).</p>
             <form class="grid gap-3" onsubmit="App.submitPasswordChange(event)">
               ${hasPassword ? `<label class="grid gap-1 text-sm font-semibold">كلمة المرور الحالية
-                <input class="input" type="password" name="currentPassword" autocomplete="current-password" required>
+                ${ui.passwordInput("currentPassword")}
               </label>` : ""}
               <label class="grid gap-1 text-sm font-semibold">كلمة المرور الجديدة
-                <input class="input" type="password" name="newPassword" autocomplete="new-password" minlength="8" required>
+                ${ui.passwordInput("newPassword", { autocomplete: "new-password", minLength: 8 })}
               </label>
               <label class="grid gap-1 text-sm font-semibold">تأكيد كلمة المرور الجديدة
-                <input class="input" type="password" name="confirmPassword" autocomplete="new-password" minlength="8" required>
+                ${ui.passwordInput("confirmPassword", { autocomplete: "new-password", minLength: 8 })}
               </label>
               <button class="btn justify-center" type="submit">حفظ كلمة المرور الجديدة</button>
             </form>
