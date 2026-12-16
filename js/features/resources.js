@@ -16,6 +16,121 @@ window.CourseHub.features.resources = (() => {
   const { escapeHtml: e, icon } = utils;
   let searchTimer = null;
   let searchSequence = 0;
+  let resourceSubjectMatches = [];
+
+  // Keep the same fuzzy matching used by the upload form so typos and partial
+  // course names still surface the closest subject choices.
+  function normalize(value) {
+    return String(value ?? "")
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ة/g, "ه")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function editDistance(a, b) {
+    if (a === b) return 0;
+    if (!a.length) return b.length;
+    if (!b.length) return a.length;
+    let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
+    for (let i = 1; i <= a.length; i++) {
+      const current = [i];
+      for (let j = 1; j <= b.length; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        current[j] = Math.min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost);
+      }
+      previous = current;
+    }
+    return previous[b.length];
+  }
+
+  function windowScore(query, text) {
+    if (!query.length || !text) return 1;
+    if (text.includes(query)) return text.startsWith(query) ? -0.1 : 0;
+    let best = Infinity;
+    for (const size of [query.length - 1, query.length, query.length + 1]) {
+      if (size < 1) continue;
+      if (text.length <= size) {
+        best = Math.min(best, editDistance(query, text));
+        continue;
+      }
+      for (let index = 0; index + size <= text.length; index++) {
+        best = Math.min(best, editDistance(query, text.slice(index, index + size)));
+        if (best === 0) return 0;
+      }
+    }
+    return best / query.length;
+  }
+
+  function smartSearch(query, subjects, getTexts, { limit = 50, threshold = 0.34 } = {}) {
+    const normalizedQuery = normalize(query);
+    if (!normalizedQuery) return [];
+    const maxScore = normalizedQuery.length < 3 ? 0 : threshold;
+    return subjects
+      .map((subject) => ({
+        subject,
+        score: Math.min(...getTexts(subject).map((text) => windowScore(normalizedQuery, normalize(text)))),
+      }))
+      .filter((result) => result.score <= maxScore)
+      .sort((a, b) => a.score - b.score)
+      .slice(0, limit)
+      .map((result) => result.subject);
+  }
+
+  function resourceSubjectOptionsHtml(query = "") {
+    const subjects = store.getState().subjects || [];
+    const allOption = { id: "all", name: "كل المواد", code: "" };
+    const matches = query.trim()
+      ? smartSearch(query, subjects, (subject) => [subject.name, subject.code || ""])
+      : [...subjects].sort((a, b) => String(a.name).localeCompare(String(b.name), "ar"));
+    resourceSubjectMatches = [allOption, ...matches];
+    if (!matches.length && query.trim()) {
+      return `<li class="smart-item" role="option" data-index="0" onmousedown="event.preventDefault();App.selectResourceSubject(0)">كل المواد</li><li class="smart-empty" role="option">لا توجد مادة مطابقة</li>`;
+    }
+    return resourceSubjectMatches.map((subject, index) => {
+      const label = subject.code ? `${subject.code} · ${subject.name}` : subject.name;
+      return `<li class="smart-item" role="option" data-index="${index}" onmousedown="event.preventDefault();App.selectResourceSubject(${index})">${e(label)}</li>`;
+    }).join("");
+  }
+
+  function showResourceSubjectOptions(input, query = input.value) {
+    const list = input.closest(".resource-subject-picker")?.querySelector(".smart-list");
+    if (!list) return;
+    list.innerHTML = resourceSubjectOptionsHtml(query);
+    list.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+  }
+
+  function suggestResourceSubject(input, query) {
+    showResourceSubjectOptions(input, query);
+  }
+
+  function toggleResourceSubjectOptions() {
+    const input = document.getElementById("resource-subject-search");
+    const list = input?.closest(".resource-subject-picker")?.querySelector(".smart-list");
+    if (!input || !list) return;
+    if (list.hidden) showResourceSubjectOptions(input);
+    else {
+      list.hidden = true;
+      input.setAttribute("aria-expanded", "false");
+    }
+  }
+
+  function selectResourceSubject(index) {
+    const subject = resourceSubjectMatches[index];
+    const input = document.getElementById("resource-subject-search");
+    const list = input?.closest(".resource-subject-picker")?.querySelector(".smart-list");
+    if (!subject || !input || !list) return;
+    const subjectId = String(subject.id);
+    input.value = subjectId === "all" ? "" : `${subject.code ? subject.code + " · " : ""}${subject.name}`;
+    input.placeholder = subjectId === "all" ? "كل المواد — ابحث باسم المادة" : "ابحث عن مادة أخرى...";
+    list.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    setResourceFilter("subjectId", subjectId);
+  }
 
   function categoryLabel(category) {
     const match = config.CATEGORIES.find((item) => item.value === category);
@@ -74,7 +189,7 @@ window.CourseHub.features.resources = (() => {
     const filtered = store.getFilteredResources();
 
     const deptOptions = ui.optionsHtml(
-      [{ value: "all", label: "كل التخصصات" }, ...state.specializations.map((sp) => ({ value: sp.id, label: sp.code }))],
+      [{ value: "all", label: "كل التخصصات" }, ...store.getUniqueSpecializations().map((sp) => ({ value: sp.id, label: sp.code }))],
       filters.dept
     );
     const yearOptions = ui.optionsHtml(
@@ -85,10 +200,13 @@ window.CourseHub.features.resources = (() => {
       ["all", ...config.TERMS].map((value) => ({ value, label: value === "all" ? "كل الفصول" : value })),
       filters.term
     );
-    const subjectOptions = ui.optionsHtml(
-      [{ value: "all", label: "كل المواد" }, ...state.subjects.map((subject) => ({ value: subject.id, label: subject.name }))],
-      filters.subjectId
-    );
+    const selectedSubject = filters.subjectId === "all"
+      ? null
+      : state.subjects.find((subject) => String(subject.id) === String(filters.subjectId));
+    const subjectFilterValue = selectedSubject
+      ? `${selectedSubject.code ? selectedSubject.code + " · " : ""}${selectedSubject.name}`
+      : "";
+    const subjectFilterPlaceholder = selectedSubject ? "ابحث عن مادة أخرى..." : "كل المواد — ابحث باسم المادة";
     const categoryOptions = ui.optionsHtml(
       [{ value: "all", label: "كل الأنواع" }, ...config.CATEGORIES],
       filters.category
@@ -110,7 +228,15 @@ window.CourseHub.features.resources = (() => {
         ${ui.field("التخصص", `<select class="input" onchange="App.setResourceFilter('dept',this.value)">${deptOptions}</select>`)}
         ${ui.field("السنة", `<select class="input" onchange="App.setResourceFilter('year',this.value)">${yearOptions}</select>`)}
         ${ui.field("الفصل", `<select class="input" onchange="App.setResourceFilter('term',this.value)">${termOptions}</select>`)}
-        ${ui.field("المادة", `<select class="input" onchange="App.setResourceFilter('subjectId',this.value)">${subjectOptions}</select>`)}
+        ${ui.field("المادة", `
+          <div class="resource-subject-picker">
+            <input id="resource-subject-search" class="input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off"
+              value="${e(subjectFilterValue)}" placeholder="${subjectFilterPlaceholder}"
+              oninput="App.suggestResourceSubject(this,this.value)" onfocus="App.suggestResourceSubject(this,this.value)"
+              onkeydown="if(event.key==='Escape'){this.closest('.resource-subject-picker').querySelector('.smart-list').hidden=true;this.setAttribute('aria-expanded','false')}">
+            <button type="button" class="smart-toggle" aria-label="عرض المواد" onclick="App.toggleResourceSubjectOptions()">${icon("expand_more")}</button>
+            <ul class="smart-list" role="listbox" hidden></ul>
+          </div>`)}
         ${ui.field("النوع", `<select class="input" onchange="App.setResourceFilter('category',this.value)">${categoryOptions}</select>`)}
       </div>
 
@@ -219,6 +345,13 @@ window.CourseHub.features.resources = (() => {
   return {
     render,
     resourceCard,
-    actions: { setResourceFilter, resetResourceFilters, openFile },
+    actions: {
+      setResourceFilter,
+      resetResourceFilters,
+      openFile,
+      suggestResourceSubject,
+      toggleResourceSubjectOptions,
+      selectResourceSubject,
+    },
   };
 })();

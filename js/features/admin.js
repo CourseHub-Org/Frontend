@@ -100,7 +100,7 @@ window.CourseHub.features.admin = (() => {
     const specializationOptions = ui.optionsHtml(
       [
         ["", "اختر التخصص"],
-        ...store.getState().specializations.map((sp) => [sp.id, sp.name]),
+        ...store.getUniqueSpecializations().map((sp) => [sp.id, sp.name]),
       ],
       ""
     );
@@ -220,7 +220,7 @@ window.CourseHub.features.admin = (() => {
     const thisYear = new Date().getFullYear();
     if (!cohortAdminsLoaded && !cohortAdminsLoading && !cohortAdminsError) loadCohortAdmins();
     const specializations = ui.optionsHtml(
-      [["", "اختر التخصص"], ...store.getState().specializations
+      [["", "اختر التخصص"], ...store.getUniqueSpecializations()
         .filter((item) => item.isActive !== false)
         .map((item) => [item.id, item.name])],
       ""
