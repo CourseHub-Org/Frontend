@@ -118,8 +118,8 @@ window.CourseHub.features.profile = (() => {
     return pageHtml(person, uploaded, isOwn);
   }
 
-  function pageHtml(person, uploaded, isOwn, managedStudent = null) {
-    const student = isOwn ? person : managedStudent;
+  function pageHtml(person, uploaded, isOwn, managedStudent = null, publicProfile = null) {
+    const student = isOwn ? person : (publicProfile || managedStudent);
     const specialization = student
       ? store.getSpecializationById(student.specialization?.id)
       : null;
@@ -129,8 +129,8 @@ window.CourseHub.features.profile = (() => {
     const title = isOwn ? "ملفي الشخصي" : e(person.fullName || "ملف الطالب");
 
     const userName = person.fullName || student?.fullName || "—";
-    const email = isOwn ? person.email : managedStudent?.email;
-    const hasStudentDetails = isOwn || Boolean(managedStudent);
+    const email = isOwn ? person.email : (publicProfile?.email || managedStudent?.email);
+    const hasStudentDetails = isOwn || Boolean(student?.studentCode || managedStudent);
     const identityRow = `<div class="profile-row">
         ${item("person", "الاسم", e(userName))}
         ${email ? item("mail", "البريد الإلكتروني", e(email), "ltr") : item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span>`, "ltr")}
@@ -148,24 +148,16 @@ window.CourseHub.features.profile = (() => {
       : `<div class="profile-row">
           ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span>`, "ltr")}
         </div>`;
-    const adminViewingStudent = !isOwn && store.isSystemAdmin();
-    const studentStatus = managedStudent
+    const adminViewingStudent = !isOwn && store.isSystemAdmin() && Boolean(managedStudent);
+    const studentStatus = adminViewingStudent
       ? `<section class="profile-account-status card" aria-label="حالة حساب الطالب">
           <div><h2 class="font-bold text-p">حالة الحساب</h2><p class="text-sm ${managedStudent.isActive ? "text-ok" : "text-er"} mt-1">${managedStudent.isActive ? "الحساب نشط" : "الحساب محظور"}</p></div>
           <button class="${managedStudent.isActive ? "btn2 !text-er" : "btn"}" type="button"
             onclick="App.setStudentProfileActive('${e(managedStudent.id)}',${!managedStudent.isActive})">
-            ${managedStudent.isActive ? "حظر الطالب" : "إلغاء الحظر"}
+            ${managedStudent.isActive ? "إيقاف الحساب" : "تفعيل الحساب"}
           </button>
         </section>`
-      : adminViewingStudent
-        ? `<section class="profile-account-status card" aria-label="إدارة حساب الطالب">
-            <div><h2 class="font-bold text-p">إدارة حساب الطالب</h2></div>
-            <div class="flex flex-wrap gap-2">
-              <button class="btn2 !text-er" type="button" onclick="App.setStudentProfileActive('${e(person.id)}',true)">حظر الطالب</button>
-              <button class="btn2" type="button" onclick="App.setStudentProfileActive('${e(person.id)}',false)">إلغاء الحظر</button>
-            </div>
-          </section>`
-        : "";
+      : "";
 
     const hasPassword = store.getCurrentUser()?.hasPassword !== false;
     return `
@@ -240,20 +232,21 @@ window.CourseHub.features.profile = (() => {
 
   async function hydrate(viewId, targetId, isOwn) {
     try {
-      const [catalog, managedStudentResult] = await Promise.all([
-        fetchCatalog(),
-        !isOwn && store.isAdmin()
+      const [catalog, publicProfile, managedStudentResult] = await Promise.all([
+        isOwn ? fetchCatalog() : Promise.resolve([]),
+        !isOwn ? api.getPublicProfile(targetId).catch(() => null) : Promise.resolve(null),
+        !isOwn && store.isSystemAdmin()
           ? api.getAdminStudent(targetId).catch(() => null)
           : Promise.resolve(null),
       ]);
       if (viewId !== profileSequence) return;
       if (!location.hash.startsWith("#profile")) return;
 
-      const uploaded = filesByUploader(catalog, targetId);
-      const person = isOwn
-        ? store.getCurrentUser()
-        : personFromResources(catalog, targetId);
-      const managedStudent = !isOwn && store.isAdmin()
+      const uploaded = isOwn
+        ? filesByUploader(catalog, targetId)
+        : (publicProfile?.uploadedResources || []);
+      const person = isOwn ? store.getCurrentUser() : (publicProfile || personFromResources(store.getState().resources || [], targetId));
+      const managedStudent = !isOwn && store.isSystemAdmin()
         ? managedStudentResult
         : null;
 
@@ -265,10 +258,10 @@ window.CourseHub.features.profile = (() => {
         return;
       }
 
-      if (!isOwn && store.isAdmin()) {
+      if (!isOwn) {
         const host = document.getElementById("app");
         if (host && viewId === profileSequence) {
-          host.innerHTML = pageHtml(person, uploaded, false, managedStudent);
+          host.innerHTML = pageHtml(person, uploaded, false, managedStudent, publicProfile);
         }
         return;
       }
@@ -292,7 +285,7 @@ window.CourseHub.features.profile = (() => {
   }
 
   async function setStudentProfileActive(studentId, isActive) {
-    const action = isActive ? "حظر" : "إلغاء حظر";
+    const action = isActive ? "تفعيل" : "إيقاف";
     if (!window.confirm(`هل تريد ${action} هذا الطالب؟`)) return;
     try {
       await api.setStudentActive(studentId, isActive);
