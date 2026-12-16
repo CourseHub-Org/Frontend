@@ -1,7 +1,127 @@
-/* Profile summary grid */
-.profile-grid {
-  gap: 1rem;
-  /* Keep labels and values right-aligned in the RTL layout, including
-     email/student code which use dir="ltr" for correct reading direction. */
-  text-align: right;
+.profile-page {
+  max-width: 1120px;
+  margin-inline: auto;
+  padding-bottom: 1.5rem;
+  color: #0c2e63;
+}
+
+.profile-banner {
+  direction: ltr;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  min-height: 190px;
+  padding: 2rem clamp(1.25rem, 5vw, 4rem);
+  overflow: hidden;
+  border-radius: 1.5rem;
+  color: #0c2e63;
+  background: radial-gradient(ellipse at 10% 120%, rgba(39, 146, 236, .32), transparent 40%), linear-gradient(110deg, #f9fcff 0%, #eaf4ff 64%, #d9eaff 100%);
+  border: 1px solid #d7e6f8;
+}
+
+.profile-banner::after {
+  position: absolute;
+  inset-inline-start: -4rem;
+  bottom: -5.5rem;
+  width: 24rem;
+  height: 11rem;
+  content: "";
+  border-radius: 50%;
+  background: linear-gradient(120deg, #1298ed, #1251a6);
+  opacity: .16;
+  transform: rotate(-12deg);
+}
+
+.profile-university-logo {
+  z-index: 1;
+  width: 5.5rem;
+  height: 5.5rem;
+  object-fit: contain;
+  padding: .65rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(12, 46, 99, .12);
+}
+
+.profile-banner-copy { z-index: 1; margin-inline-start: auto; text-align: right; direction: rtl; }
+.profile-banner-copy h1 { margin: 0; font-size: clamp(1.8rem, 4vw, 2.75rem); font-weight: 800; }
+.profile-banner-copy p { margin-top: .4rem; color: #40638e; font-size: .95rem; }
+
+.profile-avatar {
+  z-index: 1;
+  display: grid;
+  width: 6.5rem;
+  height: 6.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #fff;
+  background: #0d3673;
+  border: 5px solid rgba(255, 255, 255, .9);
+  border-radius: 50%;
+  box-shadow: 0 8px 20px rgba(12, 46, 99, .18);
+}
+.profile-avatar .material-symbols-rounded { font-size: 3.5rem; }
+
+.profile-card {
+  position: relative;
+  display: grid;
+  gap: 0;
+  margin: 1.25rem 1.5rem;
+  padding: 0 1.75rem;
+  overflow: hidden;
+  border: 1px solid #e4ebf4;
+  border-radius: 1.75rem;
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 14px 36px rgba(28, 74, 132, .1);
+}
+
+.profile-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 1.25rem;
+  min-height: 128px;
+  padding-block: 1.25rem;
+  border-bottom: 1px solid #dce6f2;
+}
+.profile-row:last-child { border-bottom: 0; }
+
+.profile-item { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.profile-item:nth-child(2) { direction: ltr; text-align: right; }
+.profile-icon {
+  display: grid;
+  width: 3.5rem;
+  height: 3.5rem;
+  flex: 0 0 auto;
+  place-items: center;
+  color: #115bb0;
+  background: #e5f1ff;
+  border-radius: 1rem;
+}
+.profile-icon .material-symbols-rounded { font-size: 1.8rem; }
+.profile-copy { min-width: 0; }
+.profile-label { color: #123b73; font-size: 1.1rem; font-weight: 600; }
+.profile-value { margin-top: .2rem; overflow-wrap: anywhere; color: #102f5e; font-size: clamp(1.05rem, 2vw, 1.45rem); font-weight: 750; }
+
+.profile-footer {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: .5rem;
+  margin: 2rem auto 0;
+  color: #1266c5;
+  font-size: 1.2rem;
+}
+.profile-footer .material-symbols-rounded { font-size: 2rem; }
+
+@media (max-width: 640px) {
+  .profile-banner { min-height: 150px; padding: 1.25rem; gap: .75rem; }
+  .profile-university-logo { width: 3.5rem; height: 3.5rem; }
+  .profile-avatar { width: 4.25rem; height: 4.25rem; border-width: 3px; }
+  .profile-avatar .material-symbols-rounded { font-size: 2.25rem; }
+  .profile-card { margin-inline: 0; padding-inline: 1rem; }
+  .profile-row { grid-template-columns: 1fr; gap: 1rem; min-height: 0; }
+  .profile-icon { width: 2.75rem; height: 2.75rem; }
+  .profile-label { font-size: .95rem; }
 }

@@ -1,7 +1,7 @@
 /**
  * Feature: Upload
  * PDF/HTML upload form (Student + Admin) with built-in Sliding-Window
- * smart search on the Subject Name and Teacher Name fields.
+ * smart search on the Subject Name field.
  */
 
 window.CourseHub = window.CourseHub || {};
@@ -16,7 +16,7 @@ window.CourseHub.features.upload = (() => {
   const { icon, escapeHtml: e } = utils;
 
   /** Last suggestion list per field, so picks are done by index (no quoting issues). */
-  const lastResults = { subject: [], teacher: [] };
+  const lastResults = { subject: [] };
 
   // ---------- Smart search engine (Sliding Window) ----------
   // Slides a window (query length -1, 0, +1) across the text and keeps the
@@ -100,41 +100,16 @@ window.CourseHub.features.upload = (() => {
       : subjects;
   }
 
-  /** Unique teacher names collected from subjects and existing resources. */
-  function getTeacherNames() {
-    const state = store.getState();
-    const names = new Set();
-    const add = (value) => {
-      const name = String(value ?? "").trim();
-      if (name) names.add(name);
-    };
-
-    (state.subjects || []).forEach((s) => {
-      add(s.teacherName);
-      (s.teachers || []).forEach((t) => add(typeof t === "string" ? t : t?.name));
-    });
-    (state.resources || []).forEach((r) => add(r.teacherName));
-
-    return [...names];
-  }
-
   // ---------- Render ----------
 
   function suggestionsHtml(kind, items) {
     lastResults[kind] = items;
     if (!items.length) {
-      return `<li class="smart-empty">${
-        kind === "teacher"
-          ? "لا توجد أسماء مطابقة — يمكنك كتابة الاسم يدوياً"
-          : "لا توجد نتائج مطابقة"
-      }</li>`;
+      return `<li class="smart-empty">لا توجد نتائج مطابقة</li>`;
     }
     return items
       .map((item, index) => {
-        const label =
-          kind === "subject"
-            ? `${item.code ? item.code + " · " : ""}${item.name}`
-            : item;
+        const label = `${item.code ? item.code + " · " : ""}${item.name}`;
         return `<li class="smart-item" role="option" data-index="${index}">${e(label)}</li>`;
       })
       .join("");
@@ -191,11 +166,6 @@ window.CourseHub.features.upload = (() => {
              <input type="hidden" name="subjectId" value="${e(preselected ? preselected.id : "")}">`
           )}
 
-          ${ui.field(
-            "اسم المدرّس (بحث ذكي — اختياري)",
-            smartInput({ kind: "teacher", name: "teacherName", placeholder: "ابدأ بكتابة اسم المدرّس…", required: false })
-          )}
-
           ${ui.field("النوع", `<select class="input" name="category" required>${categoryOptions}</select>`)}
           ${ui.field("السنة الدراسية (اختياري)", `<input class="input" type="number" name="academicYear" min="1" max="2100" placeholder="مثال: 4 أو 2025">`)}
           ${ui.field("وصف (اختياري)", `<textarea class="input" name="description" rows="3" maxlength="1000" placeholder="وصف مختصر للملف"></textarea>`)}
@@ -220,9 +190,6 @@ window.CourseHub.features.upload = (() => {
       results = q
         ? smartSearch(q, all, (s) => [s.name, s.code || ""])
         : all;
-    } else {
-      const all = getTeacherNames().sort((a, b) => a.localeCompare(b, "ar"));
-      results = q ? smartSearch(q, all, (t) => [t]) : all;
     }
 
     list.innerHTML = suggestionsHtml(kind, results);
@@ -253,8 +220,6 @@ window.CourseHub.features.upload = (() => {
     if (kind === "subject") {
       input.value = `${item.code ? item.code + " · " : ""}${item.name}`;
       input.form.elements.subjectId.value = item.id;
-    } else {
-      input.value = item;
     }
     wrapper.querySelector(".smart-list").hidden = true;
   }
@@ -374,9 +339,6 @@ window.CourseHub.features.upload = (() => {
     formData.append("title", form.title.value.trim());
     formData.append("subjectId", form.subjectId.value);
     formData.append("category", form.category.value);
-
-    const teacherName = form.teacherName.value.trim();
-    if (teacherName) formData.append("teacherName", teacherName);
 
     const description = form.description.value.trim();
     if (description) formData.append("description", description);

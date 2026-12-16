@@ -12,6 +12,63 @@ window.CourseHub.features.subjects = (() => {
   const ui = window.CourseHub.ui;
   const { escapeHtml: e, icon } = utils;
 
+  function normalizeSearch(value) {
+    return String(value ?? "")
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ة/g, "ه")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function editDistance(a, b) {
+    const row = Array.from({ length: b.length + 1 }, (_, index) => index);
+    for (let i = 1; i <= a.length; i++) {
+      let diagonal = row[0];
+      row[0] = i;
+      for (let j = 1; j <= b.length; j++) {
+        const above = row[j];
+        row[j] = Math.min(row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
+        diagonal = above;
+      }
+    }
+    return row[b.length];
+  }
+
+  function relevance(query, subject) {
+    const terms = [normalizeSearch(subject.name), normalizeSearch(subject.code)].filter(Boolean);
+    if (terms.some((term) => term.includes(query))) return 0;
+    if (query.length < 3) return Infinity;
+
+    let best = Infinity;
+    for (const term of terms) {
+      const words = term.split(" ");
+      for (const word of words) {
+        const windowSize = Math.min(word.length, query.length);
+        for (let i = 0; i <= word.length - windowSize; i++) {
+          best = Math.min(best, editDistance(query, word.slice(i, i + windowSize)) / query.length);
+        }
+      }
+    }
+    return best;
+  }
+
+  function filteredSubjects() {
+    const query = normalizeSearch(store.subjectFilters.query);
+    const dept = store.subjectFilters.dept;
+    return store.getState().subjects
+      .filter((subject) => {
+        const links = Array.isArray(subject.specializations) ? subject.specializations : [];
+        const matchesDept = dept === "all" || (dept === "rem"
+          ? subject.isActive === false
+          : links.some((link) => String(link.specializationId) === String(dept)));
+        return matchesDept && (!query || relevance(query, subject) <= 0.34);
+      })
+      .sort((a, b) => relevance(query, a) - relevance(query, b));
+  }
+
   function formatSubjectSpecializations(subject) {
     const links = Array.isArray(subject.specializations) ? subject.specializations : [];
     const labels = links
@@ -49,7 +106,7 @@ window.CourseHub.features.subjects = (() => {
   }
 
   function render() {
-    const filtered = store.getFilteredSubjects();
+    const filtered = filteredSubjects();
     const specializations = store.getState().specializations.map((sp) => ({
       value: sp.id,
       label: sp.code,
@@ -61,7 +118,7 @@ window.CourseHub.features.subjects = (() => {
           <h1 class="text-2xl font-extrabold">المواد الدراسية</h1>
           <p class="text-xs text-mu mt-1">اختر مادة لعرض ملفاتها</p>
         </div>
-        <input class="input !w-48" placeholder="ابحث باسم المادة..." value="${e(store.subjectFilters.query)}"
+        <input class="input !w-64" type="search" autocomplete="off" placeholder="ابحث باسم المادة أو كودها..." value="${e(store.subjectFilters.query)}"
           oninput="App.setSubjectFilter('query',this.value)">
       </div>
 
@@ -123,7 +180,7 @@ window.CourseHub.features.subjects = (() => {
     // Update only the cards while typing so the search input keeps focus.
     if (key === "query" && location.hash.startsWith("#subjects")) {
       const grid = document.getElementById("subjects-grid");
-      const filtered = store.getFilteredSubjects();
+      const filtered = filteredSubjects();
       if (grid) {
         grid.innerHTML = filtered.length
           ? filtered.map(subjectCard).join("")

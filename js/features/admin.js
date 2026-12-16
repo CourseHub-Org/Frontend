@@ -176,8 +176,11 @@ window.CourseHub.features.admin = (() => {
 
     return `
       <div class="card overflow-x-auto">
-        <table class="admin-table w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
-          <th class="py-2">الطالب</th><th>الكود</th><th>سنة الالتحاق</th><th>المستوى</th><th>التخصص</th><th>ملفات مرفوعة</th><th>الحساب</th><th>إجراء</th></tr></thead><tbody>
+        <table class="admin-table admin-students-table w-full text-sm" dir="rtl"><colgroup>
+          <col class="student-col-name"><col class="student-col-code"><col class="student-col-year"><col class="student-col-level">
+          <col class="student-col-specialization"><col class="student-col-files"><col class="student-col-status"><col class="student-col-action">
+        </colgroup><thead><tr class="text-right text-mu border-b border-ov">
+          <th>الطالب</th><th>الكود</th><th>سنة الالتحاق</th><th>المستوى</th><th>التخصص</th><th>ملفات مرفوعة</th><th>الحساب</th><th>إجراء</th></tr></thead><tbody>
           ${rows.map((student) => `
             <tr class="border-b border-ov/60">
               <td class="py-2 font-semibold">${e(student.fullName)}<br><small class="text-mu font-normal">${e(student.email)}</small></td>

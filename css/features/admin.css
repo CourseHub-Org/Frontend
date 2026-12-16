@@ -8,6 +8,38 @@
   text-align: start;
 }
 
+.admin-students-table {
+  min-width: 930px;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.admin-students-table th,
+.admin-students-table td {
+  padding: .75rem .65rem;
+  text-align: right;
+  vertical-align: middle;
+}
+
+.admin-students-table th:nth-child(n+2),
+.admin-students-table td:nth-child(n+2) {
+  white-space: nowrap;
+}
+
+.admin-students-table .student-col-name { width: 20%; }
+.admin-students-table .student-col-code { width: 15%; }
+.admin-students-table .student-col-year { width: 12%; }
+.admin-students-table .student-col-level { width: 10%; }
+.admin-students-table .student-col-specialization { width: 16%; }
+.admin-students-table .student-col-files { width: 10%; }
+.admin-students-table .student-col-status { width: 9%; }
+.admin-students-table .student-col-action { width: 8%; }
+
+.admin-students-table td:first-child {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 /* Generic table helpers (kept for custom admin tables) */
 .th {
   padding: 0.5rem 0.75rem;
