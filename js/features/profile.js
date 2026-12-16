@@ -128,18 +128,26 @@ window.CourseHub.features.profile = (() => {
     const countLabel = isOwn ? "عدد الملفات التي رفعتها" : "عدد الملفات التي رفعها";
     const title = isOwn ? "ملفي الشخصي" : e(person.fullName || "ملف الطالب");
 
-    const studentSummary = student
-      ? `<div class="profile-row profile-student-summary">
-          ${item("badge", "كود الطالب", e(student.studentCode || "—"), "ltr")}
-          ${item("code", "التخصص", e(specializationName))}
-          ${item("calendar_month", "المستوى", level, "ltr")}
-        </div>`
-      : "";
-    const details = `${studentSummary}
-      <div class="profile-row">
-        ${isOwn ? item("mail", "البريد الإلكتروني", e(person.email), "ltr") : ""}
-        ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span>`, "ltr")}
+    const userName = person.fullName || student?.fullName || "—";
+    const email = isOwn ? person.email : managedStudent?.email;
+    const hasStudentDetails = isOwn || Boolean(managedStudent);
+    const identityRow = `<div class="profile-row">
+        ${item("person", "الاسم", e(userName))}
+        ${email ? item("mail", "البريد الإلكتروني", e(email), "ltr") : item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span>`, "ltr")}
       </div>`;
+    const details = hasStudentDetails
+      ? `${identityRow}
+        <div class="profile-row">
+          ${item("badge", "كود الطالب", e(student?.studentCode || "—"), "ltr")}
+          ${item("code", "التخصص", e(specializationName))}
+        </div>
+        <div class="profile-row">
+          ${item("calendar_month", "المستوى المقترح", level, "ltr")}
+          ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span>`, "ltr")}
+        </div>`
+      : `<div class="profile-row">
+          ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span>`, "ltr")}
+        </div>`;
     const adminViewingStudent = !isOwn && store.isSystemAdmin();
     const studentStatus = managedStudent
       ? `<section class="profile-account-status card" aria-label="حالة حساب الطالب">
