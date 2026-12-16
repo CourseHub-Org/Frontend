@@ -99,12 +99,6 @@
   border-radius: 1.25rem;
 }
 
-.profile-account-notice {
-  margin: 1rem 1.25rem;
-  padding: 1rem 1.25rem;
-  color: #526075;
-}
-
 .profile-item { display: flex; align-items: center; gap: 1rem; min-width: 0; }
 .profile-item:nth-child(2) { direction: ltr; text-align: right; }
 .profile-icon {
@@ -159,7 +153,6 @@
   .profile-files { margin-inline: 0; }
   .profile-password { margin-inline: 0; }
   .profile-account-status { margin-inline: 0; }
-  .profile-account-notice { margin-inline: 0; }
   .profile-row { grid-template-columns: 1fr; gap: 1rem; min-height: 0; }
   .profile-icon { width: 2.75rem; height: 2.75rem; }
   .profile-label { font-size: .95rem; }

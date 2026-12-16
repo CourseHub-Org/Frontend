@@ -140,6 +140,7 @@ window.CourseHub.features.profile = (() => {
         ${isOwn ? item("mail", "البريد الإلكتروني", e(person.email), "ltr") : ""}
         ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span>`, "ltr")}
       </div>`;
+    const adminViewingStudent = !isOwn && store.isAdmin();
     const studentStatus = managedStudent
       ? `<section class="profile-account-status card" aria-label="حالة حساب الطالب">
           <div><h2 class="font-bold text-p">حالة الحساب</h2><p class="text-sm ${managedStudent.isActive ? "text-ok" : "text-er"} mt-1">${managedStudent.isActive ? "الحساب نشط" : "الحساب محظور"}</p></div>
@@ -148,8 +149,14 @@ window.CourseHub.features.profile = (() => {
             ${managedStudent.isActive ? "حظر الطالب" : "إلغاء الحظر"}
           </button>
         </section>`
-      : !isOwn && store.isAdmin()
-        ? `<div class="card profile-account-notice">تعذر عرض بيانات الطالب أو إدارة حسابه. قد يكون خارج نطاق دفعتك.</div>`
+      : adminViewingStudent
+        ? `<section class="profile-account-status card" aria-label="إدارة حساب الطالب">
+            <div><h2 class="font-bold text-p">إدارة حساب الطالب</h2></div>
+            <div class="flex flex-wrap gap-2">
+              <button class="btn2 !text-er" type="button" onclick="App.setStudentProfileActive('${e(person.id)}',true)">حظر الطالب</button>
+              <button class="btn2" type="button" onclick="App.setStudentProfileActive('${e(person.id)}',false)">إلغاء الحظر</button>
+            </div>
+          </section>`
         : "";
 
     return `
@@ -224,11 +231,11 @@ window.CourseHub.features.profile = (() => {
 
   async function hydrate(viewId, targetId, isOwn) {
     try {
-      const [catalog, managedStudentsResult] = await Promise.all([
+      const [catalog, managedStudentResult] = await Promise.all([
         fetchCatalog(),
         !isOwn && store.isAdmin()
           ? api.getAdminStudent(targetId).catch(() => null)
-          : Promise.resolve([]),
+          : Promise.resolve(null),
       ]);
       if (viewId !== profileSequence) return;
       if (!location.hash.startsWith("#profile")) return;
@@ -238,7 +245,7 @@ window.CourseHub.features.profile = (() => {
         ? store.getCurrentUser()
         : personFromResources(catalog, targetId);
       const managedStudent = !isOwn && store.isAdmin()
-        ? managedStudentsResult
+        ? managedStudentResult
         : null;
 
       if (!person) {
