@@ -563,6 +563,12 @@ window.CourseHub.api = (() => {
     return request("/api/admin/cohort-admins");
   }
 
+  function listAuditLogs({ page = 1, pageSize = 50, query = "" } = {}) {
+    const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+    if (query.trim()) params.set("query", query.trim());
+    return request(`/api/admin/audit-logs?${params.toString()}`);
+  }
+
   function demoteCohortAdmin(id) {
     requireAdminSession();
     return request(`/api/admin/cohort-admins/${encodeURIComponent(id)}/demote`, { method: "POST" });
@@ -667,6 +673,7 @@ window.CourseHub.api = (() => {
     deleteStudentAccount,
     createCohortAdmin,
     listCohortAdmins,
+    listAuditLogs,
     demoteCohortAdmin,
     promoteStudentToCohortAdmin,
     downloadResource,
