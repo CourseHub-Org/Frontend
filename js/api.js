@@ -82,6 +82,28 @@ window.CourseHub.api = (() => {
     return error?.status === 401 || error?.code === "refresh_token_invalid";
   }
 
+  function accessTokenExpiryMs(token) {
+    try {
+      const payloadPart = String(token || "").split(".")[1];
+      if (!payloadPart) return null;
+      const normalized = payloadPart.replace(/-/g, "+").replace(/_/g, "/");
+      const payload = JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")));
+      const expiryMs = Number(payload.exp) * 1000;
+      return Number.isFinite(expiryMs) ? expiryMs : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  async function refreshIfAccessTokenIsExpiring() {
+    if (!accessToken) return;
+    const expiresAt = accessTokenExpiryMs(accessToken);
+    const refreshBeforeMs = 2 * 60 * 1000;
+    if (expiresAt !== null && expiresAt - Date.now() <= refreshBeforeMs) {
+      await refreshToken();
+    }
+  }
+
   function url(path) {
     const normalized = path.startsWith("/") ? path : `/${path}`;
     return getBaseUrl() + normalized;
@@ -158,6 +180,14 @@ window.CourseHub.api = (() => {
     { method = "GET", body, omitAuth = false, retry = true, unwrap = true } = {}
   ) {
     const isPublicAuth = PUBLIC_AUTH_PATHS.has(path);
+    if (!omitAuth && !isPublicAuth && accessToken) {
+      try {
+        await refreshIfAccessTokenIsExpiring();
+      } catch (refreshError) {
+        if (refreshError?.code === "session_expired") handleExpiredSession();
+        throw refreshError;
+      }
+    }
     const headers = { Accept: "application/json" };
 
     if (body !== undefined && !(body instanceof FormData)) {
@@ -505,6 +535,10 @@ window.CourseHub.api = (() => {
     return request(`/api/profiles/${encodeURIComponent(id)}`, { omitAuth: true, retry: false });
   }
 
+  function getMyUploadQuota() {
+    return request("/api/profiles/me/upload-quota");
+  }
+
   function setStudentActive(id, isActive) {
     return request(`/api/admin/students/${encodeURIComponent(id)}/active`, {
       method: "PUT",
@@ -623,6 +657,7 @@ window.CourseHub.api = (() => {
     listAdminStudents,
     getAdminStudent,
     getPublicProfile,
+    getMyUploadQuota,
     setStudentActive,
     deleteStudentAccount,
     createCohortAdmin,

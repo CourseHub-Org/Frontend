@@ -47,7 +47,7 @@ window.CourseHub.features.home = (() => {
               <div class="hero-stat__label">ملف PDF</div>
             </div>
             <div class="hero-stat">
-              <div class="hero-stat__value">${state.specializations.length}</div>
+              <div class="hero-stat__value">4</div>
               <div class="hero-stat__label">تخصص أكاديمي</div>
             </div>
             <div class="hero-stat">
