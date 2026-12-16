@@ -378,7 +378,7 @@ window.CourseHub.features.admin = (() => {
           <p class="text-xs text-mu mb-3">الأدمن الجديد يدير حسابات دفعته وملفات مواد مستواها الحالي حسب سنة الالتحاق.</p>
           <div class="grid gap-3">
             ${ui.field("الاسم الكامل", `<input class="input" name="fullName" required minlength="3" maxlength="150">`)}
-            ${ui.field("البريد الإلكتروني", `<input class="input" name="email" type="email" required maxlength="256">`)}
+            ${ui.field("البريد الإلكتروني (Gmail)", `<input class="input" name="email" type="email" required maxlength="256" placeholder="name@gmail.com" pattern="[^@]+@gmail[.]com" title="استخدم بريدًا ينتهي بـ @gmail.com">`)}
             ${ui.field("كلمة المرور المؤقتة", ui.passwordInput("password", { autocomplete: "new-password", minLength: 8 }))}
             ${ui.field("الكود الجامعي", `<input class="input" name="studentCode" required pattern="[0-9]{8}" maxlength="8">`)}
             ${ui.field("سنة الالتحاق", `<input class="input" name="enrollmentYear" type="number" required min="2015" max="${thisYear}">`)}

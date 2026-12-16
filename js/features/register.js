@@ -88,7 +88,7 @@ window.CourseHub.features.register = (() => {
     return `
       <form class="card grid gap-3" onsubmit="App.submitRegister(event)">
         ${ui.field("الاسم الكامل", `<input class="input" name="fullName" required minlength="3" maxlength="150" autocomplete="name" placeholder="Ahmed Hassan">`)}
-        ${ui.field("البريد الإلكتروني", `<input class="input" type="email" name="email" required autocomplete="email" placeholder="ahmed@example.com" dir="ltr">`)}
+        ${ui.field("البريد الإلكتروني (Gmail)", `<input class="input" type="email" name="email" required autocomplete="email" placeholder="name@gmail.com" pattern="[^@]+@gmail[.]com" title="استخدم بريدًا ينتهي بـ @gmail.com" dir="ltr">`)}
         ${ui.field("كلمة المرور", ui.passwordInput("password", { autocomplete: "new-password", minLength: 8, placeholder: "8+ أحرف، كبيرة وصغيرة ورقم" }))}
         ${ui.field("الرقم الجامعي (8 أرقام)", `<input class="input" name="studentCode" required pattern="[0-9]{8}" maxlength="8" inputmode="numeric" dir="ltr">`)}
         ${ui.field("سنة القبول", `<input class="input" type="number" name="enrollmentYear" required min="2015" max="${Math.max(2100, currentYear)}" value="${currentYear}">`)}
