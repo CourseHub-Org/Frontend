@@ -25,3 +25,13 @@
   background: var(--color-secondary-soft);
   color: var(--color-secondary-hover);
 }
+
+a.tag--uploader {
+  color: var(--color-primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+a.tag--uploader:hover {
+  text-decoration: underline;
+}

@@ -143,6 +143,13 @@ window.CourseHub.features.resources = (() => {
     return "tag tag--navy";
   }
 
+  function uploaderTag(resource) {
+    const name = resource.uploader?.fullName || "Unknown";
+    const id = resource.uploader?.id;
+    if (!id) return `<span class="tag">${e(name)}</span>`;
+    return `<a class="tag tag--uploader" href="#profile/${encodeURIComponent(id)}">${e(name)}</a>`;
+  }
+
   function resourceCard(resource, showAdminActions = false) {
     const fileName = resource.fileName || "file.pdf";
     const extension = (fileName.split(".").pop() || "PDF").toUpperCase();
@@ -165,7 +172,7 @@ window.CourseHub.features.resources = (() => {
         <div class="flex flex-wrap gap-1.5">
           <span class="${categoryTagClass(resource.category)}">${e(categoryLabel(resource.category))}</span>
           ${resource.academicYear ? `<span class="tag">${e(resource.academicYear)}</span>` : ""}
-          <span class="tag">${e(resource.uploader?.fullName || "Unknown")}</span>
+          ${uploaderTag(resource)}
         </div>
 
         <footer class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-ov">

@@ -113,12 +113,23 @@
   font-size: 1rem;
 }
 
+.profile-files {
+  margin: 0.25rem 1.25rem 0;
+}
+
+.profile-files h2 {
+  margin: 0 0 0.85rem;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
 @media (max-width: 640px) {
   .profile-banner { min-height: 150px; padding: 1.25rem; gap: .75rem; }
   .profile-university-logo { width: 3.25rem; height: 3.25rem; }
   .profile-avatar { width: 3.75rem; height: 3.75rem; border-width: 3px; }
   .profile-avatar .material-symbols-rounded { font-size: 2.25rem; }
   .profile-card { margin-inline: 0; padding-inline: 1rem; }
+  .profile-files { margin-inline: 0; }
   .profile-row { grid-template-columns: 1fr; gap: 1rem; min-height: 0; }
   .profile-icon { width: 2.75rem; height: 2.75rem; }
   .profile-label { font-size: .95rem; }
