@@ -190,6 +190,8 @@ window.CourseHub.features.register = (() => {
   return {
     render,
     ensureSpecializations,
+    // Expose the handoff for modules loaded before/after this feature's action wrapper.
+    beginGoogleRegistration,
     actions: { submitRegister, reloadSpecializations, beginGoogleRegistration, cancelGoogleRegistration },
   };
 })();
