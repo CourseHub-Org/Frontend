@@ -10,7 +10,12 @@ window.CourseHub.features.subjects = (() => {
   const store = window.CourseHub.store;
   const utils = window.CourseHub.utils;
   const ui = window.CourseHub.ui;
+  const config = window.CourseHub.config;
   const { escapeHtml: e, icon } = utils;
+
+  // Local to this page. It never writes resourceFilters or calls the API.
+  let subjectFileCategory = "all";
+  let subjectFileCategoryFor = null;
 
   function normalizeSearch(value) {
     return String(value ?? "")
@@ -134,6 +139,44 @@ window.CourseHub.features.subjects = (() => {
     `;
   }
 
+  function resourcesForSubject(id) {
+    return store.getState().resources.filter(
+      (resource) => String(resource.subject?.id ?? resource.subjectId) === String(id)
+    );
+  }
+
+  function activeSubjectCategory(id) {
+    return subjectFileCategoryFor === String(id) ? subjectFileCategory : "all";
+  }
+
+  function filterSubjectResources(resources, category) {
+    if (category === "all") return resources;
+    return resources.filter((resource) => String(resource.category || "") === String(category));
+  }
+
+  function subjectFilesMarkup(resources, category) {
+    const visible = filterSubjectResources(resources, category);
+    if (!resources.length) {
+      return `<div class="card text-center text-mu py-10">لا توجد ملفات لهذه المادة بعد.</div>`;
+    }
+    if (!visible.length) {
+      return `<div class="card text-center text-mu py-10">لا توجد ملفات من هذا النوع.</div>`;
+    }
+    return `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${visible
+      .map((resource) => window.CourseHub.features.resources.resourceCard(resource, store.isAdmin()))
+      .join("")}</div>`;
+  }
+
+  function categoryPills(current) {
+    const items = [{ value: "all", label: "كل الأنواع" }, ...config.CATEGORIES];
+    return items
+      .map((item) => {
+        const active = String(current) === String(item.value);
+        return `<button type="button" class="pill ${active ? "on" : ""}" data-subject-category="${e(item.value)}" onclick="App.setSubjectFileCategory('${e(item.value)}')">${e(item.label)}</button>`;
+      })
+      .join("");
+  }
+
   function renderDetail(id) {
     const subject = store.getSubjectById(id);
     if (!subject) {
@@ -141,9 +184,9 @@ window.CourseHub.features.subjects = (() => {
     }
 
     const canUpload = store.canUpload();
-    const resources = store.getState().resources.filter(
-      (resource) => String(resource.subject?.id ?? resource.subjectId) === String(id)
-    );
+    const resources = resourcesForSubject(id);
+    const category = activeSubjectCategory(id);
+    const visibleCount = filterSubjectResources(resources, category).length;
     const links = Array.isArray(subject.specializations) ? subject.specializations : [];
     const mappingText = links
       .map((link) => {
@@ -165,13 +208,39 @@ window.CourseHub.features.subjects = (() => {
 
       ${subject.description ? `<p class="text-sm text-mu mb-5">${e(subject.description)}</p>` : ""}
 
-      <h2 class="font-bold mb-3">ملفات المادة (${resources.length})</h2>
-      ${resources.length
-        ? `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${resources
-            .map((resource) => window.CourseHub.features.resources.resourceCard(resource, store.isAdmin()))
-            .join("")}</div>`
-        : `<div class="card text-center text-mu py-10">لا توجد ملفات لهذه المادة بعد.</div>`}
+      <div class="flex flex-wrap items-end justify-between gap-3 mb-3">
+        <h2 class="font-bold">ملفات المادة (<span id="subject-files-count">${visibleCount}</span>)</h2>
+      </div>
+      <div class="flex flex-wrap gap-1.5 mb-4" role="group" aria-label="تصفية الملفات حسب النوع">
+        ${categoryPills(category)}
+      </div>
+      <div id="subject-files">
+        ${subjectFilesMarkup(resources, category)}
+      </div>
     `;
+  }
+
+  function setSubjectFileCategory(value) {
+    const parsed = window.CourseHub.router.parseHash();
+    if (parsed.route !== "subject" || !parsed.argument) return;
+
+    const allowed = new Set(["all", ...config.CATEGORIES.map((item) => item.value)]);
+    subjectFileCategory = allowed.has(value) ? value : "all";
+    subjectFileCategoryFor = String(parsed.argument);
+
+    const resources = resourcesForSubject(parsed.argument);
+    const host = document.getElementById("subject-files");
+    const count = document.getElementById("subject-files-count");
+    if (!host || !count) {
+      utils.refresh();
+      return;
+    }
+
+    count.textContent = String(filterSubjectResources(resources, subjectFileCategory).length);
+    host.innerHTML = subjectFilesMarkup(resources, subjectFileCategory);
+    document.querySelectorAll("[data-subject-category]").forEach((button) => {
+      button.classList.toggle("on", button.getAttribute("data-subject-category") === subjectFileCategory);
+    });
   }
 
   function setSubjectFilter(key, value) {
@@ -200,6 +269,6 @@ window.CourseHub.features.subjects = (() => {
     render,
     renderDetail,
     subjectCard,
-    actions: { setSubjectFilter, openSubject },
+    actions: { setSubjectFilter, openSubject, setSubjectFileCategory },
   };
 })();
