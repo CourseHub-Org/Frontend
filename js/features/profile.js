@@ -118,31 +118,37 @@ window.CourseHub.features.profile = (() => {
     return pageHtml(person, uploaded, isOwn);
   }
 
-  function pageHtml(person, uploaded, isOwn) {
-    const specialization = isOwn ? store.getSpecializationById(person.specialization?.id) : null;
-    const level = person.suggestedLevel ? `Year ${e(person.suggestedLevel)}` : "—";
+  function pageHtml(person, uploaded, isOwn, managedStudent = null) {
+    const student = isOwn ? person : managedStudent;
+    const specialization = student
+      ? store.getSpecializationById(student.specialization?.id)
+      : null;
+    const specializationName = specialization?.name || student?.specialization?.name || "—";
+    const level = student?.suggestedLevel ? `Year ${e(student.suggestedLevel)}` : "—";
     const countLabel = isOwn ? "عدد الملفات التي رفعتها" : "عدد الملفات التي رفعها";
     const title = isOwn ? "ملفي الشخصي" : e(person.fullName || "ملف الطالب");
 
-    const details = isOwn
-      ? `
-          <div class="profile-row">
-            ${item("person", "الاسم", e(person.fullName))}
-            ${item("mail", "البريد الإلكتروني", e(person.email), "ltr")}
-          </div>
-          <div class="profile-row">
-            ${item("code", "التخصص", e(specialization?.name || person.specialization?.name || "—"))}
-            ${item("badge", "الرقم الجامعي", e(person.studentCode || "—"), "ltr")}
-          </div>
-          <div class="profile-row">
-            ${item("calendar_month", "المستوى المقترح", level, "ltr")}
-            ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span>`, "ltr")}
-          </div>`
-      : `
-          <div class="profile-row">
-            ${item("person", "الاسم", e(person.fullName))}
-            ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span>`, "ltr")}
-          </div>`;
+    const studentSummary = student
+      ? `<div class="profile-row profile-student-summary">
+          ${item("badge", "كود الطالب", e(student.studentCode || "—"), "ltr")}
+          ${item("code", "التخصص", e(specializationName))}
+          ${item("calendar_month", "المستوى", level, "ltr")}
+        </div>`
+      : "";
+    const details = `${studentSummary}
+      <div class="profile-row">
+        ${isOwn ? item("mail", "البريد الإلكتروني", e(person.email), "ltr") : ""}
+        ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span>`, "ltr")}
+      </div>`;
+    const studentStatus = managedStudent
+      ? `<section class="profile-account-status card" aria-label="حالة حساب الطالب">
+          <div><h2 class="font-bold text-p">حالة الحساب</h2><p class="text-sm ${managedStudent.isActive ? "text-ok" : "text-er"} mt-1">${managedStudent.isActive ? "الحساب نشط" : "الحساب محظور"}</p></div>
+          <button class="${managedStudent.isActive ? "btn2 !text-er" : "btn"}" type="button"
+            onclick="App.setStudentProfileActive('${e(managedStudent.id)}',${!managedStudent.isActive})">
+            ${managedStudent.isActive ? "حظر الطالب" : "إلغاء الحظر"}
+          </button>
+        </section>`
+      : "";
 
     return `
       <section class="profile-page" dir="rtl">
@@ -158,6 +164,8 @@ window.CourseHub.features.profile = (() => {
         <div class="profile-card card">
           ${details}
         </div>
+
+        ${studentStatus}
 
         ${isOwn ? `
           <section class="profile-password card" aria-labelledby="password-heading">
@@ -214,7 +222,12 @@ window.CourseHub.features.profile = (() => {
 
   async function hydrate(viewId, targetId, isOwn) {
     try {
-      const catalog = await fetchCatalog();
+      const [catalog, managedStudentsResult] = await Promise.all([
+        fetchCatalog(),
+        !isOwn && store.isAdmin()
+          ? api.listAdminStudents().catch(() => [])
+          : Promise.resolve([]),
+      ]);
       if (viewId !== profileSequence) return;
       if (!location.hash.startsWith("#profile")) return;
 
@@ -222,11 +235,22 @@ window.CourseHub.features.profile = (() => {
       const person = isOwn
         ? store.getCurrentUser()
         : personFromResources(catalog, targetId);
+      const managedStudent = !isOwn && store.isAdmin()
+        ? managedStudentsResult.find((student) => sameId(student.id, targetId)) || null
+        : null;
 
       if (!person) {
         const host = document.getElementById("app");
         if (host && viewId === profileSequence) {
           host.innerHTML = `<div class="card">هذا الملف غير موجود. <a href="#resources" class="text-p underline">العودة للملفات</a></div>`;
+        }
+        return;
+      }
+
+      if (!isOwn && store.isAdmin()) {
+        const host = document.getElementById("app");
+        if (host && viewId === profileSequence) {
+          host.innerHTML = pageHtml(person, uploaded, false, managedStudent);
         }
         return;
       }
@@ -249,5 +273,17 @@ window.CourseHub.features.profile = (() => {
     }
   }
 
-  return { render, actions: { submitPasswordChange } };
+  async function setStudentProfileActive(studentId, isActive) {
+    const action = isActive ? "حظر" : "إلغاء حظر";
+    if (!window.confirm(`هل تريد ${action} هذا الطالب؟`)) return;
+    try {
+      await api.setStudentActive(studentId, isActive);
+      utils.toast(isActive ? "تم حظر الطالب." : "تم إلغاء حظر الطالب.", "ok");
+      utils.refresh();
+    } catch (error) {
+      utils.toast(error?.message || `تعذر ${action} الطالب.`, "err");
+    }
+  }
+
+  return { render, actions: { submitPasswordChange, setStudentProfileActive } };
 })();

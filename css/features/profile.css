@@ -85,7 +85,19 @@
   padding-block: 1rem;
   border-bottom: 1px solid #dce6f2;
 }
+.profile-student-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .profile-row:last-child { border-bottom: 0; }
+
+.profile-account-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1rem 1.25rem;
+  padding: 1.1rem 1.25rem;
+  border: 1px solid #e4ebf4;
+  border-radius: 1.25rem;
+}
 
 .profile-item { display: flex; align-items: center; gap: 1rem; min-width: 0; }
 .profile-item:nth-child(2) { direction: ltr; text-align: right; }
@@ -140,6 +152,7 @@
   .profile-card { margin-inline: 0; padding-inline: 1rem; }
   .profile-files { margin-inline: 0; }
   .profile-password { margin-inline: 0; }
+  .profile-account-status { margin-inline: 0; }
   .profile-row { grid-template-columns: 1fr; gap: 1rem; min-height: 0; }
   .profile-icon { width: 2.75rem; height: 2.75rem; }
   .profile-label { font-size: .95rem; }
