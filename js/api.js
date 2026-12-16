@@ -22,6 +22,8 @@ window.CourseHub.api = (() => {
   const PUBLIC_AUTH_PATHS = new Set([
     "/api/auth/login",
     "/api/auth/register",
+    "/api/auth/register/verify",
+    "/api/auth/register/resend",
     "/api/auth/refresh",
     "/api/auth/google",
     "/api/auth/google/register",
@@ -239,6 +241,26 @@ window.CourseHub.api = (() => {
     return request("/api/auth/register", {
       method: "POST",
       body: data,
+      omitAuth: true,
+      retry: false,
+    });
+  }
+
+  async function verifyRegistrationEmail(data) {
+    const result = await request("/api/auth/register/verify", {
+      method: "POST",
+      body: data,
+      omitAuth: true,
+      retry: false,
+    });
+    if (result?.accessToken) setAccessToken(result.accessToken);
+    return result;
+  }
+
+  function resendRegistrationEmailCode(email) {
+    return request("/api/auth/register/resend", {
+      method: "POST",
+      body: { email },
       omitAuth: true,
       retry: false,
     });
@@ -519,6 +541,8 @@ window.CourseHub.api = (() => {
     readiness,
     // auth
     registerStudent,
+    verifyRegistrationEmail,
+    resendRegistrationEmailCode,
     login,
     googleSignIn,
     completeGoogleRegistration,

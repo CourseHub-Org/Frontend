@@ -16,6 +16,7 @@ window.CourseHub.features.register = (() => {
   let loadingSpecs = false;
   let specsError = "";
   let googleRegistration = null;
+  let pendingEmailVerification = "";
 
   function buildSpecializationOptions(list) {
     list = store.getUniqueSpecializations(list);
@@ -76,6 +77,7 @@ window.CourseHub.features.register = (() => {
 
   function render() {
     if (googleRegistration) return renderGoogleRegistration();
+    if (pendingEmailVerification) return renderEmailVerification();
     const list = store.getUniqueSpecializations();
     const currentYear = new Date().getFullYear();
 
@@ -101,6 +103,22 @@ window.CourseHub.features.register = (() => {
         )}
         <button class="btn justify-center mt-1" type="submit">إنشاء الحساب</button>
         <p class="register-note">الحسابات الجديدة تكون Student دائماً.</p>
+      </form>
+    `;
+  }
+
+  function renderEmailVerification() {
+    return `
+      <form class="card grid gap-3" onsubmit="App.submitRegister(event)">
+        <div class="text-center mb-1">
+          <h2 class="text-lg font-bold">تأكيد البريد الإلكتروني</h2>
+          <p class="text-sm text-mu mt-2">أرسلنا رمزًا من 6 أرقام إلى</p>
+          <p class="font-semibold mt-1" dir="ltr">${e(pendingEmailVerification)}</p>
+        </div>
+        ${ui.field("رمز التحقق", `<input class="input text-center tracking-[.4em]" name="verificationCode" required pattern="[0-9]{6}" minlength="6" maxlength="6" inputmode="numeric" autocomplete="one-time-code" dir="ltr" placeholder="000000">`)}
+        <p class="text-xs text-mu text-center">الرمز صالح لمدة 10 دقائق.</p>
+        <button class="btn justify-center mt-1" type="submit">تأكيد البريد وإنشاء الحساب</button>
+        <button class="btn2 justify-center" type="button" onclick="App.resendRegistrationEmailCode(event)">إعادة إرسال الرمز</button>
       </form>
     `;
   }
@@ -150,6 +168,23 @@ window.CourseHub.features.register = (() => {
     const button = form.querySelector('button[type="submit"]');
     const formData = Object.fromEntries(new FormData(form));
 
+    if (pendingEmailVerification) {
+      utils.setLoading(button, true, "جارٍ تأكيد البريد...");
+      try {
+        const result = await api.verifyRegistrationEmail({
+          email: pendingEmailVerification,
+          code: String(formData.verificationCode || "").trim(),
+        });
+        pendingEmailVerification = "";
+        await window.CourseHub.features.auth.completeGoogleLogin(result, "تم تأكيد بريدك وإنشاء الحساب بنجاح.");
+      } catch (error) {
+        utils.toast(error.message || "تعذر تأكيد البريد الإلكتروني.", "err");
+      } finally {
+        utils.setLoading(button, false);
+      }
+      return;
+    }
+
     if (!formData.specializationId) {
       return utils.toast("اختر التخصص أولاً", "err");
     }
@@ -169,7 +204,7 @@ window.CourseHub.features.register = (() => {
         return;
       }
 
-      await api.registerStudent({
+      const result = await api.registerStudent({
         fullName: String(formData.fullName || "").trim(),
         email: String(formData.email || "").trim(),
         password: String(formData.password || ""),
@@ -177,11 +212,25 @@ window.CourseHub.features.register = (() => {
         enrollmentYear: Number(formData.enrollmentYear),
         specializationId: Number(formData.specializationId),
       });
-      utils.toast("تم إنشاء الحساب. سجّل الدخول الآن.", "ok");
-      store.authTab.set("login");
+      pendingEmailVerification = result?.email || String(formData.email || "").trim();
+      utils.toast("أرسلنا رمز تأكيد إلى بريدك الإلكتروني.", "ok");
       utils.refresh();
     } catch (error) {
       utils.toast(error.message || "فشل إنشاء الحساب", "err");
+    } finally {
+      utils.setLoading(button, false);
+    }
+  }
+
+  async function resendRegistrationEmailCode(event) {
+    const button = event?.currentTarget;
+    if (!pendingEmailVerification || !button) return;
+    utils.setLoading(button, true, "جارٍ إرسال الرمز...");
+    try {
+      await api.resendRegistrationEmailCode(pendingEmailVerification);
+      utils.toast("إذا كان التسجيل بانتظار التأكيد، فسيصلك رمز جديد خلال لحظات.", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذر إعادة إرسال الرمز.", "err");
     } finally {
       utils.setLoading(button, false);
     }
@@ -192,6 +241,6 @@ window.CourseHub.features.register = (() => {
     ensureSpecializations,
     // Expose the handoff for modules loaded before/after this feature's action wrapper.
     beginGoogleRegistration,
-    actions: { submitRegister, reloadSpecializations, beginGoogleRegistration, cancelGoogleRegistration },
+    actions: { submitRegister, reloadSpecializations, beginGoogleRegistration, cancelGoogleRegistration, resendRegistrationEmailCode },
   };
 })();
