@@ -17,7 +17,7 @@ window.CourseHub.features.login = (() => {
     return `
       <form class="card grid gap-3" onsubmit="App.submitLogin(event)">
         ${ui.field("البريد الإلكتروني", `<input class="input" type="email" name="email" autocomplete="email" required placeholder="ex@example.com" dir="ltr">`)}
-        ${ui.field("كلمة المرور", `<input class="input" type="password" name="password" autocomplete="current-password" required dir="ltr">`)}
+        ${ui.field("كلمة المرور", ui.passwordInput("password"))}
         <button class="btn login-submit justify-center" type="submit">${icon("login")} تسجيل الدخول</button>
         <button class="btn2 justify-center" type="button" onclick="App.loginAsGuest()">${icon("visibility")} معاينة كضيف</button>
       </form>

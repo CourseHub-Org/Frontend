@@ -43,6 +43,14 @@ window.CourseHub.ui = (() => {
     `;
   }
 
+  function passwordInput(name, { autocomplete = "current-password", placeholder = "", required = true, minLength = null, dir = "ltr" } = {}) {
+    const minLengthAttribute = minLength ? ` minlength="${Number(minLength)}"` : "";
+    return `<div class="password-field" dir="${e(dir)}">
+      <input class="input" type="password" name="${e(name)}" autocomplete="${e(autocomplete)}"${required ? " required" : ""}${minLengthAttribute}${placeholder ? ` placeholder="${e(placeholder)}"` : ""} dir="${e(dir)}">
+      <button class="password-toggle" type="button" onclick="App.togglePasswordVisibility(this)" aria-label="إظهار كلمة المرور" aria-pressed="false">${icon("visibility")}</button>
+    </div>`;
+  }
+
   /** Row of pill buttons. Accepts strings or {value, label} objects. */
   function pillsHtml(values, currentValue, onClickFn, allLabel, filterKey = null) {
     const items = values.map((item) =>
@@ -123,5 +131,5 @@ window.CourseHub.ui = (() => {
     `;
   }
 
-  return { optionsHtml, field, pillsHtml, header };
+  return { optionsHtml, field, passwordInput, pillsHtml, header };
 })();
