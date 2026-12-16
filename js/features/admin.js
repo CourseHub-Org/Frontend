@@ -17,6 +17,26 @@ window.CourseHub.features.admin = (() => {
   let studentsLoaded = false;
   let studentsLoadedForUser = null;
   let studentsLoadError = "";
+  let cohortAdmins = [];
+  let cohortAdminsLoading = false;
+  let cohortAdminsLoaded = false;
+  let cohortAdminsError = "";
+
+  async function loadCohortAdmins(force = false) {
+    if (cohortAdminsLoading || (cohortAdminsLoaded && !force)) return;
+    cohortAdminsLoading = true;
+    cohortAdminsError = "";
+    try {
+      const admins = await api.listCohortAdmins();
+      cohortAdmins = Array.isArray(admins) ? admins : [];
+      cohortAdminsLoaded = true;
+    } catch (error) {
+      cohortAdminsError = error.message || "تعذر تحميل أدمنز الدفعات";
+    } finally {
+      cohortAdminsLoading = false;
+      utils.refresh();
+    }
+  }
 
   async function loadManagedStudents() {
     const userId = String(store.getCurrentUser()?.id || "");
@@ -198,19 +218,51 @@ window.CourseHub.features.admin = (() => {
 
   function renderCohortAdminForm() {
     const thisYear = new Date().getFullYear();
+    if (!cohortAdminsLoaded && !cohortAdminsLoading && !cohortAdminsError) loadCohortAdmins();
+    const specializations = ui.optionsHtml(
+      [["", "اختر التخصص"], ...store.getState().specializations
+        .filter((item) => item.isActive !== false)
+        .map((item) => [item.id, item.name])],
+      ""
+    );
     return `
-      <form class="card max-w-xl" onsubmit="App.submitCohortAdmin(event)">
-        <h2 class="font-bold mb-3">إنشاء أدمن دفعة</h2>
-        <p class="text-xs text-mu mb-3">الأدمن الجديد يدير حسابات دفعته وملفات مواد مستواها الحالي حسب سنة الالتحاق.</p>
-        <div class="grid gap-3">
-          ${ui.field("الاسم الكامل", `<input class="input" name="fullName" required minlength="3" maxlength="150">`)}
-          ${ui.field("البريد الإلكتروني", `<input class="input" name="email" type="email" required maxlength="256">`)}
-          ${ui.field("كلمة المرور المؤقتة", `<input class="input" name="password" type="password" required minlength="8" autocomplete="new-password">`)}
-          ${ui.field("الكود الجامعي", `<input class="input" name="studentCode" required pattern="[0-9]{8}" maxlength="8">`)}
-          ${ui.field("سنة الالتحاق", `<input class="input" name="enrollmentYear" type="number" required min="2015" max="${thisYear}">`)}
-          <button class="btn justify-center" type="submit">إنشاء الحساب</button>
-        </div>
-      </form>`;
+      <div class="cohort-admin-layout" dir="ltr">
+        <section class="card cohort-admin-list" dir="rtl">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div><h2 class="font-bold">أدمنز الدفعات</h2><p class="text-xs text-mu mt-1">${cohortAdmins.length} أدمن</p></div>
+            <button class="btn2 !px-2 !py-1" type="button" onclick="App.reloadCohortAdmins()">تحديث</button>
+          </div>
+          ${cohortAdminsLoading && !cohortAdminsLoaded ? `<p class="text-sm text-mu py-6 text-center">جارٍ تحميل الأدمنز…</p>` : ""}
+          ${cohortAdminsError ? `<div class="text-sm text-er py-4">${e(cohortAdminsError)} <button class="btn2" onclick="App.reloadCohortAdmins()">إعادة المحاولة</button></div>` : ""}
+          ${cohortAdminsLoaded && !cohortAdmins.length ? `<p class="text-sm text-mu py-6 text-center">لا يوجد أدمنز دفعات حتى الآن.</p>` : ""}
+          <div class="grid gap-2">
+            ${cohortAdmins.map((admin) => `
+              <article class="cohort-admin-card">
+                <div class="flex justify-between items-start gap-2"><b>${e(admin.fullName)}</b><span class="tag">أدمن دفعة</span></div>
+                <div class="text-xs text-mu mt-1" dir="ltr">${e(admin.email)}</div>
+                <div class="cohort-admin-meta">
+                  <span>الكود: <b dir="ltr">${e(admin.studentCode || "—")}</b></span>
+                  <span>سنة الالتحاق: <b>${e(admin.enrollmentYear || "—")}</b></span>
+                  <span>التخصص: <b>${e(admin.specialization?.name || "—")}</b></span>
+                </div>
+              </article>`).join("")}
+          </div>
+        </section>
+
+        <form class="card cohort-admin-form" onsubmit="App.submitCohortAdmin(event)" dir="rtl">
+          <h2 class="font-bold mb-2">إنشاء أدمن دفعة</h2>
+          <p class="text-xs text-mu mb-3">الأدمن الجديد يدير حسابات دفعته وملفات مواد مستواها الحالي حسب سنة الالتحاق.</p>
+          <div class="grid gap-3">
+            ${ui.field("الاسم الكامل", `<input class="input" name="fullName" required minlength="3" maxlength="150">`)}
+            ${ui.field("البريد الإلكتروني", `<input class="input" name="email" type="email" required maxlength="256">`)}
+            ${ui.field("كلمة المرور المؤقتة", `<input class="input" name="password" type="password" required minlength="8" autocomplete="new-password">`)}
+            ${ui.field("الكود الجامعي", `<input class="input" name="studentCode" required pattern="[0-9]{8}" maxlength="8">`)}
+            ${ui.field("سنة الالتحاق", `<input class="input" name="enrollmentYear" type="number" required min="2015" max="${thisYear}">`)}
+            ${ui.field("التخصص", `<select class="input" name="specializationId" required>${specializations}</select>`)}
+            <button class="btn justify-center" type="submit">إنشاء الحساب</button>
+          </div>
+        </form>
+      </div>`;
   }
 
   function render() {
@@ -258,6 +310,12 @@ window.CourseHub.features.admin = (() => {
     loadManagedStudents();
   }
 
+  function reloadCohortAdmins() {
+    cohortAdminsLoaded = false;
+    cohortAdminsError = "";
+    loadCohortAdmins(true);
+  }
+
   async function setManagedStudentActive(id, isActive, button) {
     utils.setLoading(button, true, "...");
     try {
@@ -284,8 +342,11 @@ window.CourseHub.features.admin = (() => {
         password: String(values.password || ""),
         studentCode: String(values.studentCode || "").trim(),
         enrollmentYear: Number(values.enrollmentYear),
+        specializationId: Number(values.specializationId),
       });
       form.reset();
+      cohortAdminsLoaded = false;
+      await loadCohortAdmins(true);
       utils.toast("تم إنشاء أدمن الدفعة", "ok");
     } catch (error) {
       utils.toast(error.message || "تعذر إنشاء الحساب", "err");
@@ -479,6 +540,7 @@ window.CourseHub.features.admin = (() => {
       cancelSubjectEdit,
       setManagedStudentActive,
       submitCohortAdmin,
+      reloadCohortAdmins,
       retryManagedStudents,
     },
   };
