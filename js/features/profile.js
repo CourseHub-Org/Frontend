@@ -119,6 +119,9 @@ window.CourseHub.features.profile = (() => {
     if (isOwn && !current) {
       return `<div class="card">سجّل الدخول لعرض ملفك الشخصي. <a href="#auth" class="text-p underline">تسجيل الدخول</a></div>`;
     }
+    if (!isOwn && !current) {
+      return `<div class="card">سجّل الدخول لعرض ملفات المستخدمين. <a href="#auth" class="text-p underline">تسجيل الدخول</a></div>`;
+    }
 
     const knownResources = store.getState().resources || [];
     const targetId = isOwn ? current.id : requestedId;
@@ -251,7 +254,11 @@ window.CourseHub.features.profile = (() => {
         newPassword: String(values.newPassword || ""),
       });
       form.reset();
-      utils.toast("تم تغيير كلمة المرور بنجاح.", "ok");
+      api.setAccessToken(null);
+      store.setCurrentUser(null);
+      store.authTab.set("login");
+      utils.toast("تم تغيير كلمة المرور. سجّل الدخول بكلمة المرور الجديدة.", "ok");
+      location.hash = "auth";
     } catch (error) {
       utils.toast(error?.message || "تعذر تغيير كلمة المرور.", "err");
     } finally {

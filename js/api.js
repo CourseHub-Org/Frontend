@@ -532,7 +532,7 @@ window.CourseHub.api = (() => {
   }
 
   function getPublicProfile(id) {
-    return request(`/api/profiles/${encodeURIComponent(id)}`, { omitAuth: true, retry: false });
+    return request(`/api/profiles/${encodeURIComponent(id)}`);
   }
 
   function getMyUploadQuota() {
