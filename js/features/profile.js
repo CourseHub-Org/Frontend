@@ -75,7 +75,12 @@ window.CourseHub.features.profile = (() => {
     const remaining = Math.max(0, limit - used);
     const percentage = Math.min(100, Math.round((used / limit) * 100));
     return `<section class="profile-upload-quota card" id="profile-upload-quota" aria-label="مساحة رفع الملفات">
-      <div class="profile-upload-quota__heading"><h2>مساحة رفع الملفات</h2><strong dir="ltr">${formatBytes(used)} / ${formatBytes(limit)}</strong></div>
+      <div class="profile-upload-quota__heading"><h2>مساحة رفع الملفات</h2>
+        <div class="profile-upload-quota__numbers" dir="rtl">
+          <span><small>المستخدم</small><b dir="ltr">${formatBytes(used)}</b></span>
+          <span><small>الإجمالي</small><b dir="ltr">${formatBytes(limit)}</b></span>
+        </div>
+      </div>
       <div class="profile-upload-quota__track" role="progressbar" aria-label="المساحة المستخدمة" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percentage}"><span style="width:${percentage}%"></span></div>
       <p>المتبقي لك <b>${formatBytes(remaining)}</b> من إجمالي 50 ميجابايت.</p>
     </section>`;

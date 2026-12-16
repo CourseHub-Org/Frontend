@@ -22,6 +22,7 @@
     ...features.subjects.actions,
     ...features.resources.actions,
     ...features.upload.actions,
+    ...features.contact.actions,
     ...features.admin.actions,
     refresh: () => utils.refresh(),
     toast: (message, type) => utils.toast(message, type),

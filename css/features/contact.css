@@ -1,0 +1,10 @@
+.contact-page { max-width: 46rem; margin-inline: auto; }
+.contact-card { padding: clamp(1.1rem, 3vw, 2rem); }
+.contact-email { display: flex; align-items: center; gap: .65rem; width: fit-content; color: #145ca8; font-weight: 700; overflow-wrap: anywhere; }
+.contact-email .material-symbols-rounded { font-size: 1.3rem; }
+.contact-form { display: grid; gap: 1rem; margin-top: 1.5rem; }
+.contact-form label { display: grid; gap: .4rem; font-size: .9rem; font-weight: 650; color: var(--color-text); }
+.contact-form textarea { resize: vertical; min-height: 9rem; }
+.contact-form button { margin-top: .25rem; }
+html[data-theme="dark"] .contact-card { background: rgba(27, 39, 55, .97); border-color: var(--color-outline); }
+html[data-theme="dark"] .contact-form label { color: #e1eaf7; }
