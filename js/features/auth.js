@@ -84,6 +84,11 @@ window.CourseHub.features.auth = (() => {
   }
 
   async function logout() {
+    const confirmationMessage = store.isGuest()
+      ? "هل تريد إنهاء معاينة الضيف؟"
+      : "هل أنت متأكد أنك تريد تسجيل الخروج؟";
+    if (!window.confirm(confirmationMessage)) return;
+
     try {
       await api.logout();
     } catch (_) {
