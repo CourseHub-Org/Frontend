@@ -162,7 +162,9 @@ window.CourseHub.features.admin = (() => {
               <td class="py-2 font-semibold">${e(resource.title)}</td>
               <td>${e(resource.subject?.name || store.getSubjectName(resource.subject?.id))}</td>
               <td>${e(resource.category || "—")}</td>
-              <td>${e(resource.uploader?.fullName || "—")}</td>
+              <td>${resource.uploader?.id
+                ? `<a class="tag tag--uploader" href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(resource.uploader.fullName || "—")}</a>`
+                : e(resource.uploader?.fullName || "—")}</td>
               <td class="mono">${utils.formatFileSize(resource.fileSize)}</td>
               <td class="py-2"><div class="admin-row-actions">
                 <button class="btn2 !px-2 !py-1" onclick="App.openFile('${resource.id}')">فتح</button>
