@@ -33,7 +33,7 @@
   transform: rotate(-12deg);
 }
 
-.profile-university-logo {
+.profile-brand-logo {
   z-index: 1;
   width: 4.5rem;
   height: 4.5rem;
@@ -156,7 +156,7 @@
 
 @media (max-width: 640px) {
   .profile-banner { min-height: 150px; padding: 1.25rem; gap: .75rem; }
-  .profile-university-logo { width: 3.25rem; height: 3.25rem; }
+  .profile-brand-logo { width: 3.25rem; height: 3.25rem; }
   .profile-avatar { width: 3.75rem; height: 3.75rem; border-width: 3px; }
   .profile-avatar .material-symbols-rounded { font-size: 2.25rem; }
   .profile-card { margin-inline: 0; padding-inline: 1rem; }

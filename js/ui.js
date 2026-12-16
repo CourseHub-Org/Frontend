@@ -108,16 +108,13 @@ window.CourseHub.ui = (() => {
     const darkModeOn = document.documentElement.dataset.theme === "dark";
 
     return `
-      <a href="#home" class="brand-lockup" aria-label="الصفحة الرئيسية — جامعة 6 أكتوبر">
-        <span class="brand-emblem">
-          <img src="assets/o6u-logo.svg" alt="شعار جامعة 6 أكتوبر" width="38" height="32" />
+      <a href="#home" class="brand-lockup" aria-label="الصفحة الرئيسية — CourseHub">
+        <span class="brand-icon">
+          <img src="assets/coursehub-logo.svg?v=brand-1" alt="شعار CourseHub" width="38" height="38" />
         </span>
         <div class="leading-tight">
-          <div class="flex items-center gap-1.5">
-            <span class="fh font-extrabold text-p text-base">CourseHub</span>
-            <span class="o6u-badge">O6U</span>
-          </div>
-          <div class="text-[11px] text-mu">جامعة 6 أكتوبر · مكتبة الموارد</div>
+          <div class="fh font-extrabold text-p text-base">CourseHub</div>
+          <div class="text-[11px] text-mu">مكتبتك الدراسية</div>
         </div>
       </a>
       <nav class="site-nav order-3 md:order-none w-full md:w-auto flex gap-1 overflow-x-auto" aria-label="التنقل الرئيسي">${navHtml}</nav>

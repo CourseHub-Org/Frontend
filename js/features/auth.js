@@ -19,10 +19,10 @@ window.CourseHub.features.auth = (() => {
 
     const markup = `
       <div class="max-w-md mx-auto">
-        <div class="auth-o6u-header">
-          <img src="assets/o6u-logo.svg" alt="شعار جامعة 6 أكتوبر" class="w-16 h-14 object-contain mx-auto" />
-          <h1 class="text-xl font-extrabold text-p mt-2">CourseHub · جامعة 6 أكتوبر</h1>
-          <p class="text-xs text-mu mt-0.5">بوابة الموارد الدراسية لطلاب O6U</p>
+        <div class="auth-brand-header">
+          <img src="assets/coursehub-logo.svg?v=brand-1" alt="شعار CourseHub" class="w-16 h-16 object-contain mx-auto" />
+          <h1 class="text-xl font-extrabold text-p mt-2">CourseHub</h1>
+          <p class="text-xs text-mu mt-0.5">منصة مستقلة للموارد الدراسية</p>
         </div>
         <div class="auth-tabs flex gap-1 mb-4 bg-lo rounded-xl p-1">
           <button class="flex-1 py-2 rounded-lg text-sm font-semibold ${!isRegister ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAuthTab('login')">تسجيل الدخول</button>

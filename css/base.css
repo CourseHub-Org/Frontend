@@ -1,20 +1,19 @@
 /* ==========================================================
-   Base styles — October 6 University (O6U) Theme
-   - Palette derived from the official O6U emblem:
-     Deep Navy (#142B52), Sunset Orange (#E56E29), Nile Blue (#007AB8)
+   Base styles — CourseHub brand theme
+   - Indigo, coral, and teal palette for an independent study platform
    ========================================================== */
 
 :root {
   /* Theme tokens (keep in sync with Tailwind config in index.html) */
-  --color-primary: #142b52;
-  --color-primary-deep: #0c1b36;
-  --color-primary-hover: #1e3d73;
-  --color-secondary: #e56e29;
-  --color-secondary-hover: #cc5a19;
-  --color-secondary-soft: #fff1e6;
-  --color-blue: #007ab8;
-  --color-blue-soft: #e6f4fb;
-  --color-surface-soft: #e6eef9;
+  --color-primary: #24316f;
+  --color-primary-deep: #151a45;
+  --color-primary-hover: #394a9b;
+  --color-secondary: #f26b5b;
+  --color-secondary-hover: #df554b;
+  --color-secondary-soft: #fff0ed;
+  --color-blue: #12afa2;
+  --color-blue-soft: #e2f8f5;
+  --color-surface-soft: #eef1ff;
   --color-bg: #f5f7fb;
   --color-surface-light: #edf1f8;
   --color-outline: #d6dfec;
@@ -38,8 +37,8 @@ body {
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(circle at 12% 0%, rgba(229, 110, 41, 0.06) 0%, transparent 32%),
-    radial-gradient(circle at 88% 4%, rgba(0, 122, 184, 0.07) 0%, transparent 34%),
+    radial-gradient(circle at 12% 0%, rgba(242, 107, 91, 0.07) 0%, transparent 32%),
+    radial-gradient(circle at 88% 4%, rgba(18, 175, 162, 0.07) 0%, transparent 34%),
     var(--color-bg);
   color: var(--color-text);
   font-family: "IBM Plex Sans Arabic", sans-serif;
