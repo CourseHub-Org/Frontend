@@ -476,6 +476,10 @@ window.CourseHub.api = (() => {
     return request(`/api/admin/students/${encodeURIComponent(id)}`);
   }
 
+  function getPublicProfile(id) {
+    return request(`/api/profiles/${encodeURIComponent(id)}`, { omitAuth: true, retry: false });
+  }
+
   function setStudentActive(id, isActive) {
     return request(`/api/admin/students/${encodeURIComponent(id)}/active`, {
       method: "PUT",
@@ -592,6 +596,7 @@ window.CourseHub.api = (() => {
     updateResourceMetadata,
     listAdminStudents,
     getAdminStudent,
+    getPublicProfile,
     setStudentActive,
     deleteStudentAccount,
     createCohortAdmin,
