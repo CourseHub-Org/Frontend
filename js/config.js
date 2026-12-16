@@ -1,38 +1,55 @@
 /**
  * ==========================================================
- * Config / constants
+ * Config / constants — Qalam Academic Design System (QADS v1.0)
  * ----------------------------------------------------------
- * Central place for fixed values and backend settings.
- *
- * BACKEND BASE URL:
- * Set API_BASE_URL below (or set window.CH_API_BASE_URL in
- * index.html before js/config.js loads). Every request in
- * the app uses this value.
- *
- * Example:
- *   API_BASE_URL: "https://your-coursehub-api.example.com"
+ * Keeps exact CourseHub backend settings and enum values
+ * while exposing 100% pure Arabic UI labels.
  * ==========================================================
  */
 
 window.CourseHub = window.CourseHub || {};
 
 window.CourseHub.config = {
-  // ----- Backend -----
   API_BASE_URL: String(window.CH_API_BASE_URL ?? "https://coursehub-app.runasp.net").replace(/\/+$/, ""),
   TOKEN_KEY: "coursehub_access_token",
 
-  // ----- Static UI options (aligned with backend schemas) -----
-  YEARS: ["Year 1", "Year 2", "Year 3", "Year 4"],
-  TERMS: ["Semester 1", "Semester 2"],
-
-  // Backend resource categories (upload form / filters)
-  CATEGORIES: [
-    { value: "LectureNotes", label: "ملاحظات محاضرات" },
-    { value: "Summary", label: "ملخص" },
-    { value: "PreviousExam", label: "امتحان سابق" },
+  YEARS: [
+    { value: "1", label: "المستوى 1" },
+    { value: "2", label: "المستوى 2" },
+    { value: "3", label: "المستوى 3" },
+    { value: "4", label: "المستوى 4" },
   ],
 
-  // Allowed upload extensions. The backend must accept the same list.
+  TERMS: [
+    { value: "1", label: "الفصل الأول" },
+    { value: "2", label: "الفصل الثاني" },
+  ],
+
+  // Backend enum values stay exact ("LectureNotes", "Summary", "PreviousExam")
+  CATEGORIES: [
+    {
+      value: "PreviousExam",
+      label: "اختبار سابق",
+      pluralLabel: "اختبارات سابقة",
+      tone: "exam",
+      icon: "quiz",
+    },
+    {
+      value: "Summary",
+      label: "ملخص",
+      pluralLabel: "ملخصات",
+      tone: "summary",
+      icon: "menu_book",
+    },
+    {
+      value: "LectureNotes",
+      label: "شرائح ومحاضرات",
+      pluralLabel: "شرائح ومحاضرات",
+      tone: "lecture",
+      icon: "slideshow",
+    },
+  ],
+
   ALLOWED_EXTENSIONS: ["pdf", "html"],
-  MAX_FILE_SIZE: 20 * 1024 * 1024, // 20 MiB (backend limit)
+  MAX_FILE_SIZE: 5 * 1024 * 1024, // 5 م.ب
 };

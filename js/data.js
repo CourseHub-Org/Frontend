@@ -1,9 +1,9 @@
 /**
  * ==========================================================
- * Data loading
+ * Data loading — Public Catalog & Resources
  * ----------------------------------------------------------
- * Shared API -> store loaders used at startup and after CRUD.
- * Feature modules call these instead of duplicating fetch code.
+ * Specializations, subjects, and resource listings are public
+ * endpoints on the backend, so they load for all visitors.
  * ==========================================================
  */
 
@@ -26,8 +26,7 @@ window.CourseHub.data = (() => {
   }
 
   /**
-   * Load all resources from the Live API by paginating GET /api/resources/search (max 50).
-   * Guest and authenticated users use the same backend data source.
+   * Load all public resources by paginating GET /api/resources/search (max pageSize 50).
    */
   async function loadResources() {
     const collected = [];
@@ -66,9 +65,12 @@ window.CourseHub.data = (() => {
     if (subjectsResult.status === "rejected") store.patchState({ subjects: [] });
     if (resourcesResult.status === "rejected") store.patchState({ resources: [] });
 
-    // Surface connection failure only if both public catalog calls failed.
-    if (specsResult.status === "rejected" && subjectsResult.status === "rejected") {
-      throw specsResult.reason || subjectsResult.reason;
+    if (
+      specsResult.status === "rejected" &&
+      subjectsResult.status === "rejected" &&
+      resourcesResult.status === "rejected"
+    ) {
+      throw specsResult.reason || subjectsResult.reason || resourcesResult.reason;
     }
   }
 

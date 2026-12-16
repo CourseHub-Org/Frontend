@@ -1,6 +1,5 @@
 /**
- * Feature: Resources
- * Library view, resource card, filters and file preview/download.
+ * Feature: Resources — Public Resource Directory, Saved (المحفوظات), & My Uploads (مساهماتي)
  */
 
 window.CourseHub = window.CourseHub || {};
@@ -17,171 +16,237 @@ window.CourseHub.features.resources = (() => {
   let searchTimer = null;
   let searchSequence = 0;
 
-  function categoryLabel(category) {
-    const match = config.CATEGORIES.find((item) => item.value === category);
-    return match ? match.label : category || "PDF";
-  }
-
-  function categoryTagClass(category) {
-    if (category === "PreviousExam") return "tag tag--orange";
-    if (category === "Summary") return "tag tag--blue";
-    return "tag tag--navy";
-  }
-
-  function resourceCard(resource, showAdminActions = false) {
-    const fileName = resource.fileName || "file.pdf";
-    const extension = (fileName.split(".").pop() || "PDF").toUpperCase();
-    // DELETE /api/resources/{id} is Admin-only per backend API spec.
-    const canDelete = showAdminActions && store.isAdmin();
-
-    return `
-      <article class="resource-card card flex flex-col justify-between gap-3">
-        <header class="flex justify-between gap-2">
-          <div class="min-w-0">
-            <h3 class="resource-title font-bold text-p">${e(resource.title)}</h3>
-            <p class="text-xs text-mu mt-0.5">
-              ${e(resource.subject?.name || store.getSubjectName(resource.subject?.id))}
-              ${resource.description ? " · " + e(resource.description) : ""}
-            </p>
+  function renderResourcesListHtml(list) {
+    if (!list.length) {
+      return ui.emptyState({
+        iconName: "folder_open",
+        title: "لا توجد موارد مطابقة",
+        actionHtml: `
+          <div style="display: flex; gap: 8px; justify-content: center;">
+            <button type="button" class="q-btn q-btn--secondary q-btn--sm" onclick="App.clearResourceFilters()">مسح التصفية</button>
+            ${store.canUpload() ? `<a href="#upload" class="q-btn q-btn--primary q-btn--sm">رفع ملف</a>` : ""}
           </div>
-          <span class="mono text-xs px-2 py-1 rounded-md bg-sv text-p font-semibold h-fit">${e(extension)}</span>
-        </header>
+        `,
+      });
+    }
 
-        <div class="flex flex-wrap gap-1.5">
-          <span class="${categoryTagClass(resource.category)}">${e(categoryLabel(resource.category))}</span>
-          ${resource.academicYear ? `<span class="tag">${e(resource.academicYear)}</span>` : ""}
-          <span class="tag">${e(resource.uploader?.fullName || "Unknown")}</span>
-        </div>
-
-        <footer class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-ov">
-          <span class="mono text-xs text-mu" dir="ltr" style="unicode-bidi:isolate">${utils.formatFileSize(resource.fileSize)} · ${e((resource.uploadedAt || "").slice(0, 10))}</span>
-          <div class="flex gap-1">
-            <button class="btn2 !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}')">${icon("open_in_new")}فتح</button>
-            <button class="btn !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}', true)">${icon("download")}تحميل</button>
-            ${canDelete ? `
-              <button class="btn2 !px-2.5 !py-1.5 !text-er" onclick="App.confirmDelete('resource','${resource.id}',this)">
-                ${icon("delete")}حذف
-              </button>` : ""}
-          </div>
-        </footer>
-      </article>
-    `;
+    return `<div class="q-list q-list--framed">${list.map((r) => ui.renderResourceRow(r)).join("")}</div>`;
   }
 
   function render() {
     const state = store.getState();
-    const filters = store.resourceFilters;
-    const filtered = store.getFilteredResources();
+    const f = store.resourceFilters;
+    const list = store.getFilteredResources();
 
-    const deptOptions = ui.optionsHtml(
-      [{ value: "all", label: "كل التخصصات" }, ...state.specializations.map((sp) => ({ value: sp.id, label: sp.code }))],
-      filters.dept
-    );
-    const yearOptions = ui.optionsHtml(
-      ["all", ...config.YEARS].map((value) => ({ value, label: value === "all" ? "كل السنوات" : value })),
-      filters.year
-    );
-    const termOptions = ui.optionsHtml(
-      ["all", ...config.TERMS].map((value) => ({ value, label: value === "all" ? "كل الفصول" : value })),
-      filters.term
-    );
-    const subjectOptions = ui.optionsHtml(
-      [{ value: "all", label: "كل المواد" }, ...state.subjects.map((subject) => ({ value: subject.id, label: subject.name }))],
-      filters.subjectId
-    );
-    const categoryOptions = ui.optionsHtml(
-      [{ value: "all", label: "كل الأنواع" }, ...config.CATEGORIES],
-      filters.category
-    );
+    const tabs = [
+      { value: "all", label: "الكل" },
+      ...config.CATEGORIES.map((c) => ({ value: c.value, label: c.pluralLabel })),
+    ];
+
+    const hasActiveFilters =
+      f.dept !== "all" ||
+      f.year !== "all" ||
+      f.term !== "all" ||
+      f.subjectId !== "all" ||
+      f.category !== "all" ||
+      Boolean(f.query.trim());
 
     return `
-      <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
-        <div>
-          <h1 class="text-2xl font-extrabold">مكتبة الملفات</h1>
-          <p id="resources-count" class="text-xs text-mu mt-1">${filtered.length} ملف متاح</p>
+      <div>
+        <div class="q-page-head">
+          <div class="q-page-head__title-row">
+            <h1 class="q-page-head__title">الموارد</h1>
+            <span id="resources-count" class="q-page-head__count">${list.length}</span>
+          </div>
+          ${store.canUpload() ? `<a href="#upload" class="q-btn q-btn--primary">
+            ${icon("add", "q-icon--sm")}
+            <span>رفع مورد</span>
+          </a>` : ""}
         </div>
-        <div class="flex gap-2">
-          <input class="input !w-52" placeholder="ابحث في الملفات..." value="${e(filters.query)}" oninput="App.setResourceFilter('query',this.value)">
-          <button class="btn2" onclick="App.resetResourceFilters()">${icon("refresh")} إعادة تعيين</button>
+
+        <div class="q-tabs" role="tablist">
+          ${tabs
+            .map(
+              (t) => `
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected="${f.category === t.value ? "true" : "false"}"
+                  class="q-tab ${f.category === t.value ? "is-active" : ""}"
+                  onclick="App.setResourceFilter('category','${e(t.value)}')"
+                >
+                  ${e(t.label)}
+                </button>
+              `
+            )
+            .join("")}
         </div>
-      </div>
 
-      <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
-        ${ui.field("التخصص", `<select class="input" onchange="App.setResourceFilter('dept',this.value)">${deptOptions}</select>`)}
-        ${ui.field("السنة", `<select class="input" onchange="App.setResourceFilter('year',this.value)">${yearOptions}</select>`)}
-        ${ui.field("الفصل", `<select class="input" onchange="App.setResourceFilter('term',this.value)">${termOptions}</select>`)}
-        ${ui.field("المادة", `<select class="input" onchange="App.setResourceFilter('subjectId',this.value)">${subjectOptions}</select>`)}
-        ${ui.field("النوع", `<select class="input" onchange="App.setResourceFilter('category',this.value)">${categoryOptions}</select>`)}
-      </div>
+        <div class="q-filter-bar">
+          <div class="q-search-input">
+            <span class="q-search-input__icon">${icon("search", "q-icon--sm")}</span>
+            <input
+              type="search"
+              class="q-input"
+              value="${e(f.query)}"
+              placeholder="ابحث بمقرر أو عنوان..."
+              oninput="App.setResourceQuery(this.value)"
+            />
+          </div>
 
-      <div id="resources-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        ${filtered.length
-          ? filtered.map((resource) => resourceCard(resource, true)).join("")
-          : `<div class="card text-center text-mu py-12 col-span-full">لا توجد ملفات مطابقة.</div>`}
+          <select class="q-select q-select--compact" aria-label="المقرر" onchange="App.setResourceFilter('subjectId',this.value)">
+            ${ui.optionsHtml(
+              [
+                ["all", "كل المقررات"],
+                ...state.subjects.map((s) => [s.id, `${s.code ? s.code + " · " : ""}${s.name}`]),
+              ],
+              f.subjectId
+            )}
+          </select>
+
+          <select class="q-select q-select--compact" aria-label="التخصص" onchange="App.setResourceFilter('dept',this.value)">
+            ${ui.optionsHtml([["all", "التخصص"], ...state.specializations.map((sp) => [sp.id, sp.name])], f.dept)}
+          </select>
+
+          <select class="q-select q-select--compact" aria-label="المستوى" onchange="App.setResourceFilter('year',this.value)">
+            ${ui.optionsHtml([["all", "المستوى"], ...config.YEARS], f.year)}
+          </select>
+
+          <select class="q-select q-select--compact" aria-label="الترتيب" onchange="App.setResourceFilter('sort',this.value)">
+            ${ui.optionsHtml(
+              [
+                ["newest", "الأحدث"],
+                ["helpful", "الأكثر فائدة"],
+                ["oldest", "الأقدم"],
+              ],
+              f.sort
+            )}
+          </select>
+
+          ${
+            hasActiveFilters
+              ? `<button type="button" class="q-btn q-btn--ghost q-btn--sm" onclick="App.clearResourceFilters()">مسح</button>`
+              : ""
+          }
+        </div>
+
+        <div id="resources-list">${renderResourcesListHtml(list)}</div>
+      </div>
+    `;
+  }
+
+  function renderSaved() {
+    const saved = store.sortResources(store.getBookmarkedResources(), "newest");
+
+    return `
+      <div>
+        <div class="q-page-head">
+          <div class="q-page-head__title-row">
+            <h1 class="q-page-head__title">المحفوظات</h1>
+            <span class="q-page-head__count">${saved.length}</span>
+          </div>
+        </div>
+
+        ${
+          saved.length
+            ? `<div class="q-list q-list--framed">${saved.map((r) => ui.renderResourceRow(r)).join("")}</div>`
+            : ui.emptyState({
+                iconName: "bookmark_border",
+                title: "لا توجد محفوظات بعد",
+                actionHtml: `<a href="#resources" class="q-btn q-btn--secondary q-btn--sm">تصفح الموارد</a>`,
+              })
+        }
+      </div>
+    `;
+  }
+
+  function renderMyUploads() {
+    const user = store.getCurrentUser();
+    if (!user) {
+      return ui.emptyState({
+        iconName: "lock",
+        title: "سجّل الدخول لعرض مساهماتك",
+        actionHtml: `<a href="#auth" class="q-btn q-btn--primary q-btn--sm">دخول</a>`,
+      });
+    }
+
+    const mine = store.sortResources(store.getMyUploadedResources(), "newest");
+
+    return `
+      <div>
+        <div class="q-page-head">
+          <div class="q-page-head__title-row">
+            <h1 class="q-page-head__title">مساهماتي</h1>
+            <span class="q-page-head__count">${mine.length}</span>
+          </div>
+          <a href="#upload" class="q-btn q-btn--primary">
+            ${icon("add", "q-icon--sm")}
+            <span>رفع مورد</span>
+          </a>
+        </div>
+
+        ${
+          mine.length
+            ? `<div class="q-list q-list--framed">${mine.map((r) => ui.renderResourceRow(r)).join("")}</div>`
+            : ui.emptyState({
+                iconName: "history_edu",
+                title: "لم ترفع موارد بعد",
+                actionHtml: `<a href="#upload" class="q-btn q-btn--primary q-btn--sm">رفع مورد</a>`,
+              })
+        }
       </div>
     `;
   }
 
   function setResourceFilter(key, value) {
     store.resourceFilters[key] = value;
-
-    // Searchable filters are sent to the Live API instead of relying only
-    // on a local demo/search dataset. Other academic filters remain local.
     if (["query", "subjectId", "category"].includes(key)) {
-      if (location.hash.startsWith("#resources")) {
-        searchSequence += 1; // Invalidate any in-flight search using older filters.
-        if (searchTimer) clearTimeout(searchTimer);
-        searchTimer = setTimeout(runLiveSearch, key === "query" ? 300 : 0);
-        return;
-      }
+      scheduleLiveSearch(key === "query" ? 300 : 0);
+      return;
     }
-
     utils.refresh();
   }
 
-  async function runLiveSearch() {
-    const requestId = ++searchSequence;
-    const filters = store.resourceFilters;
-    const query = String(filters.query || "").trim();
-    const subjectId = filters.subjectId !== "all" ? filters.subjectId : undefined;
-    const category = filters.category !== "all" ? filters.category : undefined;
-
-    try {
-      let resources;
-      if (!query && !subjectId && !category) {
-        resources = await data.loadResources();
-      } else {
-        const result = await api.searchResources({
-          query,
-          subjectId,
-          category,
-          page: 1,
-          pageSize: 50,
-          order: "desc",
-        });
-        resources = Array.isArray(result) ? result : result?.items || [];
-        if (requestId !== searchSequence) return;
-        store.patchState({ resources });
-      }
-
-      if (requestId !== searchSequence) return;
-      const filtered = store.getFilteredResources();
-      const grid = document.getElementById("resources-grid");
-      if (grid) {
-        grid.innerHTML = filtered.length
-          ? filtered.map((resource) => resourceCard(resource, true)).join("")
-          : `<div class="card text-center text-mu py-12 col-span-full">لا توجد ملفات مطابقة.</div>`;
-      }
-      const counter = document.getElementById("resources-count");
-      if (counter) counter.textContent = `${filtered.length} ملف متاح`;
-    } catch (error) {
-      if (requestId === searchSequence) {
-        utils.toast(error?.message || "تعذر البحث في الملفات", "err");
-      }
-    }
+  function setResourceQuery(query) {
+    store.resourceFilters.query = query;
+    scheduleLiveSearch(300);
   }
 
-  async function resetResourceFilters() {
+  function scheduleLiveSearch(delay) {
+    if (searchTimer) clearTimeout(searchTimer);
+    const requestId = ++searchSequence;
+    searchTimer = setTimeout(async () => {
+      const filters = store.resourceFilters;
+      try {
+        let resources;
+        if (!filters.query.trim() && filters.subjectId === "all" && filters.category === "all") {
+          resources = await data.loadResources();
+        } else {
+          const result = await api.searchResources({
+            query: filters.query,
+            subjectId: filters.subjectId === "all" ? undefined : filters.subjectId,
+            category: filters.category === "all" ? undefined : filters.category,
+            page: 1,
+            pageSize: 50,
+            order: "desc",
+          });
+          resources = Array.isArray(result) ? result : result?.items || [];
+          if (requestId !== searchSequence) return;
+          store.patchState({ resources });
+        }
+        if (requestId !== searchSequence) return;
+        const filtered = store.getFilteredResources();
+        const container = document.getElementById("resources-list");
+        const countEl = document.getElementById("resources-count");
+        if (container) container.innerHTML = renderResourcesListHtml(filtered);
+        if (countEl) countEl.textContent = String(filtered.length);
+      } catch (error) {
+        if (requestId === searchSequence) utils.toast(error?.message || "تعذر البحث في الموارد", "err");
+      }
+    }, delay);
+  }
+
+  async function clearResourceFilters() {
     if (searchTimer) clearTimeout(searchTimer);
     searchSequence += 1;
     store.resetResourceFilters();
@@ -194,31 +259,42 @@ window.CourseHub.features.resources = (() => {
     }
   }
 
-  async function openFile(id, download = false) {
+  async function openFile(id) {
     try {
-      utils.toast("جارٍ تجهيز الملف...", "info");
-      const { blob, filename } = await api.downloadResource(id, !download);
-      const resource = store.getState().resources.find((item) => String(item.id) === String(id));
-      const resolvedName = filename || resource?.fileName || `resource-${id}.pdf`;
-
-      if (!download && utils.fileExtension(resolvedName) === "html") {
-        utils.openHtmlPreview(blob, resolvedName);
+      const resource = store.getResourceById(id);
+      const { blob, filename } = await api.downloadResource(id, true);
+      const resolvedName = filename || resource?.fileName || "مستند-دراسي.pdf";
+      if (utils.fileExtension(resolvedName) === "html") {
+        ui.openPreview(id);
         return;
       }
-
-      utils.downloadBlob(
-        utils.blobWithMime(blob, resolvedName),
-        download ? resolvedName : null,
-        !download
-      );
+      utils.downloadBlob(blob, resolvedName, true);
     } catch (error) {
-      utils.toast(error.message || "تعذر فتح الملف", "err");
+      utils.toast(error.message || "تعذر فتح المستند", "err");
+    }
+  }
+
+  async function downloadFile(id) {
+    try {
+      const { blob, filename } = await api.downloadResource(id, false);
+      const resource = store.getResourceById(id);
+      utils.downloadBlob(blob, filename || resource?.fileName || "مستند-دراسي.pdf", false);
+      utils.toast("بدأ التحميل", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذر التحميل", "err");
     }
   }
 
   return {
     render,
-    resourceCard,
-    actions: { setResourceFilter, resetResourceFilters, openFile },
+    renderSaved,
+    renderMyUploads,
+    actions: {
+      setResourceFilter,
+      setResourceQuery,
+      clearResourceFilters,
+      openFile,
+      downloadFile,
+    },
   };
 })();

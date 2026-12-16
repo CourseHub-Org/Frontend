@@ -93,7 +93,11 @@ window.CourseHub.features.upload = (() => {
   // ---------- Data sources ----------
 
   function getSubjects() {
-    return store.getState().subjects || [];
+    const subjects = store.getState().subjects || [];
+    const user = store.getCurrentUser();
+    return store.isCohortAdmin()
+      ? subjects.filter((subject) => subject.specializations?.some((link) => Number(link.level) === Number(user?.suggestedLevel)))
+      : subjects;
   }
 
   /** Unique teacher names collected from subjects and existing resources. */
@@ -139,7 +143,7 @@ window.CourseHub.features.upload = (() => {
   function smartInput({ kind, name, placeholder, required, value = "" }) {
     return `
       <div class="smart-field" data-kind="${kind}">
-        <input class="input" type="text" name="${name}" autocomplete="off"
+        <input class="q-input" type="text" name="${name}" autocomplete="off"
                value="${e(value)}" ${required ? "required" : ""} placeholder="${placeholder}">
         <button type="button" class="smart-toggle" tabindex="-1" aria-label="عرض القائمة">
           ${icon("expand_more")}
@@ -150,21 +154,12 @@ window.CourseHub.features.upload = (() => {
 
   function render(preselectedSubjectId = "") {
     if (!store.canUpload()) {
-      const user = store.getCurrentUser();
-      const guestOrVisitor = store.isGuest() || !user;
       return `
-        <div class="card max-w-lg mx-auto text-center py-10">
-          <div class="text-p mb-3">${icon("lock")}</div>
-          <h1 class="text-xl font-bold">${guestOrVisitor ? "سجّل الدخول لرفع ملف" : "ليس لديك صلاحية رفع الملفات"}</h1>
-          <p class="text-xs text-mu mt-2">${guestOrVisitor ? "يمكنك التصفح والبحث وتحميل الملفات كضيف. رفع الملفات يتطلب حساب طالب أو مسؤول." : "حسابك الحالي لا يمتلك صلاحية رفع الملفات."}</p>
-          ${guestOrVisitor ? `<a href="#auth" class="btn mt-4" onclick="App.setAuthTab('register')">${icon("login")} إنشاء حساب</a>` : ""}
-        </div>`;
+        <div class="q-content__inner--narrow">
+          ${ui.emptyState({ iconName: "lock", title: "سجّل الدخول بحساب طالب أو مسؤول لرفع مورد", actionHtml: `<a href="#auth" class="q-btn q-btn--primary">تسجيل الدخول</a>` })}
+        </div>
+      `;
     }
-
-    const categoryOptions = ui.optionsHtml(
-      [{ value: "", label: "اختر النوع" }, ...config.CATEGORIES],
-      ""
-    );
 
     const preselected = preselectedSubjectId
       ? store.getSubjectById(preselectedSubjectId)
@@ -173,30 +168,21 @@ window.CourseHub.features.upload = (() => {
       ? `${preselected.code ? preselected.code + " · " : ""}${preselected.name}`
       : "";
 
+    const currentYear = new Date().getFullYear();
+    const categoryOptions = ui.optionsHtml(config.CATEGORIES.map((c) => [c.value, c.label]), "Summary");
     return `
-      <div class="max-w-2xl mx-auto">
-        <h1 class="text-2xl font-extrabold mb-1">رفع ملف جديد</h1>
-        <p class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML، بحد أقصى 5 ميجابايت.</p>
-
-        <form class="upload-form card grid" onsubmit="App.submitUpload(event)">
-          ${ui.field("عنوان الملف", `<input class="input" name="title" required maxlength="200" placeholder="مثال: ملخص الفصل الأول">`)}
-
-          ${ui.field(
-            "اسم المادة (بحث ذكي)",
-            `${smartInput({ kind: "subject", name: "subjectSearch", placeholder: "ابدأ بكتابة اسم المادة أو كودها…", required: true, value: preselectedLabel })}
-             <input type="hidden" name="subjectId" value="${e(preselected ? preselected.id : "")}">`
-          )}
-
-          ${ui.field(
-            "اسم المدرّس (بحث ذكي — اختياري)",
-            smartInput({ kind: "teacher", name: "teacherName", placeholder: "ابدأ بكتابة اسم المدرّس…", required: false })
-          )}
-
-          ${ui.field("النوع", `<select class="input" name="category" required>${categoryOptions}</select>`)}
-          ${ui.field("السنة الدراسية (اختياري)", `<input class="input" type="number" name="academicYear" min="1" max="2100" placeholder="مثال: 4 أو 2025">`)}
-          ${ui.field("وصف (اختياري)", `<textarea class="input" name="description" rows="3" maxlength="1000" placeholder="وصف مختصر للملف"></textarea>`)}
-          ${ui.field("الملف (PDF أو HTML)", `<input class="input" name="file" type="file" accept="application/pdf,text/html,.pdf,.html" required>`)}
-          <button class="btn justify-center" type="submit">${icon("upload")} رفع الملف</button>
+      <div class="q-content__inner--narrow">
+        <div class="q-page-head"><h1 class="q-page-head__title">رفع مورد جديد</h1></div>
+        <p class="q-field__hint">الملفات المقبولة: PDF أو HTML، بحد أقصى 5 ميجابايت.</p>
+        <form class="q-panel q-form-grid" onsubmit="App.submitUpload(event)">
+          ${ui.field("الملف (PDF أو HTML)", `<input class="q-input" name="file" type="file" accept="application/pdf,text/html,.pdf,.html" required>`)}
+          ${ui.field("المقرر (ابحث بالاسم أو الكود)", `${smartInput({ kind: "subject", name: "subjectSearch", placeholder: "ابدأ بكتابة اسم المقرر أو كوده…", required: true, value: preselectedLabel })}<input type="hidden" name="subjectId" value="${e(preselected?.id || "")}">`)}
+          ${ui.field("اسم المدرّس (اختياري)", smartInput({ kind: "teacher", name: "teacherName", placeholder: "اسم المدرّس…", required: false }))}
+          ${ui.field("النوع", `<select class="q-select" name="category" required>${categoryOptions}</select>`)}
+          ${ui.field("عنوان المورد", `<input class="q-input" name="title" required maxlength="200" placeholder="عنوان مختصر وواضح">`)}
+          ${ui.field("السنة الدراسية", `<input class="q-input q-nums" type="number" name="academicYear" required min="1" max="2100" value="${currentYear}">`)}
+          ${ui.field("الوصف", `<textarea class="q-input" name="description" required maxlength="1000" rows="3" placeholder="وصف مختصر للمحتوى أو رقم الفصل"></textarea>`)}
+          <button class="q-btn q-btn--primary" type="submit">${icon("upload_file", "q-icon--sm")} نشر المورد</button>
         </form>
       </div>
     `;
@@ -362,7 +348,7 @@ window.CourseHub.features.upload = (() => {
       return utils.toast("الملف فارغ. اختر ملف PDF أو HTML صالحاً.", "err");
     }
     if (file.size > config.MAX_FILE_SIZE) {
-      return utils.toast("الحد الأقصى لحجم الملف هو 20 ميجابايت", "err");
+      return utils.toast("الحد الأقصى لحجم الملف هو 5 ميجابايت", "err");
     }
 
     const formData = new FormData();

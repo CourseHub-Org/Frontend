@@ -411,6 +411,22 @@ window.CourseHub.api = (() => {
     });
   }
 
+  function listAdminStudents(enrollmentYear) {
+    const qs = enrollmentYear ? `?enrollmentYear=${encodeURIComponent(enrollmentYear)}` : "";
+    return request(`/api/admin/students${qs}`);
+  }
+
+  function setStudentActive(id, isActive) {
+    return request(`/api/admin/students/${encodeURIComponent(id)}/active`, {
+      method: "PUT",
+      body: { isActive },
+    });
+  }
+
+  function createCohortAdmin(data) {
+    return request("/api/admin/cohort-admins", { method: "POST", body: data });
+  }
+
   /**
    * Download a resource file (PDF/HTML) with automatic 401 refresh retry.
    * Returns { blob, filename }.
@@ -487,6 +503,9 @@ window.CourseHub.api = (() => {
     getResource,
     uploadResource,
     deleteResource,
+    listAdminStudents,
+    setStudentActive,
+    createCohortAdmin,
     downloadResource,
   };
 })();

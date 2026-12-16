@@ -1,6 +1,5 @@
 /**
- * Feature: Admin
- * Dashboard tabs plus specialization, subject and resource CRUD.
+ * Feature: Admin — Flat-Tab Management Console (Pure Arabic QADS)
  */
 
 window.CourseHub = window.CourseHub || {};
@@ -13,40 +12,84 @@ window.CourseHub.features.admin = (() => {
   const ui = window.CourseHub.ui;
   const data = window.CourseHub.data;
   const { escapeHtml: e } = utils;
+  let studentsLoading = false;
+  let studentsLoaded = false;
+  let studentsLoadedForUser = null;
+  let studentsLoadError = "";
+
+  async function loadManagedStudents() {
+    const userId = String(store.getCurrentUser()?.id || "");
+    if (studentsLoading || (studentsLoaded && studentsLoadedForUser === userId)) return;
+    studentsLoading = true;
+    studentsLoadError = "";
+    try {
+      const students = await api.listAdminStudents();
+      store.patchState({ adminStudents: Array.isArray(students) ? students : [] });
+      studentsLoaded = true;
+      studentsLoadedForUser = userId;
+    } catch (error) {
+      studentsLoadError = error.message || "تعذر تحميل الطلاب";
+      utils.toast(studentsLoadError, "err");
+    } finally {
+      studentsLoading = false;
+      utils.refresh();
+    }
+  }
 
   function renderSpecializations() {
     const list = store.getState().specializations;
 
     return `
-      <div class="grid md:grid-cols-[1fr_320px] gap-5">
-        <div class="card overflow-x-auto">
-          <table class="admin-table w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
-            <th class="py-2">الاسم</th><th>الكود</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
-            ${list.map((sp) => `
-              <tr class="border-b border-ov/60">
-                <td class="py-2 font-semibold">${e(sp.name)}</td>
-                <td class="mono">${e(sp.code)}</td>
-                <td>${sp.isActive === false ? `<span class="text-er">Inactive</span>` : `<span class="text-ok">Active</span>`}</td>
-                <td class="flex gap-1 py-2">
-                  <button class="btn2 !px-2 !py-1" onclick="App.editSpecialization('${sp.id}')">تعديل</button>
-                  <button class="btn2 !px-2 !py-1 !text-er" onclick="App.confirmDelete('specialization','${sp.id}',this)">حذف</button>
-                </td>
-              </tr>`).join("")}
-          </tbody></table>
+      <div class="q-admin-split">
+        <div class="q-table-wrap">
+          <table class="q-table">
+            <thead>
+              <tr>
+                <th>التخصص</th>
+                <th>الرمز</th>
+                <th>الحالة</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list
+                .map(
+                  (sp) => `
+                    <tr>
+                      <td style="font-weight: 500;">${e(sp.name)}</td>
+                      <td><span class="academic-code">${e(sp.code)}</span></td>
+                      <td>${
+                        sp.isActive === false
+                          ? `<span class="q-chip q-chip--err">غير نشط</span>`
+                          : `<span class="q-chip q-chip--verified">نشط</span>`
+                      }</td>
+                      <td>
+                        <div class="q-table__actions">
+                          <button type="button" class="q-btn q-btn--secondary q-btn--sm" onclick="App.editSpecialization('${e(sp.id)}')">تعديل</button>
+                          <button type="button" class="q-btn q-btn--danger q-btn--sm" onclick="App.confirmDelete('specialization','${e(sp.id)}',this)">حذف</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `
+                )
+                .join("")}
+            </tbody>
+          </table>
         </div>
 
-        <form class="card h-fit" onsubmit="App.submitSpecialization(event)">
-          <h2 class="font-bold mb-3" id="spec-form-title">إضافة تخصص</h2>
-          <input type="hidden" name="id">
-          <div class="grid gap-3">
-            ${ui.field("الاسم", `<input class="input" name="name" required maxlength="150">`)}
-            ${ui.field("الكود", `<input class="input" name="code" required maxlength="20" placeholder="CS">`)}
-            ${ui.field("الوصف", `<textarea class="input" name="description" rows="2" maxlength="500"></textarea>`)}
-            <label class="flex items-center gap-2 text-xs"><input type="checkbox" name="isActive" checked> نشط</label>
-            <div class="flex gap-2">
-              <button class="btn flex-1 justify-center" type="submit">حفظ</button>
-              <button class="btn2" type="button" hidden onclick="App.cancelSpecializationEdit()">إلغاء</button>
-            </div>
+        <form class="q-panel q-form-grid" onsubmit="App.submitSpecialization(event)">
+          <h2 class="q-section-head__title" id="spec-form-title">إضافة تخصص</h2>
+          <input type="hidden" name="id" />
+          ${ui.field("الاسم", `<input class="q-input" name="name" required maxlength="150" placeholder="مثال: علوم الحاسب" />`)}
+          ${ui.field("الرمز", `<input class="q-input" name="code" required maxlength="20" placeholder="مثال: عال" />`)}
+          ${ui.field("الوصف", `<textarea class="q-textarea" name="description" rows="2" maxlength="500" placeholder="وصف مختصر للتخصص"></textarea>`)}
+          <label style="display: flex; align-items: center; gap: 8px; font-size: var(--text-label);">
+            <input type="checkbox" name="isActive" checked />
+            <span>التخصص نشط</span>
+          </label>
+          <div style="display: flex; gap: 8px;">
+            <button class="q-btn q-btn--primary" style="flex: 1;" type="submit">حفظ</button>
+            <button class="q-btn q-btn--secondary" type="button" hidden onclick="App.cancelSpecializationEdit()">إلغاء</button>
           </div>
         </form>
       </div>
@@ -64,44 +107,60 @@ window.CourseHub.features.admin = (() => {
     );
 
     return `
-      <div class="grid md:grid-cols-[1fr_340px] gap-5">
-        <div class="card overflow-x-auto">
-          <table class="admin-table w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
-            <th class="py-2">المادة</th><th>الكود</th><th>التخصص</th><th>السنة/الفصل</th><th>إجراءات</th></tr></thead><tbody>
-            ${list.map((subject) => {
-              const sp = store.getSpecializationById(subject.specializations?.[0]?.specializationId);
-              return `
-                <tr class="border-b border-ov/60">
-                  <td class="py-2 font-semibold">${e(subject.name)}</td>
-                  <td class="mono">${e(subject.code)}</td>
-                  <td>${e(sp?.code || "—")}</td>
-                  <td>${e(store.subjectYear(subject))} / ${e(store.subjectTerm(subject))}</td>
-                  <td class="flex gap-1 py-2">
-                    <button class="btn2 !px-2 !py-1" onclick="App.editSubject('${subject.id}')">تعديل</button>
-                    <button class="btn2 !px-2 !py-1 !text-er" onclick="App.confirmDelete('subject','${subject.id}',this)">حذف</button>
-                  </td>
-                </tr>`;
-            }).join("")}
-          </tbody></table>
+      <div class="q-admin-split">
+        <div class="q-table-wrap">
+          <table class="q-table">
+            <thead>
+              <tr>
+                <th>المقرر</th>
+                <th>الرمز</th>
+                <th>التخصص</th>
+                <th>المستوى والفصل</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${list
+                .map((subject) => {
+                  const sp = store.getSpecializationById(subject.specializations?.[0]?.specializationId);
+                  return `
+                    <tr>
+                      <td style="font-weight: 500;">${e(subject.name)}</td>
+                      <td><span class="academic-code">${e(subject.code)}</span></td>
+                      <td>${e(sp?.name || "—")}</td>
+                      <td class="q-nums">${e(store.subjectYear(subject))} · ${e(store.subjectTerm(subject))}</td>
+                      <td>
+                        <div class="q-table__actions">
+                          <button type="button" class="q-btn q-btn--secondary q-btn--sm" onclick="App.editSubject('${e(subject.id)}')">تعديل</button>
+                          <button type="button" class="q-btn q-btn--danger q-btn--sm" onclick="App.confirmDelete('subject','${e(subject.id)}',this)">حذف</button>
+                        </div>
+                      </td>
+                    </tr>
+                  `;
+                })
+                .join("")}
+            </tbody>
+          </table>
         </div>
 
-        <form class="card h-fit" onsubmit="App.submitSubject(event)">
-          <h2 class="font-bold mb-3" id="subject-form-title">إضافة مادة</h2>
-          <input type="hidden" name="id">
-          <div class="grid gap-3">
-            ${ui.field("الاسم", `<input class="input" name="name" required maxlength="150">`)}
-            ${ui.field("الكود", `<input class="input" name="code" required maxlength="50">`)}
-            ${ui.field("الوصف", `<textarea class="input" name="description" rows="2" maxlength="1000"></textarea>`)}
-            ${ui.field("التخصص", `<select class="input" name="specializationId" required>${specializationOptions}</select>`)}
-            <div class="grid grid-cols-2 gap-2">
-              ${ui.field("السنة (1-4)", `<input class="input" type="number" name="level" required min="1" max="4" value="1">`)}
-              ${ui.field("الفصل (1-2)", `<input class="input" type="number" name="semester" required min="1" max="2" value="1">`)}
-            </div>
-            <label class="flex items-center gap-2 text-xs"><input type="checkbox" name="isActive" checked> نشط</label>
-            <div class="flex gap-2">
-              <button class="btn flex-1 justify-center" type="submit">حفظ</button>
-              <button class="btn2" type="button" hidden onclick="App.cancelSubjectEdit()">إلغاء</button>
-            </div>
+        <form class="q-panel q-form-grid" onsubmit="App.submitSubject(event)">
+          <h2 class="q-section-head__title" id="subject-form-title">إضافة مقرر</h2>
+          <input type="hidden" name="id" />
+          ${ui.field("الاسم", `<input class="q-input" name="name" required maxlength="150" placeholder="مثال: تراكيب البيانات" />`)}
+          ${ui.field("الرمز", `<input class="q-input" name="code" required maxlength="50" placeholder="مثال: عال 204" />`)}
+          ${ui.field("الوصف", `<textarea class="q-textarea" name="description" rows="2" maxlength="1000" placeholder="نبذة مختصرة عن المقرر"></textarea>`)}
+          ${ui.field("التخصص", `<select class="q-select" name="specializationId" required>${specializationOptions}</select>`)}
+          <div class="q-form-row-2">
+            ${ui.field("المستوى (1–4)", `<input class="q-input q-nums" type="number" name="level" required min="1" max="4" value="1" />`)}
+            ${ui.field("الفصل (1–2)", `<input class="q-input q-nums" type="number" name="semester" required min="1" max="2" value="1" />`)}
+          </div>
+          <label style="display: flex; align-items: center; gap: 8px; font-size: var(--text-label);">
+            <input type="checkbox" name="isActive" checked />
+            <span>المقرر نشط</span>
+          </label>
+          <div style="display: flex; gap: 8px;">
+            <button class="q-btn q-btn--primary" style="flex: 1;" type="submit">حفظ</button>
+            <button class="q-btn q-btn--secondary" type="button" hidden onclick="App.cancelSubjectEdit()">إلغاء</button>
           </div>
         </form>
       </div>
@@ -109,47 +168,137 @@ window.CourseHub.features.admin = (() => {
   }
 
   function renderResources() {
-    const list = store.getState().resources;
+    const state = store.getState();
+    const list = store.isCohortAdmin()
+      ? state.resources.filter((resource) => {
+          const subject = store.getSubjectById(resource.subject?.id ?? resource.subjectId);
+          return subject?.specializations?.some((link) => Number(link.level) === Number(store.getCurrentUser()?.suggestedLevel));
+        })
+      : state.resources;
+
+    if (!list.length) {
+      return ui.emptyState({
+        iconName: "folder_open",
+        title: "لا توجد موارد مسجلة حالياً",
+      });
+    }
 
     return `
-      <div class="card overflow-x-auto">
-        <table class="admin-table w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
-          <th class="py-2">العنوان</th><th>المادة</th><th>النوع</th><th>المالك</th><th>الحجم</th><th>إجراءات</th></tr></thead><tbody>
-          ${list.map((resource) => `
-            <tr class="border-b border-ov/60">
-              <td class="py-2 font-semibold">${e(resource.title)}</td>
-              <td>${e(resource.subject?.name || store.getSubjectName(resource.subject?.id))}</td>
-              <td>${e(resource.category || "—")}</td>
-              <td>${e(resource.uploader?.fullName || "—")}</td>
-              <td class="mono">${utils.formatFileSize(resource.fileSize)}</td>
-              <td class="flex gap-1 py-2">
-                <button class="btn2 !px-2 !py-1" onclick="App.openFile('${resource.id}')">فتح</button>
-                <button class="btn2 !px-2 !py-1 !text-er" onclick="App.confirmDelete('resource','${resource.id}',this)">حذف</button>
-              </td>
-            </tr>`).join("")}
-        </tbody></table>
+      <div class="q-table-wrap">
+        <table class="q-table">
+          <thead>
+            <tr>
+              <th>العنوان</th>
+              <th>المقرر</th>
+              <th>النوع</th>
+              <th>المساهم</th>
+              <th>الحجم</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${list
+              .map((resource) => {
+                const cat = utils.categoryMeta(resource.category);
+                return `
+                  <tr>
+                    <td style="font-weight: 500;">${e(resource.title)}</td>
+                    <td>${e(resource.subject?.name || store.getSubjectName(resource.subject?.id))}</td>
+                    <td><span class="q-chip q-chip--${e(cat.tone)}">${e(cat.label)}</span></td>
+                    <td>${e(resource.uploader?.fullName || "—")}</td>
+                    <td class="q-nums">${e(utils.formatFileSize(resource.fileSize))}</td>
+                    <td>
+                      <div class="q-table__actions">
+                        <button type="button" class="q-btn q-btn--secondary q-btn--sm" onclick="App.openPreview('${e(resource.id)}')">معاينة</button>
+                        <button type="button" class="q-btn q-btn--danger q-btn--sm" onclick="App.confirmDelete('resource','${e(resource.id)}',this)">حذف</button>
+                      </div>
+                    </td>
+                  </tr>
+                `;
+              })
+              .join("")}
+          </tbody>
+        </table>
       </div>
     `;
   }
 
+  function renderStudents() {
+    const rows = store.getState().adminStudents || [];
+    if (studentsLoadError) return ui.emptyState({ iconName: "error", title: "تعذر تحميل طلاب الدفعة", actionHtml: `<button type="button" class="q-btn q-btn--secondary q-btn--sm" onclick="App.retryManagedStudents()">إعادة المحاولة</button>` });
+    if (!studentsLoaded) {
+      loadManagedStudents();
+      return ui.emptyState({ iconName: "group", title: "جارٍ تحميل طلاب الدفعة" });
+    }
+    if (!rows.length) return ui.emptyState({ iconName: "group", title: "لا يوجد طلاب في هذه الدفعة" });
+    return `
+      <div class="q-table-wrap">
+        <table class="q-table">
+          <thead><tr><th>الطالب</th><th>الكود</th><th>سنة الالتحاق</th><th>المستوى</th><th>التخصص</th><th>ملفات مرفوعة</th><th>الحساب</th><th>إجراء</th></tr></thead>
+          <tbody>${rows.map((student) => `
+            <tr>
+              <td>${e(student.fullName)}<br /><small>${e(student.email)}</small></td>
+              <td class="q-nums">${e(student.studentCode)}</td>
+              <td class="q-nums">${e(student.enrollmentYear)}</td>
+              <td class="q-nums">${e(utils.levelLabel(student.suggestedLevel))}</td>
+              <td>${e(student.specialization?.name || "—")}</td>
+              <td class="q-nums">${e(student.uploadedFileCount)}</td>
+              <td>${student.isActive ? "نشط" : "موقوف"}</td>
+              <td><button type="button" class="q-btn q-btn--${student.isActive ? "danger" : "secondary"} q-btn--sm" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${student.isActive ? "إيقاف" : "تفعيل"}</button></td>
+            </tr>`).join("")}</tbody>
+        </table>
+      </div>`;
+  }
+
+  function renderCohortAdminForm() {
+    const thisYear = new Date().getFullYear();
+    return `
+      <form class="q-panel q-form-grid" onsubmit="App.submitCohortAdmin(event)">
+        <h2 class="q-section-head__title">إنشاء أدمن دفعة</h2>
+        <p>تُحسب مواد الدفعة من المستوى المقترح لسنة الالتحاق.</p>
+        ${ui.field("الاسم الكامل", `<input class="q-input" name="fullName" required minlength="3" maxlength="150" />`)}
+        ${ui.field("البريد الإلكتروني", `<input class="q-input" name="email" type="email" required maxlength="256" />`)}
+        ${ui.field("كلمة المرور المؤقتة", `<input class="q-input" name="password" type="password" required minlength="8" autocomplete="new-password" />`)}
+        ${ui.field("الكود الجامعي", `<input class="q-input q-nums" name="studentCode" required pattern="[0-9]{8}" maxlength="8" />`)}
+        ${ui.field("سنة الالتحاق", `<input class="q-input q-nums" name="enrollmentYear" type="number" required min="2015" max="${thisYear}" />`)}
+        <button class="q-btn q-btn--primary" type="submit">إنشاء الحساب</button>
+      </form>`;
+  }
   function render() {
     if (!store.isAdmin()) {
-      return `<div class="card text-center py-12 text-mu">هذه الصفحة متاحة للمسؤولين فقط.</div>`;
+      return ui.emptyState({
+        iconName: "lock",
+        title: "هذه الصفحة مخصصة للمشرفين فقط",
+        desc: "تحقق من صلاحيات حسابك أو عد إلى المساحة الرئيسية.",
+        actionHtml: `<a href="#home" class="q-btn q-btn--primary q-btn--sm">العودة إلى الرئيسية</a>`,
+      });
     }
 
-    const tab = store.adminTab.get();
+    const cohortAdmin = store.isCohortAdmin();
+    const allowedTabs = cohortAdmin ? ["res", "students", "upload"] : ["res", "sub", "spec", "students", "cohortAdmin", "upload"];
+    let tab = store.adminTab.get();
+    if (!allowedTabs.includes(tab)) { tab = "res"; store.adminTab.set(tab); }
+    if (tab === "students") loadManagedStudents();
     const state = store.getState();
 
     return `
       <div>
-        <h1 class="text-2xl font-extrabold mb-4">لوحة الأدمن</h1>
-        <div class="flex flex-wrap gap-1 mb-5 bg-lo border border-ov rounded-xl p-1 w-fit">
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "res" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('res')">الملفات (${state.resources.length})</button>
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "sub" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('sub')">المواد (${state.subjects.length})</button>
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "spec" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('spec')">التخصصات (${state.specializations.length})</button>
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "upload" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('upload')">رفع ملف جديد</button>
+        <div class="q-page-head">
+          <h1 class="q-page-head__title">لوحة الإدارة</h1>
         </div>
-        ${tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : tab === "upload" ? window.CourseHub.features.upload.render() : renderResources()}
+
+        <div class="q-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected="${tab === "res" ? "true" : "false"}" class="q-tab ${tab === "res" ? "is-active" : ""}" onclick="App.setAdminTab('res')"><span>الموارد</span></button>
+          <button type="button" role="tab" aria-selected="${tab === "students" ? "true" : "false"}" class="q-tab ${tab === "students" ? "is-active" : ""}" onclick="App.setAdminTab('students')"><span>طلاب الدفعة</span><span class="q-tab__count">(${state.adminStudents.length})</span></button>
+          <button type="button" role="tab" aria-selected="${tab === "upload" ? "true" : "false"}" class="q-tab ${tab === "upload" ? "is-active" : ""}" onclick="App.setAdminTab('upload')"><span>رفع مورد</span></button>
+          ${!cohortAdmin ? `
+            <button type="button" role="tab" aria-selected="${tab === "sub" ? "true" : "false"}" class="q-tab ${tab === "sub" ? "is-active" : ""}" onclick="App.setAdminTab('sub')"><span>المقررات</span><span class="q-tab__count">(${state.subjects.length})</span></button>
+            <button type="button" role="tab" aria-selected="${tab === "spec" ? "true" : "false"}" class="q-tab ${tab === "spec" ? "is-active" : ""}" onclick="App.setAdminTab('spec')"><span>التخصصات</span><span class="q-tab__count">(${state.specializations.length})</span></button>
+            <button type="button" role="tab" aria-selected="${tab === "cohortAdmin" ? "true" : "false"}" class="q-tab ${tab === "cohortAdmin" ? "is-active" : ""}" onclick="App.setAdminTab('cohortAdmin')"><span>أدمنز الدفعات</span></button>
+          ` : ""}
+        </div>
+
+        ${tab === "upload" ? window.CourseHub.features.upload.render() : tab === "students" ? renderStudents() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
       </div>
     `;
   }
@@ -159,6 +308,43 @@ window.CourseHub.features.admin = (() => {
     utils.refresh();
   }
 
+  function retryManagedStudents() { studentsLoaded = false; studentsLoadError = ""; loadManagedStudents(); }
+
+  async function setManagedStudentActive(id, isActive, button) {
+    utils.setLoading(button, true, "...");
+    try {
+      await api.setStudentActive(id, isActive);
+      studentsLoaded = false;
+      await loadManagedStudents();
+      utils.toast(isActive ? "تم تفعيل الحساب" : "تم إيقاف الحساب", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذر تحديث الحساب", "err");
+      utils.setLoading(button, false);
+    }
+  }
+
+  async function submitCohortAdmin(event) {
+    event.preventDefault();
+    const form = event.target;
+    const button = form.querySelector('button[type="submit"]');
+    const values = Object.fromEntries(new FormData(form));
+    utils.setLoading(button, true, "جارٍ الإنشاء...");
+    try {
+      await api.createCohortAdmin({
+        fullName: String(values.fullName || "").trim(),
+        email: String(values.email || "").trim(),
+        password: String(values.password || ""),
+        studentCode: String(values.studentCode || "").trim(),
+        enrollmentYear: Number(values.enrollmentYear),
+      });
+      form.reset();
+      utils.toast("تم إنشاء أدمن الدفعة", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذر إنشاء الحساب", "err");
+    } finally {
+      utils.setLoading(button, false);
+    }
+  }
   function fillForm(form, values) {
     Object.entries(values).forEach(([key, value]) => {
       const input = form.elements[key];
@@ -173,18 +359,25 @@ window.CourseHub.features.admin = (() => {
     utils.setLoading(button, true, "...");
     try {
       let result = null;
-      if (kind === "resource") result = await api.deleteResource(id);
-      else if (kind === "subject") result = await api.deleteSubject(id);
-      else result = await api.deleteSpecialization(id);
+      if (kind === "resource") {
+        result = await api.deleteResource(id);
+        if (String(store.selectedResourceId.get()) === String(id)) {
+          store.selectedResourceId.set(null);
+        }
+      } else if (kind === "subject") {
+        result = await api.deleteSubject(id);
+      } else {
+        result = await api.deleteSpecialization(id);
+      }
       await data.loadAllData();
       utils.refresh();
       const message =
         kind === "subject" && result?.outcome === "deactivated"
-          ? "تم إيقاف نشاط المادة لوجود ملفات مرتبطة بها"
-          : "تم الحذف";
+          ? "تم إيقاف نشاط المقرر لوجود موارد مرتبطة به"
+          : "تم الحذف بنجاح";
       utils.toast(message, "ok");
     } catch (error) {
-      utils.toast(error.message || "فشل الحذف", "err");
+      utils.toast(error.message || "تعذر الحذف", "err");
       utils.setLoading(button, false);
     }
   }
@@ -211,7 +404,7 @@ window.CourseHub.features.admin = (() => {
       utils.refresh();
       utils.toast("تم حفظ التخصص", "ok");
     } catch (error) {
-      utils.toast(error.message || "فشل الحفظ", "err");
+      utils.toast(error.message || "تعذر الحفظ", "err");
     } finally {
       utils.setLoading(button, false);
     }
@@ -228,8 +421,10 @@ window.CourseHub.features.admin = (() => {
       description: sp.description || "",
       isActive: sp.isActive !== false,
     });
-    document.getElementById("spec-form-title").textContent = "تعديل التخصص";
-    form.querySelector('button[type="button"]').hidden = false;
+    const title = document.getElementById("spec-form-title");
+    if (title) title.textContent = "تعديل التخصص";
+    const cancelBtn = form.querySelector('button[type="button"]');
+    if (cancelBtn) cancelBtn.hidden = false;
     form.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
@@ -238,6 +433,7 @@ window.CourseHub.features.admin = (() => {
     if (!form) return;
     form.reset();
     if (form.elements.id) form.elements.id.value = "";
+    ui.syncDropdowns?.(form);
     const title = document.getElementById("spec-form-title");
     if (title) title.textContent = "إضافة تخصص";
     const cancelBtn = form.querySelector('button[type="button"]');
@@ -256,7 +452,6 @@ window.CourseHub.features.admin = (() => {
       semester: Number(values.semester),
     };
 
-    // Preserve additional specialization links when editing a multi-mapped subject.
     const existing = values.id ? store.getSubjectById(values.id) : null;
     const extraLinks = Array.isArray(existing?.specializations)
       ? existing.specializations.slice(1).map((link) => ({
@@ -292,9 +487,9 @@ window.CourseHub.features.admin = (() => {
       await data.loadAllData();
       cancelSubjectEdit();
       utils.refresh();
-      utils.toast("تم حفظ المادة", "ok");
+      utils.toast("تم حفظ المقرر", "ok");
     } catch (error) {
-      utils.toast(error.message || "فشل الحفظ", "err");
+      utils.toast(error.message || "تعذر الحفظ", "err");
     } finally {
       utils.setLoading(button, false);
     }
@@ -315,8 +510,11 @@ window.CourseHub.features.admin = (() => {
       semester: link.semester,
       isActive: subject.isActive !== false,
     });
-    document.getElementById("subject-form-title").textContent = "تعديل المادة";
-    form.querySelector('button[type="button"]').hidden = false;
+    ui.syncDropdowns?.(form);
+    const title = document.getElementById("subject-form-title");
+    if (title) title.textContent = "تعديل المقرر";
+    const cancelBtn = form.querySelector('button[type="button"]');
+    if (cancelBtn) cancelBtn.hidden = false;
     form.scrollIntoView({ behavior: "smooth", block: "center" });
   }
 
@@ -325,8 +523,9 @@ window.CourseHub.features.admin = (() => {
     if (!form) return;
     form.reset();
     if (form.elements.id) form.elements.id.value = "";
+    ui.syncDropdowns?.(form);
     const title = document.getElementById("subject-form-title");
-    if (title) title.textContent = "إضافة مادة";
+    if (title) title.textContent = "إضافة مقرر";
     const cancelBtn = form.querySelector('button[type="button"]');
     if (cancelBtn) cancelBtn.hidden = true;
   }
@@ -342,6 +541,9 @@ window.CourseHub.features.admin = (() => {
       submitSubject,
       editSubject,
       cancelSubjectEdit,
+      setManagedStudentActive,
+      submitCohortAdmin,
+      retryManagedStudents,
     },
   };
 })();

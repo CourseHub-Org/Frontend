@@ -1,132 +1,75 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CourseHub · جامعة 6 أكتوبر</title>
-  <link rel="icon" type="image/svg+xml" href="assets/o6u-logo.svg" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CourseHub — جامعة 6 أكتوبر</title>
+  <link rel="icon" href="assets/o6u-logo.svg" type="image/svg+xml" />
 
-  <!-- Google Fonts: Cairo for headings, IBM Plex Sans Arabic for body, JetBrains Mono for numbers/meta -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap"
-    rel="stylesheet"
-  />
-  <!-- Material Symbols icons (used via the .i helper class) -->
-  <link
-    href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block"
-    rel="stylesheet"
-  />
-
-  <!-- Tailwind CSS (CDN) for utility classes used in templates -->
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
-    /**
-     * Tailwind theme extension — October 6 University (O6U) palette.
-     * Keep these tokens in sync with the CSS custom properties in css/base.css.
-     */
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            p: '#142B52',     // O6U deep academic navy
-            pc: '#1E3D73',    // O6U navy hover
-            s: '#E56E29',     // O6U sunset orange accent
-            b: '#007AB8',     // O6U Nile cerulean accent
-            sv: '#E6EEF9',    // soft navy surface
-            bg: '#F5F7FB',    // crisp academic canvas
-            lo: '#EDF1F8',    // light surface
-            ov: '#D6DFEC',    // subtle navy-tinted outline
-            mu: '#526075',    // muted slate text
-            ok: '#15803D',    // success
-            er: '#C62828',    // error/danger
-          },
-          fontFamily: {
-            sans: ['"IBM Plex Sans Arabic"', 'sans-serif'],
-          },
-        },
-      },
-    };
+    (function () {
+      try {
+        var saved = localStorage.getItem("qalam_theme");
+        var theme = saved === "dark" || saved === "light" ? saved : "light";
+        document.documentElement.setAttribute("data-theme", theme);
+      } catch (_) {}
+    })();
   </script>
 
-  <!-- Split styles: base -> layout -> shared components -> features -> utilities -->
-  <link rel="stylesheet" href="css/base.css?v=o6u1" />
-  <link rel="stylesheet" href="css/layout.css?v=o6u1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,400,0,0" rel="stylesheet" />
 
-  <!-- Shared components -->
-  <link rel="stylesheet" href="css/components/cards.css?v=o6u1" />
-  <link rel="stylesheet" href="css/components/buttons.css?v=o6u1" />
-  <link rel="stylesheet" href="css/components/forms.css?v=o6u3" />
-  <link rel="stylesheet" href="css/components/pills.css?v=o6u1" />
-  <link rel="stylesheet" href="css/components/tags.css?v=o6u1" />
-  <link rel="stylesheet" href="css/components/toast.css?v=o6u1" />
+  <link rel="stylesheet" href="css/tokens.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <link rel="stylesheet" href="css/features/upload.css" />
 
-  <!-- One stylesheet per feature -->
-  <link rel="stylesheet" href="css/features/home.css?v=o6u1" />
-  <link rel="stylesheet" href="css/features/auth.css?v=o6u1" />
-  <link rel="stylesheet" href="css/features/login.css?v=o6u1" />
-  <link rel="stylesheet" href="css/features/register.css?v=o6u1" />
-  <link rel="stylesheet" href="css/features/subjects.css?v=o6u1" />
-  <link rel="stylesheet" href="css/features/resources.css?v=o6u2" />
-  <link rel="stylesheet" href="css/features/upload.css?v=o6u1" />
-  <link rel="stylesheet" href="css/features/profile.css?v=o6u2" />
-  <link rel="stylesheet" href="css/features/admin.css?v=o6u1" />
-
-  <!-- Generic helpers last so they can override feature rules -->
-  <link rel="stylesheet" href="css/utilities.css?v=o6u2" />
-
-  <!--
-    BACKEND BASE URL
-    Configured to the deployed CourseHub API (HTTPS for GitHub Pages).
-  -->
-  <script>window.CH_API_BASE_URL = "https://coursehub-app.runasp.net";</script>
+  <script>
+    window.CH_API_BASE_URL = "https://coursehub-app.runasp.net";
+  </script>
 </head>
 <body>
-  <!-- ==================== HEADER ==================== -->
-  <header class="site-header">
-    <div id="header-content" class="site-header__inner"></div>
-  </header>
+  <div id="shell" class="q-shell">
+    <aside id="sidebar" class="q-sidebar" aria-label="التنقل الرئيسي"></aside>
+    <div id="mobile-backdrop" class="q-backdrop" hidden onclick="App.closeMobileNav()"></div>
 
-  <!-- ==================== MAIN APP CONTENT ==================== -->
-  <main id="app" class="app-main"></main>
-
-  <!-- ==================== FOOTER ==================== -->
-  <footer class="site-footer">
-    <div class="site-footer__inner">
-      <div class="flex items-center gap-2.5">
-        <img src="assets/o6u-logo.svg" alt="شعار جامعة 6 أكتوبر" class="w-7 h-6 object-contain" />
-        <span class="font-semibold text-p">CourseHub · جامعة 6 أكتوبر</span>
+    <div class="q-main-wrap">
+      <header id="topbar" class="q-topbar"></header>
+      <div class="q-workspace-body">
+        <main class="q-content">
+          <div id="app" class="q-content__inner"></div>
+        </main>
+        <aside id="preview-pane" class="q-preview-pane" hidden aria-label="معاينة المورد"></aside>
       </div>
-      <span>كلية نظم المعلومات وعلوم الحاسب · October 6 University</span>
     </div>
-  </footer>
+  </div>
 
-  <!-- ==================== TOAST NOTIFICATION ==================== -->
-  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="command-palette" class="q-cmd-overlay" hidden onclick="if(event.target===this) App.closeCommandPalette()"></div>
+  <div id="toast" class="q-toast" role="status" aria-live="polite"></div>
 
-  <!-- ==================== APP MODULES (vanilla JS) ==================== -->
-  <!-- Core layer -->
-  <script src="js/config.js?v=guest-live-1"></script>
-  <script src="js/utils.js?v=guest-live-1"></script>
-  <script src="js/api.js?v=o6u5-live-1"></script>
-  <script src="js/store.js?v=o6u3-live-1"></script>
-  <script src="js/ui.js?v=guest-live-1"></script>
-  <script src="js/data.js?v=guest-live-1"></script>
+  <!-- النواة والاتصال بالخادم -->
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/ui.js"></script>
 
-  <!-- Feature modules: one file per area -->
-  <script src="js/features/home.js?v=guest-live-1"></script>
-  <script src="js/features/login.js?v=guest-live-1"></script>
-  <script src="js/features/register.js?v=guest-live-1"></script>
-  <script src="js/features/auth.js?v=guest-live-1"></script>
-  <script src="js/features/resources.js?v=o6u5-live-1"></script>
-  <script src="js/features/subjects.js?v=guest-live-1"></script>
-  <script src="js/features/upload.js?v=o6u4-live-1"></script>
-  <script src="js/features/profile.js?v=guest-live-1"></script>
-  <script src="js/features/admin.js?v=guest-live-1"></script>
+  <!-- الصفحات والميزات -->
+  <script src="js/features/home.js"></script>
+  <script src="js/features/login.js"></script>
+  <script src="js/features/register.js"></script>
+  <script src="js/features/auth.js"></script>
+  <script src="js/features/subjects.js"></script>
+  <script src="js/features/resources.js"></script>
+  <script src="js/features/upload.js"></script>
+  <script src="js/features/profile.js"></script>
+  <script src="js/features/admin.js"></script>
 
-  <!-- Routing + bootstrap (must be last) -->
-  <script src="js/router.js?v=guest-live-1"></script>
-  <script src="js/init.js?v=guest-live-1"></script>
+  <!-- التوجيه والتهيئة -->
+  <script src="js/router.js"></script>
+  <script src="js/init.js"></script>
 </body>
 </html>

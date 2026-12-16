@@ -1,79 +1,101 @@
 /**
- * Feature: Home
- * October 6 University (O6U) academic landing page.
+ * Feature: Home — Public courses & latest resources
  */
 
 window.CourseHub = window.CourseHub || {};
 window.CourseHub.features = window.CourseHub.features || {};
 
 window.CourseHub.features.home = (() => {
-  const { escapeHtml: e, icon } = window.CourseHub.utils;
   const store = window.CourseHub.store;
+  const utils = window.CourseHub.utils;
+  const ui = window.CourseHub.ui;
+  const { escapeHtml: e, icon } = utils;
 
-  function render() {
-    const user = store.getCurrentUser();
-    const state = store.getState();
-    const firstName = e(user?.fullName?.split(" ")[0] || "طالب O6U");
+  function renderCourseCard(subject) {
+    const count = store.countResourcesForSubject(subject.id);
+    const pinned = store.isPinnedSubject(subject.id);
 
     return `
-      <section class="hero relative overflow-hidden rounded-3xl">
-        <img src="assets/o6u-logo.svg" alt="" aria-hidden="true" class="hero__watermark" />
-        <div class="relative grid md:grid-cols-[1.25fr_.75fr] gap-8 items-center">
-          <div>
-            <div class="hero__eyebrow">
-              <img src="assets/o6u-logo.svg" alt="" aria-hidden="true" class="w-5 h-4 object-contain" />
-              <span>جامعة 6 أكتوبر · كلية نظم المعلومات وعلوم الحاسب</span>
-            </div>
-            <h1 class="text-3xl md:text-4xl font-extrabold mt-4 leading-tight text-white">
-              ${user ? `أهلاً ${firstName}، ` : ""}مكتبة <span class="text-[#FFB07C]">O6U</span> الدراسية
-            </h1>
-            <p class="mt-3 text-sm md:text-base text-white/80 max-w-xl leading-relaxed">
-              تصفّح مقرراتك حسب التخصص والمستوى الدراسي، واطّلع على المحاضرات والملخصات والامتحانات السابقة في مكان واحد.
-            </p>
-            <div class="mt-6 flex flex-wrap gap-2.5">
-              <a href="#subjects" class="btn-accent">${icon("menu_book")} تصفّح المواد</a>
-              <a href="#resources" class="btn-hero-ghost">${icon("search")} مكتبة الملفات</a>
-              ${!user ? `<a href="#auth" class="btn-hero-ghost">${icon("login")} تسجيل الدخول</a>` : ""}
-            </div>
-          </div>
+      <div class="q-course-card">
+        <div class="q-course-card__top">
+          <a href="#subject/${e(subject.id)}" class="academic-code">${e(subject.code || "مقرر")}</a>
+          <button
+            type="button"
+            class="q-btn q-btn--icon ${pinned ? "q-bookmark-btn is-saved" : ""}"
+            title="${pinned ? "إلغاء التثبيت" : "تثبيت"}"
+            aria-label="${pinned ? "إلغاء التثبيت" : "تثبيت"}"
+            onclick="App.togglePinSubject('${e(subject.id)}')"
+          >
+            ${icon("push_pin", "q-icon--sm")}
+          </button>
+        </div>
+        <a href="#subject/${e(subject.id)}" class="q-course-card__title">${e(subject.name)}</a>
+        <div class="meta-line">
+          <span>${e(store.subjectYear(subject))}</span>
+          <span class="meta-dot">·</span>
+          <span class="q-nums">${count} مورد</span>
+        </div>
+      </div>
+    `;
+  }
 
-          <div class="grid grid-cols-2 gap-3">
-            <div class="hero-stat">
-              <div class="hero-stat__value">${state.subjects.length}</div>
-              <div class="hero-stat__label">مقرر دراسي</div>
-            </div>
-            <div class="hero-stat">
-              <div class="hero-stat__value">${state.resources.length}</div>
-              <div class="hero-stat__label">ملف PDF</div>
-            </div>
-            <div class="hero-stat">
-              <div class="hero-stat__value">${state.specializations.length}</div>
-              <div class="hero-stat__label">تخصص أكاديمي</div>
-            </div>
-            <div class="hero-stat">
-              <div class="hero-stat__value">4</div>
-              <div class="hero-stat__label">مستويات دراسية</div>
-            </div>
+  function render() {
+    const state = store.getState();
+    const user = store.getCurrentUser();
+    const pinned = store.getPinnedSubjects();
+    const featuredCourses = (pinned.length ? pinned : state.subjects).slice(0, 4);
+    const recentResources = store.sortResources(state.resources, "newest").slice(0, 6);
+
+    return `
+      <div>
+        <div class="q-page-head">
+          <h1 class="q-page-head__title">${user ? `مرحباً، ${e(user.fullName)}` : "الرئيسية"}</h1>
+          <div class="q-page-head__actions">
+            <a href="#upload" class="q-btn q-btn--primary">
+              ${icon("add", "q-icon--sm")}
+              <span>رفع مورد</span>
+            </a>
           </div>
         </div>
-      </section>
 
-      <div class="mt-7 grid md:grid-cols-3 gap-4">
-        <a href="#subjects" class="card feature-card">
-          <div class="feature-card__icon feature-card__icon--navy">${icon("account_tree")}</div>
-          <h3 class="font-bold text-p mt-3">مقررات O6U بالتخصص</h3>
-          <p class="text-xs text-mu mt-1.5 leading-relaxed">تنظيم واضح للمواد حسب التخصص والسنة والفصل الدراسي.</p>
-        </a>
-        <a href="#resources" class="card feature-card">
-          <div class="feature-card__icon feature-card__icon--blue">${icon("description")}</div>
-          <h3 class="font-bold text-p mt-3">محاضرات وملخصات وامتحانات</h3>
-          <p class="text-xs text-mu mt-1.5 leading-relaxed">ابحث بسرعة وعاين ملفات PDF أو نزّلها مباشرة للمذاكرة.</p>
-        </a>
-        <a href="${store.canUpload() ? (store.isAdmin() ? "#admin" : "#upload") : "#auth"}" class="card feature-card">
-          <div class="feature-card__icon feature-card__icon--orange">${icon("upload_file")}</div>
-          <h3 class="font-bold text-p mt-3">${store.isAdmin() ? "رفع الملفات كمسؤول" : "ساهم مع دفعتك"}</h3>
-          <p class="text-xs text-mu mt-1.5 leading-relaxed">${store.isAdmin() ? "أضف المحاضرات والملخصات والامتحانات إلى مكتبة الجامعة." : "شارك ملخصاتك وامتحاناتك السابقة لمساعدة طلاب الجامعة."}</p>
-        </a>
+        <section style="margin-block-end: 28px;">
+          <div class="q-section-head">
+            <h2 class="q-section-head__title">${pinned.length ? "المقررات المثبتة" : "المقررات"}</h2>
+            <a href="#subjects" class="q-section-head__link">
+              <span>الكل</span>
+              ${icon("chevron_left", "q-icon--sm")}
+            </a>
+          </div>
+
+          ${
+            featuredCourses.length
+              ? `<div class="q-course-grid">${featuredCourses.map(renderCourseCard).join("")}</div>`
+              : ui.emptyState({
+                  iconName: "menu_book",
+                  title: "لا توجد مقررات بعد",
+                })
+          }
+        </section>
+
+        <section>
+          <div class="q-section-head">
+            <h2 class="q-section-head__title">أحدث الموارد</h2>
+            <a href="#resources" class="q-section-head__link">
+              <span>الكل</span>
+              ${icon("chevron_left", "q-icon--sm")}
+            </a>
+          </div>
+
+          ${
+            recentResources.length
+              ? `<div class="q-list q-list--framed">${recentResources.map((r) => ui.renderResourceRow(r)).join("")}</div>`
+              : ui.emptyState({
+                  iconName: "folder_open",
+                  title: "لا توجد موارد بعد",
+                  actionHtml: `<a href="#upload" class="q-btn q-btn--primary q-btn--sm">رفع مورد جديد</a>`,
+                })
+          }
+        </section>
       </div>
     `;
   }
