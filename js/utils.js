@@ -42,6 +42,14 @@ window.CourseHub.utils = (() => {
     return Math.max(1, Math.round(bytes / 1024)) + " KB";
   }
 
+  /** Only display a complete calendar year, never legacy values like 4 or 66. */
+  function formatAcademicYear(value) {
+    if (value === null || value === undefined || value === "") return "";
+    const year = Number(value);
+    const maxYear = new Date().getFullYear() + 1;
+    return Number.isInteger(year) && year >= 2000 && year <= maxYear ? String(year) : "";
+  }
+
   /** Toast notification types: ok | err | info. */
   function toast(message, type = "info") {
     const host = document.getElementById("toast") || (() => {
@@ -158,6 +166,7 @@ window.CourseHub.utils = (() => {
     escapeHtml,
     icon,
     formatFileSize,
+    formatAcademicYear,
     toast,
     setLoading,
     downloadBlob,

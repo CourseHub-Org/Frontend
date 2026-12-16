@@ -506,12 +506,13 @@ window.CourseHub.features.admin = (() => {
   function renderResourceEditor(resource) {
     const categories = ui.optionsHtml(config.CATEGORIES, resource.category);
     const subjects = ui.optionsHtml((store.getState().subjects || []).map((subject) => [subject.id, `${subject.code} · ${subject.name}`]), resource.subject?.id);
+    const academicYearMax = new Date().getFullYear() + 1;
     return `<tr><td colspan="6" class="p-3"><form class="card grid md:grid-cols-2 gap-3" onsubmit="App.submitResourceMetadata(event)">
       <input type="hidden" name="id" value="${e(resource.id)}">
       ${ui.field("العنوان", `<input class="input" name="title" required maxlength="200" value="${e(resource.title)}">`)}
       ${ui.field("النوع", `<select class="input" name="category" required>${categories}</select>`)}
       ${ui.field("المادة", `<select class="input" name="subjectId" required>${subjects}</select>`)}
-      ${ui.field("السنة الدراسية", `<input class="input" type="number" name="academicYear" min="1" max="2100" value="${e(resource.academicYear ?? "")}">`)}
+      ${ui.field("السنة الدراسية", `<input class="input" type="number" name="academicYear" min="2000" max="${academicYearMax}" step="1" inputmode="numeric" value="${e(utils.formatAcademicYear(resource.academicYear))}">`)}
       <div class="md:col-span-2">${ui.field("الوصف", `<textarea class="input" name="description" rows="2" maxlength="1000">${e(resource.description || "")}</textarea>`)}</div>
       <div class="md:col-span-2 flex gap-2"><button class="btn2" type="submit">حفظ التعديلات</button><button class="btn2" type="button" onclick="App.cancelResourceMetadataEdit()">إلغاء</button></div>
     </form></td></tr>`;

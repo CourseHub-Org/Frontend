@@ -153,6 +153,7 @@ window.CourseHub.features.resources = (() => {
   function resourceCard(resource, showAdminActions = false) {
     const fileName = resource.fileName || "file.pdf";
     const extension = (fileName.split(".").pop() || "PDF").toUpperCase();
+    const academicYear = utils.formatAcademicYear(resource.academicYear);
     // DELETE /api/resources/{id} is Admin-only per backend API spec.
     const canDelete = showAdminActions && store.isAdmin();
 
@@ -171,7 +172,7 @@ window.CourseHub.features.resources = (() => {
 
         <div class="flex flex-wrap gap-1.5">
           <span class="${categoryTagClass(resource.category)}">${e(categoryLabel(resource.category))}</span>
-          ${resource.academicYear ? `<span class="tag">${e(resource.academicYear)}</span>` : ""}
+          ${academicYear ? `<span class="tag">${e(academicYear)}</span>` : ""}
           ${uploaderTag(resource)}
         </div>
 
