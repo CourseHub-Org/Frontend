@@ -38,6 +38,7 @@ window.CourseHub.api = (() => {
 
   /** Shared in-flight refresh promise to avoid rotating-cookie races. */
   let refreshPromise = null;
+  let sessionExpiryHandled = false;
 
   function getBaseUrl() {
     return String(
@@ -55,6 +56,7 @@ window.CourseHub.api = (() => {
 
   function setAccessToken(token) {
     accessToken = token || null;
+    if (accessToken) sessionExpiryHandled = false;
     try {
       const key = window.CourseHub.config.TOKEN_KEY;
       if (token) localStorage.setItem(key, token);
@@ -62,6 +64,22 @@ window.CourseHub.api = (() => {
     } catch (_) {
       /* Storage may be unavailable. */
     }
+  }
+
+  function handleExpiredSession() {
+    setAccessToken(null);
+    if (sessionExpiryHandled) return;
+    sessionExpiryHandled = true;
+    window.CourseHub.store?.setGuestMode(false);
+    window.CourseHub.store?.setCurrentUser(null);
+    window.CourseHub.store?.authTab?.set("login");
+    window.CourseHub.utils?.toast("انتهت جلستك. سجّل الدخول مرة أخرى للمتابعة.", "err");
+    if (window.location.hash !== "#auth") window.location.hash = "auth";
+    else window.CourseHub.utils?.refresh();
+  }
+
+  function isExpiredRefreshError(error) {
+    return error?.status === 401 || error?.code === "refresh_token_invalid";
   }
 
   function url(path) {
@@ -174,8 +192,9 @@ window.CourseHub.api = (() => {
       try {
         await refreshToken();
         return request(path, { method, body, omitAuth, retry: false, unwrap });
-      } catch (_) {
-        setAccessToken(null);
+      } catch (refreshError) {
+        if (refreshError?.code === "session_expired") handleExpiredSession();
+        throw refreshError;
       }
     }
 
@@ -313,7 +332,13 @@ window.CourseHub.api = (() => {
         return result;
       })
       .catch((error) => {
-        setAccessToken(null);
+        if (isExpiredRefreshError(error)) {
+          setAccessToken(null);
+          const expired = new Error("انتهت الجلسة. سجّل الدخول مرة أخرى للمتابعة.");
+          expired.status = 401;
+          expired.code = "session_expired";
+          throw expired;
+        }
         throw error;
       })
       .finally(() => {
@@ -538,8 +563,9 @@ window.CourseHub.api = (() => {
       try {
         await refreshToken();
         return downloadResource(id, inline, false);
-      } catch (_) {
-        setAccessToken(null);
+      } catch (refreshError) {
+        if (refreshError?.code === "session_expired") handleExpiredSession();
+        throw refreshError;
       }
     }
 
