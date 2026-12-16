@@ -72,7 +72,7 @@
 
   <!-- One stylesheet per feature -->
   <link rel="stylesheet" href="css/features/home.css?v=o6u1" />
-  <link rel="stylesheet" href="css/features/auth.css?v=o6u1" />
+  <link rel="stylesheet" href="css/features/auth.css?v=google-signup-1" />
   <link rel="stylesheet" href="css/features/login.css?v=o6u1" />
   <link rel="stylesheet" href="css/features/register.css?v=o6u1" />
   <link rel="stylesheet" href="css/features/subjects.css?v=smart-subject-search-1" />
@@ -90,6 +90,8 @@
     Configured to the deployed CourseHub API (HTTPS for GitHub Pages).
   -->
   <script>window.CH_API_BASE_URL = "https://coursehub-app.runasp.net";</script>
+  <script>window.CH_GOOGLE_CLIENT_ID = "";</script>
+  <script src="https://accounts.google.com/gsi/client" async defer onload="window.CourseHub?.features?.googleAuth?.renderButton()"></script>
 </head>
 <body>
   <!-- ==================== HEADER ==================== -->
@@ -118,7 +120,7 @@
   <!-- Core layer -->
   <script src="js/config.js?v=cohort-admin-1"></script>
   <script src="js/utils.js?v=guest-live-1"></script>
-  <script src="js/api.js?v=student-admin-detail-1"></script>
+  <script src="js/api.js?v=google-signup-1"></script>
   <script src="js/store.js?v=dedupe-specializations-1"></script>
   <script src="js/ui.js?v=dark-mode-1"></script>
   <script src="js/data.js?v=guest-live-1"></script>
@@ -126,8 +128,9 @@
   <!-- Feature modules: one file per area -->
   <script src="js/features/home.js?v=guest-live-1"></script>
   <script src="js/features/login.js?v=guest-live-1"></script>
-  <script src="js/features/register.js?v=dedupe-specializations-1"></script>
-  <script src="js/features/auth.js?v=guest-live-1"></script>
+  <script src="js/features/register.js?v=google-signup-1"></script>
+  <script src="js/features/google-auth.js?v=google-signup-1"></script>
+  <script src="js/features/auth.js?v=google-signup-1"></script>
   <script src="js/features/resources.js?v=uploader-profile-1"></script>
   <script src="js/features/subjects.js?v=subject-category-filter-1"></script>
   <script src="js/features/upload.js?v=public-upload-nav-1"></script>

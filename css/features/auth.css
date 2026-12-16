@@ -15,3 +15,9 @@
 .auth-tabs button {
   transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 }
+
+.auth-social { display: grid; justify-items: center; gap: .85rem; margin-top: 1rem; }
+.auth-social-divider { display: flex; align-items: center; gap: .75rem; width: 100%; color: var(--color-muted); font-size: .75rem; }
+.auth-social-divider::before,
+.auth-social-divider::after { flex: 1; height: 1px; content: ""; background: var(--color-outline); }
+.google-signin-button { min-height: 42px; }

@@ -23,6 +23,8 @@ window.CourseHub.api = (() => {
     "/api/auth/login",
     "/api/auth/register",
     "/api/auth/refresh",
+    "/api/auth/google",
+    "/api/auth/google/register",
   ]);
 
   let accessToken = null;
@@ -240,6 +242,28 @@ window.CourseHub.api = (() => {
       omitAuth: true,
       retry: false,
     });
+  }
+
+  async function googleSignIn(idToken) {
+    const result = await request("/api/auth/google", {
+      method: "POST",
+      body: { idToken },
+      omitAuth: true,
+      retry: false,
+    });
+    if (result?.accessToken) setAccessToken(result.accessToken);
+    return result;
+  }
+
+  async function completeGoogleRegistration(data) {
+    const result = await request("/api/auth/google/register", {
+      method: "POST",
+      body: data,
+      omitAuth: true,
+      retry: false,
+    });
+    if (result?.accessToken) setAccessToken(result.accessToken);
+    return result;
   }
 
   /** POST /api/auth/login */
@@ -496,6 +520,8 @@ window.CourseHub.api = (() => {
     // auth
     registerStudent,
     login,
+    googleSignIn,
+    completeGoogleRegistration,
     refreshToken,
     logout,
     getCurrentUser,

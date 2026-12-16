@@ -16,7 +16,7 @@ window.CourseHub.features.auth = (() => {
     const isRegister = store.authTab.get() === "register";
     const features = window.CourseHub.features;
 
-    return `
+    const markup = `
       <div class="max-w-md mx-auto">
         <div class="auth-o6u-header">
           <img src="assets/o6u-logo.svg" alt="شعار جامعة 6 أكتوبر" class="w-16 h-14 object-contain mx-auto" />
@@ -28,8 +28,15 @@ window.CourseHub.features.auth = (() => {
           <button class="flex-1 py-2 rounded-lg text-sm font-semibold ${isRegister ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAuthTab('register')">إنشاء حساب</button>
         </div>
         ${isRegister ? features.register.render() : features.login.render()}
+        <div class="auth-social">
+          <div class="auth-social-divider"><span>أو</span></div>
+          <div id="google-signin-button" class="google-signin-button" dir="ltr" hidden></div>
+          <p id="google-signin-config-note" class="text-xs text-mu text-center" hidden>تسجيل Google غير مفعّل بعد.</p>
+        </div>
       </div>
     `;
+    queueMicrotask(() => features.googleAuth?.renderButton());
+    return markup;
   }
 
   function setAuthTab(tab) {
@@ -45,6 +52,16 @@ window.CourseHub.features.auth = (() => {
     if (header && window.CourseHub.router) {
       header.innerHTML = ui.header(window.CourseHub.router.currentRoute());
     }
+  }
+
+  async function completeGoogleLogin(result, message = "تم تسجيل الدخول بحساب Google بنجاح.") {
+    store.setGuestMode(false);
+    if (result?.user) store.setCurrentUser(result.user);
+    await window.CourseHub.data.loadAllData();
+    utils.resetResourceFiltersFromUser();
+    utils.toast(message, "ok");
+    if (location.hash === "#home") utils.refresh();
+    else location.hash = "home";
   }
 
   async function loadCurrentUser() {
@@ -96,5 +113,6 @@ window.CourseHub.features.auth = (() => {
     render,
     loadCurrentUser,
     actions: { setAuthTab, logout },
+    completeGoogleLogin,
   };
 })();

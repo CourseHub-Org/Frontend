@@ -15,6 +15,7 @@ window.CourseHub.features.register = (() => {
 
   let loadingSpecs = false;
   let specsError = "";
+  let googleRegistration = null;
 
   function buildSpecializationOptions(list) {
     list = store.getUniqueSpecializations(list);
@@ -74,6 +75,7 @@ window.CourseHub.features.register = (() => {
   }
 
   function render() {
+    if (googleRegistration) return renderGoogleRegistration();
     const list = store.getUniqueSpecializations();
     const currentYear = new Date().getFullYear();
 
@@ -103,6 +105,41 @@ window.CourseHub.features.register = (() => {
     `;
   }
 
+  function renderGoogleRegistration() {
+    const list = store.getUniqueSpecializations();
+    const currentYear = new Date().getFullYear();
+    return `
+      <form class="card grid gap-3" onsubmit="App.submitRegister(event)">
+        <div class="text-center mb-1"><h2 class="text-lg font-bold">أكمل بيانات الطالب</h2>
+          <p class="text-xs text-mu mt-1">${e(googleRegistration.fullName)} · ${e(googleRegistration.email)}</p>
+        </div>
+        ${ui.field("الرقم الجامعي (8 أرقام)", `<input class="input" name="studentCode" required pattern="[0-9]{8}" maxlength="8" inputmode="numeric" dir="ltr">`)}
+        ${ui.field("سنة القبول", `<input class="input" type="number" name="enrollmentYear" required min="2015" max="${Math.max(2100, currentYear)}" value="${currentYear}">`)}
+        ${ui.field("التخصص", `<select class="input" id="register-specialization" name="specializationId" required ${list.length === 0 ? "disabled" : ""}>${buildSpecializationOptions(list)}</select>
+          <div id="register-spec-status" class="text-[11px] mt-1" ${specsError ? "" : "hidden"}>${e(specsError)}</div>`)}
+        <button class="btn justify-center mt-1" type="submit">إنشاء الحساب باستخدام Google</button>
+        <button class="btn2 justify-center" type="button" onclick="App.cancelGoogleRegistration()">رجوع</button>
+      </form>
+    `;
+  }
+
+  function beginGoogleRegistration(idToken, profile) {
+    googleRegistration = {
+      idToken,
+      email: profile?.email || "",
+      fullName: profile?.fullName || profile?.name || "",
+    };
+    store.authTab.set("register");
+    utils.refresh();
+    ensureSpecializations(false);
+  }
+
+  function cancelGoogleRegistration() {
+    googleRegistration = null;
+    store.authTab.set("login");
+    utils.refresh();
+  }
+
   async function reloadSpecializations() {
     await ensureSpecializations(true);
   }
@@ -120,6 +157,18 @@ window.CourseHub.features.register = (() => {
     utils.setLoading(button, true, "جارٍ إنشاء الحساب...");
 
     try {
+      if (googleRegistration) {
+        const result = await api.completeGoogleRegistration({
+          idToken: googleRegistration.idToken,
+          studentCode: String(formData.studentCode || "").trim(),
+          enrollmentYear: Number(formData.enrollmentYear),
+          specializationId: Number(formData.specializationId),
+        });
+        googleRegistration = null;
+        await window.CourseHub.features.auth.completeGoogleLogin(result, "تم إنشاء الحساب وتسجيل الدخول بحساب Google.");
+        return;
+      }
+
       await api.registerStudent({
         fullName: String(formData.fullName || "").trim(),
         email: String(formData.email || "").trim(),
@@ -141,6 +190,6 @@ window.CourseHub.features.register = (() => {
   return {
     render,
     ensureSpecializations,
-    actions: { submitRegister, reloadSpecializations },
+    actions: { submitRegister, reloadSpecializations, beginGoogleRegistration, cancelGoogleRegistration },
   };
 })();

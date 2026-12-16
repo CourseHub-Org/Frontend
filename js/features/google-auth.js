@@ -1,0 +1,69 @@
+/** Google Identity Services login and student registration handoff. */
+window.CourseHub = window.CourseHub || {};
+window.CourseHub.features = window.CourseHub.features || {};
+
+window.CourseHub.features.googleAuth = (() => {
+  const api = window.CourseHub.api;
+  const utils = window.CourseHub.utils;
+  let initializedClientId = "";
+  let submitting = false;
+
+  function renderButton() {
+    const host = document.getElementById("google-signin-button");
+    const setupNote = document.getElementById("google-signin-config-note");
+    if (!host) return;
+
+    const clientId = String(window.CH_GOOGLE_CLIENT_ID || "").trim();
+    if (!clientId) {
+      host.hidden = true;
+      if (setupNote) setupNote.hidden = false;
+      return;
+    }
+    if (!window.google?.accounts?.id) return;
+
+    if (initializedClientId !== clientId) {
+      window.google.accounts.id.initialize({
+        client_id: clientId,
+        callback: handleCredential,
+        auto_select: false,
+      });
+      initializedClientId = clientId;
+    }
+
+    host.hidden = false;
+    if (setupNote) setupNote.hidden = true;
+    host.innerHTML = "";
+    const isRegister = window.CourseHub.store.authTab.get() === "register";
+    window.google.accounts.id.renderButton(host, {
+      type: "standard",
+      theme: "outline",
+      size: "large",
+      text: isRegister ? "signup_with" : "signin_with",
+      shape: "rectangular",
+      locale: "ar",
+      width: Math.max(220, Math.floor(host.getBoundingClientRect().width || 360)),
+    });
+  }
+
+  async function handleCredential(response) {
+    if (submitting) return;
+    const idToken = String(response?.credential || "");
+    if (!idToken) return utils.toast("لم نستلم بيانات تسجيل الدخول من Google.", "err");
+
+    submitting = true;
+    try {
+      const result = await api.googleSignIn(idToken);
+      if (result?.registrationRequired) {
+        window.CourseHub.features.register.beginGoogleRegistration(idToken, result);
+        return;
+      }
+      await window.CourseHub.features.auth.completeGoogleLogin(result);
+    } catch (error) {
+      utils.toast(error?.message || "تعذر تسجيل الدخول باستخدام Google.", "err");
+    } finally {
+      submitting = false;
+    }
+  }
+
+  return { renderButton };
+})();

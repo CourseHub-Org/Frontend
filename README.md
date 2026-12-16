@@ -128,6 +128,10 @@ window.CH_API_BASE_URL = "https://api.example.com";
 
 > These ports come from the .NET launch profile. Check the URLs printed by `dotnet run` and use the matching one.
 
+## Google sign-in
+
+Create a Google Cloud **Web application** OAuth client and add the frontend's deployed URL (for GitHub Pages, `https://coursehub-org.github.io`) and local frontend origin (for example, `http://localhost:8000`) as Authorized JavaScript origins. Set its public client ID in `index.html` as `window.CH_GOOGLE_CLIENT_ID` and configure the same ID on the API as `Google__ClientId`. New Google users complete their student code, enrollment year, and specialization before the student account is created. The ID-token flow does not use a Google client secret.
+
 ### CORS requirements
 
 Because sign-in uses an HttpOnly refresh cookie, the backend must allow:

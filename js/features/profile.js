@@ -159,6 +159,7 @@ window.CourseHub.features.profile = (() => {
           </section>`
         : "";
 
+    const hasPassword = store.getCurrentUser()?.hasPassword !== false;
     return `
       <section class="profile-page" dir="rtl">
         <header class="profile-banner">
@@ -179,11 +180,11 @@ window.CourseHub.features.profile = (() => {
         ${isOwn ? `
           <section class="profile-password card" aria-labelledby="password-heading">
             <h2 id="password-heading" class="font-bold text-p">تغيير كلمة المرور</h2>
-            <p class="text-xs text-mu mt-1 mb-4">أدخل كلمة المرور الحالية، ثم كلمة مرور جديدة (8 أحرف على الأقل، وتتضمن حرفًا كبيرًا وصغيرًا ورقمًا).</p>
+            <p class="text-xs text-mu mt-1 mb-4">${hasPassword ? "أدخل كلمة المرور الحالية، ثم كلمة مرور جديدة." : "أنشئ كلمة مرور لحسابك؛ بعد ذلك يمكنك تسجيل الدخول بالبريد وكلمة المرور."} (8 أحرف على الأقل، وتتضمن حرفًا كبيرًا وصغيرًا ورقمًا).</p>
             <form class="grid gap-3" onsubmit="App.submitPasswordChange(event)">
-              <label class="grid gap-1 text-sm font-semibold">كلمة المرور الحالية
+              ${hasPassword ? `<label class="grid gap-1 text-sm font-semibold">كلمة المرور الحالية
                 <input class="input" type="password" name="currentPassword" autocomplete="current-password" required>
-              </label>
+              </label>` : ""}
               <label class="grid gap-1 text-sm font-semibold">كلمة المرور الجديدة
                 <input class="input" type="password" name="newPassword" autocomplete="new-password" minlength="8" required>
               </label>
