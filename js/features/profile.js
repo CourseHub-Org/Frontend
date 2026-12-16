@@ -140,7 +140,7 @@ window.CourseHub.features.profile = (() => {
         ${isOwn ? item("mail", "البريد الإلكتروني", e(person.email), "ltr") : ""}
         ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span>`, "ltr")}
       </div>`;
-    const adminViewingStudent = !isOwn && store.isAdmin();
+    const adminViewingStudent = !isOwn && store.isSystemAdmin();
     const studentStatus = managedStudent
       ? `<section class="profile-account-status card" aria-label="حالة حساب الطالب">
           <div><h2 class="font-bold text-p">حالة الحساب</h2><p class="text-sm ${managedStudent.isActive ? "text-ok" : "text-er"} mt-1">${managedStudent.isActive ? "الحساب نشط" : "الحساب محظور"}</p></div>
