@@ -449,7 +449,7 @@ window.CourseHub.api = (() => {
     return request(`/api/resources/${encodeURIComponent(id)}`);
   }
 
-  /** Upload a PDF/HTML file via multipart/form-data (Student or Admin). */
+  /** Upload a document or image via multipart/form-data. */
   function uploadResource(formData) {
     requireRole(["student", "admin"]);
     return request("/api/resources", { method: "POST", body: formData });
@@ -460,6 +460,11 @@ window.CourseHub.api = (() => {
     return request(`/api/resources/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
+  }
+
+  function updateResourceMetadata(id, data) {
+    requireAdminSession();
+    return request(`/api/resources/${encodeURIComponent(id)}`, { method: "PUT", body: data });
   }
 
   function listAdminStudents(enrollmentYear) {
@@ -478,12 +483,22 @@ window.CourseHub.api = (() => {
     });
   }
 
+  function deleteStudentAccount(id) {
+    requireAdminSession();
+    return request(`/api/admin/students/${encodeURIComponent(id)}`, { method: "DELETE" });
+  }
+
   function createCohortAdmin(data) {
     return request("/api/admin/cohort-admins", { method: "POST", body: data });
   }
 
   function listCohortAdmins() {
     return request("/api/admin/cohort-admins");
+  }
+
+  function demoteCohortAdmin(id) {
+    requireAdminSession();
+    return request(`/api/admin/cohort-admins/${encodeURIComponent(id)}/demote`, { method: "POST" });
   }
 
   function promoteStudentToCohortAdmin(studentCode) {
@@ -574,11 +589,14 @@ window.CourseHub.api = (() => {
     getResource,
     uploadResource,
     deleteResource,
+    updateResourceMetadata,
     listAdminStudents,
     getAdminStudent,
     setStudentActive,
+    deleteStudentAccount,
     createCohortAdmin,
     listCohortAdmins,
+    demoteCohortAdmin,
     promoteStudentToCohortAdmin,
     downloadResource,
   };

@@ -12,6 +12,7 @@ window.CourseHub.features.admin = (() => {
   const utils = window.CourseHub.utils;
   const ui = window.CourseHub.ui;
   const data = window.CourseHub.data;
+  const config = window.CourseHub.config;
   const { escapeHtml: e } = utils;
   let studentsLoading = false;
   let studentsLoaded = false;
@@ -21,6 +22,7 @@ window.CourseHub.features.admin = (() => {
   let cohortAdminsLoading = false;
   let cohortAdminsLoaded = false;
   let cohortAdminsError = "";
+  let editingResourceId = null;
 
   async function loadCohortAdmins(force = false) {
     if (cohortAdminsLoading || (cohortAdminsLoaded && !force)) return;
@@ -168,9 +170,10 @@ window.CourseHub.features.admin = (() => {
               <td class="mono">${utils.formatFileSize(resource.fileSize)}</td>
               <td class="py-2"><div class="admin-row-actions">
                 <button class="btn2 !px-2 !py-1" onclick="App.openFile('${resource.id}')">فتح</button>
+                <button class="btn2 !px-2 !py-1" onclick="App.editResourceMetadata('${resource.id}')">تعديل البيانات</button>
                 <button class="btn2 !px-2 !py-1 !text-er" onclick="App.confirmDelete('resource','${resource.id}',this)">حذف</button>
               </div></td>
-            </tr>`).join("")}
+            </tr>${editingResourceId === String(resource.id) ? renderResourceEditor(resource) : ""}`).join("")}
         </tbody></table>
       </div>
     `;
@@ -218,7 +221,8 @@ window.CourseHub.features.admin = (() => {
               <span class="student-status-cell">${student.isActive ? "نشط" : "موقوف"}</span>
               <span class="student-action-cell">
                 <button class="btn2 !px-2 !py-1 ${student.isActive ? "!text-er" : "!text-ok"}" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${student.isActive ? "إيقاف" : "تفعيل"}</button>
-                ${!store.isCohortAdmin() ? `<button class="btn2 !px-2 !py-1" onclick="App.promoteStudentToCohortAdmin('${e(student.studentCode)}',this)">ترقية</button>` : ""}
+                ${!store.isCohortAdmin() ? `<button class="btn2 !px-2 !py-1" onclick="App.promoteStudentToCohortAdmin('${e(student.studentCode)}',this)">ترقية</button>
+                <button class="btn2 !px-2 !py-1 !text-er" onclick="App.deleteManagedStudent('${e(student.id)}',this)">حذف نهائي</button>` : ""}
               </span>
             </div>`).join("")}
           <p id="admin-student-search-empty" class="text-center text-mu py-5" hidden>لا يوجد طالب بهذا الكود.</p>
@@ -273,9 +277,12 @@ window.CourseHub.features.admin = (() => {
           ${cohortAdminsLoading && !cohortAdminsLoaded ? `<p class="text-sm text-mu py-6 text-center">جارٍ تحميل الأدمنز…</p>` : ""}
           ${cohortAdminsError ? `<div class="text-sm text-er py-4">${e(cohortAdminsError)} <button class="btn2" onclick="App.reloadCohortAdmins()">إعادة المحاولة</button></div>` : ""}
           ${cohortAdminsLoaded && !cohortAdmins.length ? `<p class="text-sm text-mu py-6 text-center">لا يوجد أدمنز دفعات حتى الآن.</p>` : ""}
+          ${cohortAdmins.length ? `<label class="grid gap-2 mb-3 text-sm font-semibold">ابحث بكود أدمن الدفعة
+            <input class="input" type="search" inputmode="numeric" dir="ltr" placeholder="اكتب الكود الجامعي" oninput="App.filterCohortAdminsByCode(this.value)">
+          </label>` : ""}
           <div class="grid gap-2">
             ${cohortAdmins.map((admin) => `
-              <article class="cohort-admin-card">
+              <article class="cohort-admin-card cohort-admin-search-row" data-admin-code="${e(admin.studentCode || "")}">
                 <div class="flex justify-between items-start gap-2"><b>${e(admin.fullName)}</b><span class="tag">أدمن دفعة</span></div>
                 <div class="text-xs text-mu mt-1" dir="ltr">${e(admin.email)}</div>
                 <div class="cohort-admin-meta">
@@ -283,7 +290,9 @@ window.CourseHub.features.admin = (() => {
                   <span>سنة الالتحاق: <b>${e(admin.enrollmentYear || "—")}</b></span>
                   <span>التخصص: <b>${e(admin.specialization?.name || "—")}</b></span>
                 </div>
+                <div class="mt-3"><button class="btn2 !px-2 !py-1 !text-er" type="button" onclick="App.demoteCohortAdmin('${e(admin.id)}',this)">إزالة ترقية الأدمن</button></div>
               </article>`).join("")}
+            ${cohortAdmins.length ? `<p id="cohort-admin-search-empty" class="text-center text-mu py-4" hidden>لا يوجد أدمن بهذا الكود.</p>` : ""}
           </div>
         </section>
 
@@ -354,6 +363,34 @@ window.CourseHub.features.admin = (() => {
     loadCohortAdmins(true);
   }
 
+  function filterCohortAdminsByCode(value) {
+    const query = String(value || "").replace(/\s/g, "");
+    let visible = 0;
+    document.querySelectorAll(".cohort-admin-search-row").forEach((row) => {
+      const matches = !query || String(row.dataset.adminCode || "").includes(query);
+      row.hidden = !matches;
+      if (matches) visible += 1;
+    });
+    const empty = document.getElementById("cohort-admin-search-empty");
+    if (empty) empty.hidden = visible > 0;
+  }
+
+  async function demoteCohortAdmin(id, button) {
+    const admin = cohortAdmins.find((item) => String(item.id) === String(id));
+    if (!admin || !window.confirm(`إزالة صلاحية أدمن الدفعة من ${admin.fullName} وإرجاعه لحساب طالب؟`)) return;
+    utils.setLoading(button, true, "جارٍ الإزالة...");
+    try {
+      await api.demoteCohortAdmin(id);
+      cohortAdmins = cohortAdmins.filter((item) => String(item.id) !== String(id));
+      utils.refresh();
+      studentsLoaded = false;
+      utils.toast("تمت إزالة صلاحية أدمن الدفعة", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذرت إزالة صلاحية الأدمن", "err");
+      utils.setLoading(button, false);
+    }
+  }
+
   async function setManagedStudentActive(id, isActive, button) {
     utils.setLoading(button, true, "...");
     try {
@@ -365,6 +402,71 @@ window.CourseHub.features.admin = (() => {
       utils.toast(error.message || "تعذر تحديث الحساب", "err");
       utils.setLoading(button, false);
     }
+  }
+
+  async function deleteManagedStudent(id, button) {
+    const student = (store.getState().adminStudents || []).find((item) => String(item.id) === String(id));
+    if (!student || store.isCohortAdmin()) return;
+    const count = Number(student.uploadedFileCount) || 0;
+    if (!window.confirm(`حذف حساب ${student.fullName} نهائياً؟ سيتم حذف الحساب وملفاته المرفوعة (${count}) ولا يمكن التراجع.`)) return;
+    utils.setLoading(button, true, "جارٍ الحذف...");
+    try {
+      await api.deleteStudentAccount(id);
+      store.patchState({ adminStudents: (store.getState().adminStudents || []).filter((item) => String(item.id) !== String(id)) });
+      utils.refresh();
+      utils.toast("تم حذف حساب الطالب وملفاته", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذر حذف حساب الطالب", "err");
+      utils.setLoading(button, false);
+    }
+  }
+
+  function editResourceMetadata(id) {
+    editingResourceId = String(id);
+    utils.refresh();
+  }
+
+  function cancelResourceMetadataEdit() {
+    editingResourceId = null;
+    utils.refresh();
+  }
+
+  async function submitResourceMetadata(event) {
+    event.preventDefault();
+    const form = event.target;
+    const values = Object.fromEntries(new FormData(form));
+    const button = form.querySelector('button[type="submit"]');
+    utils.setLoading(button, true, "جارٍ الحفظ...");
+    try {
+      await api.updateResourceMetadata(values.id, {
+        title: String(values.title || "").trim(),
+        description: String(values.description || "").trim() || null,
+        category: values.category,
+        academicYear: values.academicYear ? Number(values.academicYear) : null,
+        subjectId: Number(values.subjectId),
+      });
+      editingResourceId = null;
+      await data.loadAllData();
+      utils.refresh();
+      utils.toast("تم تحديث بيانات الملف", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذر تحديث بيانات الملف", "err");
+      utils.setLoading(button, false);
+    }
+  }
+
+  function renderResourceEditor(resource) {
+    const categories = ui.optionsHtml(config.CATEGORIES, resource.category);
+    const subjects = ui.optionsHtml((store.getState().subjects || []).map((subject) => [subject.id, `${subject.code} · ${subject.name}`]), resource.subject?.id);
+    return `<tr><td colspan="6" class="p-3"><form class="card grid md:grid-cols-2 gap-3" onsubmit="App.submitResourceMetadata(event)">
+      <input type="hidden" name="id" value="${e(resource.id)}">
+      ${ui.field("العنوان", `<input class="input" name="title" required maxlength="200" value="${e(resource.title)}">`)}
+      ${ui.field("النوع", `<select class="input" name="category" required>${categories}</select>`)}
+      ${ui.field("المادة", `<select class="input" name="subjectId" required>${subjects}</select>`)}
+      ${ui.field("السنة الدراسية", `<input class="input" type="number" name="academicYear" min="1" max="2100" value="${e(resource.academicYear ?? "")}">`)}
+      <div class="md:col-span-2">${ui.field("الوصف", `<textarea class="input" name="description" rows="2" maxlength="1000">${e(resource.description || "")}</textarea>`)}</div>
+      <div class="md:col-span-2 flex gap-2"><button class="btn2" type="submit">حفظ التعديلات</button><button class="btn2" type="button" onclick="App.cancelResourceMetadataEdit()">إلغاء</button></div>
+    </form></td></tr>`;
   }
 
   async function submitCohortAdmin(event) {
@@ -577,10 +679,16 @@ window.CourseHub.features.admin = (() => {
       editSubject,
       cancelSubjectEdit,
       setManagedStudentActive,
+      deleteManagedStudent,
+      editResourceMetadata,
+      submitResourceMetadata,
+      cancelResourceMetadataEdit,
       filterManagedStudentsByCode,
       promoteStudentToCohortAdmin,
       submitCohortAdmin,
       reloadCohortAdmins,
+      filterCohortAdminsByCode,
+      demoteCohortAdmin,
       retryManagedStudents,
     },
   };
