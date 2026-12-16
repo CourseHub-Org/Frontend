@@ -54,7 +54,7 @@ window.CourseHub.features.googleAuth = (() => {
     try {
       const result = await api.googleSignIn(idToken);
       if (result?.registrationRequired) {
-        window.CourseHub.features.register.beginGoogleRegistration(idToken, result);
+        window.CourseHub.features.register.actions.beginGoogleRegistration(idToken, result);
         return;
       }
       await window.CourseHub.features.auth.completeGoogleLogin(result);
