@@ -20,14 +20,14 @@ html[data-theme="dark"] {
 
 html[data-theme="dark"] body {
   background:
-    radial-gradient(circle at 12% 0%, rgba(229, 110, 41, .045) 0%, transparent 32%),
-    radial-gradient(circle at 88% 4%, rgba(0, 122, 184, .08) 0%, transparent 34%),
+    radial-gradient(circle at 12% 0%, rgba(242, 107, 91, .045) 0%, transparent 32%),
+    radial-gradient(circle at 88% 4%, rgba(18, 175, 162, .08) 0%, transparent 34%),
     var(--color-bg);
 }
 
 html[data-theme="dark"] .site-header { background: rgba(17, 26, 39, .92); }
 html[data-theme="dark"] .site-footer,
-html[data-theme="dark"] .brand-emblem,
+html[data-theme="dark"] .brand-icon,
 html[data-theme="dark"] .card,
 html[data-theme="dark"] .btn2,
 html[data-theme="dark"] .input,

@@ -1,6 +1,6 @@
 /**
  * Feature: Home
- * October 6 University (O6U) academic landing page.
+ * CourseHub academic resource library landing page.
  */
 
 window.CourseHub = window.CourseHub || {};
@@ -13,19 +13,19 @@ window.CourseHub.features.home = (() => {
   function render() {
     const user = store.getCurrentUser();
     const state = store.getState();
-    const firstName = e(user?.fullName?.split(" ")[0] || "طالب O6U");
+    const firstName = e(user?.fullName?.split(" ")[0] || "طالب");
 
     return `
       <section class="hero relative overflow-hidden rounded-3xl">
-        <img src="assets/o6u-logo.svg" alt="" aria-hidden="true" class="hero__watermark" />
+        <img src="assets/coursehub-logo.svg?v=brand-1" alt="" aria-hidden="true" class="hero__watermark" />
         <div class="relative grid md:grid-cols-[1.25fr_.75fr] gap-8 items-center">
           <div>
             <div class="hero__eyebrow">
-              <img src="assets/o6u-logo.svg" alt="" aria-hidden="true" class="w-5 h-4 object-contain" />
-              <span>جامعة 6 أكتوبر · كلية نظم المعلومات وعلوم الحاسب</span>
+              <img src="assets/coursehub-logo.svg?v=brand-1" alt="" aria-hidden="true" class="w-5 h-5 object-contain" />
+              <span>منصة مستقلة للموارد الدراسية</span>
             </div>
             <h1 class="text-3xl md:text-4xl font-extrabold mt-4 leading-tight text-white">
-              ${user ? `أهلاً ${firstName}، ` : ""}مكتبة <span class="text-[#FFB07C]">O6U</span> الدراسية
+              ${user ? `أهلاً ${firstName}، ` : ""}مساحتك الدراسية <span class="text-[#FFB07C]">CourseHub</span>
             </h1>
             <p class="mt-3 text-sm md:text-base text-white/80 max-w-xl leading-relaxed">
               تصفّح مقرراتك حسب التخصص والمستوى الدراسي، واطّلع على المحاضرات والملخصات والامتحانات السابقة في مكان واحد.
@@ -61,7 +61,7 @@ window.CourseHub.features.home = (() => {
       <div class="mt-7 grid md:grid-cols-3 gap-4">
         <a href="#subjects" class="card feature-card">
           <div class="feature-card__icon feature-card__icon--navy">${icon("account_tree")}</div>
-          <h3 class="font-bold text-p mt-3">مقررات O6U بالتخصص</h3>
+          <h3 class="font-bold text-p mt-3">مقررات حسب التخصص</h3>
           <p class="text-xs text-mu mt-1.5 leading-relaxed">تنظيم واضح للمواد حسب التخصص والسنة والفصل الدراسي.</p>
         </a>
         <a href="#resources" class="card feature-card">
@@ -72,7 +72,7 @@ window.CourseHub.features.home = (() => {
         <a href="${store.canUpload() ? (store.isAdmin() ? "#admin" : "#upload") : "#auth"}" class="card feature-card">
           <div class="feature-card__icon feature-card__icon--orange">${icon("upload_file")}</div>
           <h3 class="font-bold text-p mt-3">${store.isAdmin() ? "رفع الملفات كمسؤول" : "ساهم مع دفعتك"}</h3>
-          <p class="text-xs text-mu mt-1.5 leading-relaxed">${store.isAdmin() ? "أضف المحاضرات والملخصات والامتحانات إلى مكتبة الجامعة." : "شارك ملخصاتك وامتحاناتك السابقة لمساعدة طلاب الجامعة."}</p>
+          <p class="text-xs text-mu mt-1.5 leading-relaxed">${store.isAdmin() ? "أضف المحاضرات والملخصات والامتحانات إلى مكتبة CourseHub." : "شارك ملخصاتك وامتحاناتك السابقة ليستفيد منها الطلاب."}</p>
         </a>
       </div>
     `;

@@ -190,10 +190,10 @@ window.CourseHub.features.profile = (() => {
     return `
       <section class="profile-page" dir="rtl">
         <header class="profile-banner">
-          <img src="assets/o6u-logo.svg" alt="شعار جامعة 6 أكتوبر" class="profile-university-logo">
+          <img src="assets/coursehub-logo.svg?v=brand-1" alt="شعار CourseHub" class="profile-brand-logo">
           <div class="profile-banner-copy">
             <h1>${title}</h1>
-            <p>جامعة 6 أكتوبر · O6U</p>
+            <p>منصة CourseHub التعليمية</p>
           </div>
           <div class="profile-avatar" aria-hidden="true">${icon("school")}</div>
         </header>
@@ -229,7 +229,7 @@ window.CourseHub.features.profile = (() => {
           <div id="profile-files">${filesHtml(uploaded)}</div>
         </section>
 
-        <footer class="profile-footer"><b>O6U</b></footer>
+        <footer class="profile-footer"><b>CourseHub</b></footer>
       </section>
     `;
   }
