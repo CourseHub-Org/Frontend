@@ -56,7 +56,7 @@ body::before {
   inset: 0;
   pointer-events: none;
   opacity: 0.035;
-  background-image: url("../assets/coursehub-logo.svg?v=brand-2"), radial-gradient(rgba(7, 89, 199, .32) .8px, transparent .8px);
+  background-image: url("../assets/coursehub-logo.png?v=brand-2"), radial-gradient(rgba(7, 89, 199, .32) .8px, transparent .8px);
   background-repeat: no-repeat, repeat;
   background-position: 50% 54%, 0 0;
   background-size: min(42vw, 520px), 22px 22px;

@@ -25,24 +25,6 @@
   }
 }
 
-.hero__watermark {
-  position: absolute;
-  left: -24px;
-  bottom: -24px;
-  width: 240px;
-  height: auto;
-  opacity: 0.08;
-  pointer-events: none;
-  z-index: 0;
-  filter: brightness(2.2) saturate(0.4);
-  animation: hero-shield-float 8s ease-in-out infinite alternate;
-}
-
-@keyframes hero-shield-float {
-  from { transform: translateY(0) rotate(-3deg); }
-  to { transform: translateY(-12px) rotate(2deg); }
-}
-
 .hero__eyebrow {
   display: inline-flex;
   align-items: center;
