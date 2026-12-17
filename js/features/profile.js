@@ -193,7 +193,7 @@ window.CourseHub.features.profile = (() => {
     return `
       <section class="profile-page" dir="rtl">
         <header class="profile-banner">
-          <img src="assets/coursehub-logo.svg?v=brand-1" alt="شعار CourseHub" class="profile-brand-logo">
+          <img src="assets/coursehub-logo.png?v=brand-2" alt="شعار CourseHub" class="profile-brand-logo">
           <div class="profile-banner-copy">
             <h1>${title}</h1>
             <p>منصة CourseHub التعليمية</p>

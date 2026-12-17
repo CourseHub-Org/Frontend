@@ -1,28 +1,28 @@
 /* ==========================================================
    Base styles — CourseHub brand theme
-   - Indigo, coral, and teal palette for an independent study platform
+   - Electric blue and cyan palette inspired by the CourseHub circuit shield
    ========================================================== */
 
 :root {
   /* Theme tokens (keep in sync with Tailwind config in index.html) */
-  --color-primary: #24316f;
-  --color-primary-deep: #151a45;
-  --color-primary-hover: #394a9b;
-  --color-secondary: #f26b5b;
-  --color-secondary-hover: #df554b;
-  --color-secondary-soft: #fff0ed;
-  --color-blue: #12afa2;
-  --color-blue-soft: #e2f8f5;
-  --color-surface-soft: #eef1ff;
-  --color-bg: #f5f7fb;
-  --color-surface-light: #edf1f8;
-  --color-outline: #d6dfec;
-  --color-muted: #526075;
+  --color-primary: #0759c7;
+  --color-primary-deep: #10233e;
+  --color-primary-hover: #0876e5;
+  --color-secondary: #08aee2;
+  --color-secondary-hover: #078dc5;
+  --color-secondary-soft: #e1f7ff;
+  --color-blue: #08aee2;
+  --color-blue-soft: #e1f7ff;
+  --color-surface-soft: #eaf3ff;
+  --color-bg: #f4f9ff;
+  --color-surface-light: #eaf2fb;
+  --color-outline: #d5e4f5;
+  --color-muted: #53657b;
   --color-success: #15803d;
   --color-error: #c62828;
-  --color-text: #131e30;
-  --shadow-card: 0 1px 2px rgba(20, 43, 82, 0.04), 0 8px 24px -14px rgba(20, 43, 82, 0.14);
-  --shadow-card-hover: 0 4px 12px rgba(20, 43, 82, 0.07), 0 16px 32px -16px rgba(20, 43, 82, 0.22);
+  --color-text: #17263a;
+  --shadow-card: 0 1px 2px rgba(18, 59, 105, 0.04), 0 8px 24px -14px rgba(18, 59, 105, 0.17);
+  --shadow-card-hover: 0 5px 16px rgba(18, 86, 160, 0.1), 0 18px 36px -16px rgba(18, 59, 105, 0.25);
 }
 
 *,
@@ -32,18 +32,44 @@
 }
 
 body {
+  isolation: isolate;
+  position: relative;
   margin: 0;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   background:
-    radial-gradient(circle at 12% 0%, rgba(242, 107, 91, 0.07) 0%, transparent 32%),
-    radial-gradient(circle at 88% 4%, rgba(18, 175, 162, 0.07) 0%, transparent 34%),
+    radial-gradient(ellipse at 8% 6%, rgba(8, 118, 229, 0.12) 0%, transparent 30%),
+    radial-gradient(ellipse at 94% 28%, rgba(8, 174, 226, 0.11) 0%, transparent 33%),
+    radial-gradient(ellipse at 45% 100%, rgba(52, 137, 237, 0.07) 0%, transparent 40%),
     var(--color-bg);
   color: var(--color-text);
   font-family: "IBM Plex Sans Arabic", sans-serif;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("../assets/coursehub-logo.png?v=brand-2"), radial-gradient(rgba(7, 89, 199, .32) .8px, transparent .8px);
+  background-repeat: no-repeat, repeat;
+  background-position: 50% 54%, 0 0;
+  background-size: min(42vw, 520px), 22px 22px;
+  animation: brand-drift 32s ease-in-out infinite alternate;
+}
+
+@keyframes brand-drift {
+  from { background-position: 50% 54%, 0 0; }
+  to { background-position: 52% 48%, 22px 22px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
 
 /* Headings use Cairo for a sharp Arabic academic look */
