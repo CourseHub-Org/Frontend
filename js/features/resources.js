@@ -331,19 +331,29 @@ window.CourseHub.features.resources = (() => {
   async function openFile(id, download = false) {
     try {
       utils.toast("جارٍ تجهيز الملف...", "info");
-      const { blob, filename } = await api.downloadResource(id, !download);
+      const { blob, filename, contentType } = await api.downloadResource(id, !download);
       const resource = store.getState().resources.find((item) => String(item.id) === String(id));
-      const resolvedName = filename || resource?.fileName || `resource-${id}.pdf`;
+      const candidates = [filename, resource?.fileName]
+        .filter(Boolean)
+        .map((name) => String(name).trim());
+      const resolvedName =
+        candidates.find((name) => /\.[a-z0-9]+$/i.test(name)) ||
+        candidates[0] ||
+        `resource-${id}`;
+      const metadata = {
+        fileName: resolvedName,
+        contentType: resource?.contentType || contentType,
+      };
 
-      if (!download && utils.fileExtension(resolvedName) === "html") {
-        utils.openHtmlPreview(blob, resolvedName);
+      if (!download) {
+        utils.openFilePreview(blob, resolvedName, metadata);
         return;
       }
 
       utils.downloadBlob(
         utils.blobWithMime(blob, resolvedName),
-        download ? resolvedName : null,
-        !download
+        resolvedName,
+        false
       );
     } catch (error) {
       utils.toast(error.message || "تعذر فتح الملف", "err");

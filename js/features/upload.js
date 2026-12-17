@@ -340,7 +340,9 @@ window.CourseHub.features.upload = (() => {
     }
 
     const formData = new FormData();
-    formData.append("file", file);
+    // Browsers sometimes leave File.type empty for .html files; normalize the MIME
+    // so the backend accepts HTML uploads consistently.
+    formData.append("file", utils.blobWithMime(file, file.name), file.name);
     formData.append("title", form.title.value.trim());
     formData.append("subjectId", form.subjectId.value);
     formData.append("category", form.category.value);

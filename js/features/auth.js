@@ -107,18 +107,15 @@ window.CourseHub.features.auth = (() => {
     }
     store.setGuestMode(false);
     store.setCurrentUser(null);
-    store.patchState({ resources: [] });
     utils.resetResourceFiltersFromUser();
 
-    // Reload public catalog so admin-only inactive records are removed.
-    try {
-      await Promise.allSettled([
-        window.CourseHub.data.loadSpecializations(),
-        window.CourseHub.data.loadSubjects(),
-      ]);
-    } catch (_) {
-      /* Ignore reload errors during logout. */
-    }
+    // Reload the public catalog so signed-out visitors still see every public
+    // file, while admin-only inactive records are removed.
+    await Promise.allSettled([
+      window.CourseHub.data.loadSpecializations(),
+      window.CourseHub.data.loadSubjects(),
+      window.CourseHub.data.loadResources(),
+    ]);
 
     utils.toast("تم تسجيل الخروج", "ok");
     if (location.hash === "#home" || location.hash === "") utils.refresh();

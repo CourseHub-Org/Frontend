@@ -58,6 +58,18 @@
 .file-preview__frame {
   flex: 1;
   width: 100%;
+  min-height: 0;
   border: 0;
   background: #fff;
 }
+
+.file-preview__image {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  padding: 0.75rem;
+  object-fit: contain;
+  background: #fff;
+}
+
+html[data-theme="dark"] .file-preview__image { background: #111a27; }
