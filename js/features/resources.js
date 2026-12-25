@@ -360,12 +360,9 @@ window.CourseHub.features.resources = (() => {
         <footer class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-ov">
           <span class="mono text-xs text-mu" dir="ltr" style="unicode-bidi:isolate">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e((resource.uploadedAt || "").slice(0, 10))}</span>
           <div class="resource-card__actions">
-            <a class="btn2 !px-2.5 !py-1.5" href="${detailPath}">${icon("description")} التفاصيل</a>
+            <a class="btn2 !px-2.5 !py-1.5" href="${detailPath}">${icon("open_in_new")} فتح</a>
             <button class="btn2 !px-2.5 !py-1.5" onclick="App.shareFile('${resource.id}')">${icon("share")} مشاركة</button>
-            ${resource.externalUrl ? `<a class="btn !px-2.5 !py-1.5" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Drive</a>` : `
-            ${utils.fileExtension(fileName) === "pdf" ? `<a class="btn2 !px-2.5 !py-1.5" href="#file/${resource.id}${isRelated || resource.parentResourceId != null ? "/related" : ""}">${icon("open_in_new")}فتح</a>` :
-            `<button class="btn2 !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}')">${icon("open_in_new")}فتح</button>`}
-            <button class="btn !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}', true)">${icon("download")}تحميل</button>`}
+            ${resource.externalUrl ? "" : `<button class="btn !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}', true)">${icon("download")}تحميل</button>`}
             ${showManage ? `
               <a class="btn2 !px-2.5 !py-1.5" href="#file/${resource.id}/edit">${icon("edit")} تعديل</a>
               <button class="btn2 !px-2.5 !py-1.5 !text-er" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">
