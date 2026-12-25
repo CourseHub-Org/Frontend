@@ -15,8 +15,8 @@ window.CourseHub.router = (() => {
 
   function parseHash() {
     const raw = location.hash.replace(/^#/, "");
-    const [route, argument] = raw.split("/");
-    return { route: route || "home", argument };
+    const [route, argument, mode] = raw.split("/");
+    return { route: route || "home", argument, mode };
   }
 
   function currentRoute() {
@@ -24,7 +24,7 @@ window.CourseHub.router = (() => {
   }
 
   function render() {
-    const { route, argument } = parseHash();
+    const { route, argument, mode } = parseHash();
     const appElement = document.getElementById("app");
     const headerElement = document.getElementById("header-content");
     if (!appElement || !headerElement) return;
@@ -37,7 +37,7 @@ window.CourseHub.router = (() => {
       subjects: () => features.subjects.render(),
       subject: () => features.subjects.renderDetail(argument),
       resources: () => features.resources.render(),
-      file: () => features.resources.renderFile(argument),
+      file: () => features.resources.renderFile(argument, mode),
       upload: () => features.upload.render(argument),
       contact: () => features.contact.render(),
       auth: () => features.auth.render(),

@@ -36,11 +36,11 @@ window.CourseHub.features.resources = (() => {
     }
   }
 
-  function renderFile(id) {
+  function renderFile(id, mode) {
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = null;
     const sequence = ++fileSequence;
-    queueMicrotask(() => loadFilePage(id, sequence));
+    queueMicrotask(() => loadFilePage(id, sequence, mode));
     return `<div id="file-detail" class="card text-center py-10">جارٍ تحميل الملف...</div>`;
   }
 
@@ -49,9 +49,9 @@ window.CourseHub.features.resources = (() => {
     return Boolean(user && (String(user.id) === String(resource.uploader?.id) || store.isAdmin()));
   }
 
-  function resourceEditor(resource) {
+  function resourceEditor(resource, mode) {
     if (!canManage(resource)) return "";
-    return `<details class="card grid gap-3"><summary class="btn2">تعديل بيانات الملف</summary>
+    return `<details class="card grid gap-3" ${mode === "edit" ? "open" : ""}><summary class="btn2">تعديل بيانات الملف</summary>
       <form class="grid gap-3 mt-3" onsubmit="App.saveOwnResource(event, '${resource.id}')">
         <input type="hidden" name="subjectId" value="${resource.subject.id}">
         <label>العنوان <input class="input" name="title" required maxlength="200" value="${e(resource.title)}"></label>
@@ -94,12 +94,13 @@ window.CourseHub.features.resources = (() => {
     finally { utils.setLoading(button, false); }
   }
 
-  async function loadFilePage(id, sequence) {
+  async function loadFilePage(id, sequence, mode) {
     const host = document.getElementById("file-detail");
     if (!host || sequence !== fileSequence) return;
     try {
       const resource = await api.getResource(id);
-      const related = resource.parentResourceId ? [] : await api.listRelatedFiles(id);
+      const isRelated = resource.parentResourceId != null || mode === "related";
+      const related = isRelated ? [] : await api.listRelatedFiles(id);
       if (sequence !== fileSequence || !host.isConnected) return;
       const files = Array.isArray(related) ? related : [];
       host.className = "grid gap-4";
@@ -115,10 +116,10 @@ window.CourseHub.features.resources = (() => {
           <div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div>
           <div class="flex gap-2"><button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل</button></div>`}
         </section>
-        ${resourceEditor(resource)}
-        ${resource.parentResourceId ? "" : `<section class="card grid gap-3"><h2 class="text-xl font-bold">Related Files · ملفات مرتبطة</h2>
+        ${resourceEditor(resource, mode)}
+        ${isRelated ? "" : `<section class="card grid gap-3"><h2 class="text-xl font-bold">Related Files · ملفات مرتبطة</h2>
           <p class="text-mu">حلول أو ملفات مكملة للملف ده.</p>
-          ${files.length ? `<div class="grid sm:grid-cols-2 gap-3">${files.map(f => resourceCard(f, false)).join("")}</div>` : `<p class="text-mu">لسه مفيش ملفات مرتبطة.</p>`}
+          ${files.length ? `<div class="grid sm:grid-cols-2 gap-3">${files.map(f => resourceCard(f, false, true)).join("")}</div>` : `<p class="text-mu">لسه مفيش ملفات مرتبطة.</p>`}
           ${store.canUpload() ? `<details><summary class="btn2">${icon("upload")} إضافة ملف مرتبط</summary>
             <form class="grid gap-3 mt-3" onsubmit="App.submitRelatedFile(event, '${resource.id}', '${resource.subject.id}', '${e(resource.category)}')">
               <label>عنوان الملف <input class="input" name="title" required maxlength="200"></label>
@@ -323,12 +324,14 @@ window.CourseHub.features.resources = (() => {
     return `<a class="tag tag--uploader" href="#profile/${encodeURIComponent(id)}">${e(name)}</a>`;
   }
 
-  function resourceCard(resource, showAdminActions = false) {
+  function resourceCard(resource, showAdminActions = false, isRelated = false) {
     const fileName = resource.fileName || "file.pdf";
     const extension = resource.externalUrl ? "DRIVE" : (fileName.split(".").pop() || "PDF").toUpperCase();
     const academicYear = utils.formatAcademicYear(resource.academicYear);
-    // DELETE /api/resources/{id} is Admin-only per backend API spec.
-    const canDelete = showAdminActions && store.isAdmin();
+    const user = store.getCurrentUser();
+    const isOwner = Boolean(user?.id && resource.uploader?.id && String(user.id) === String(resource.uploader.id));
+    const showManage = isOwner || (showAdminActions && store.isAdmin());
+    const detailPath = `#file/${resource.id}${isRelated ? "/related" : ""}`;
 
     return `
       <article class="resource-card card flex flex-col justify-between gap-3">
@@ -352,13 +355,14 @@ window.CourseHub.features.resources = (() => {
         <footer class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-ov">
           <span class="mono text-xs text-mu" dir="ltr" style="unicode-bidi:isolate">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e((resource.uploadedAt || "").slice(0, 10))}</span>
           <div class="resource-card__actions">
-            <a class="btn2 !px-2.5 !py-1.5" href="#file/${resource.id}">${icon("description")} التفاصيل</a>
+            <a class="btn2 !px-2.5 !py-1.5" href="${detailPath}">${icon("description")} التفاصيل</a>
             <button class="btn2 !px-2.5 !py-1.5" onclick="App.shareFile('${resource.id}')">${icon("share")} مشاركة</button>
             ${resource.externalUrl ? `<a class="btn !px-2.5 !py-1.5" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Drive</a>` : `
             <button class="btn2 !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}')">${icon("open_in_new")}فتح</button>
             <button class="btn !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}', true)">${icon("download")}تحميل</button>`}
-            ${canDelete ? `
-              <button class="btn2 !px-2.5 !py-1.5 !text-er" onclick="App.confirmDelete('resource','${resource.id}',this)">
+            ${showManage ? `
+              <a class="btn2 !px-2.5 !py-1.5" href="#file/${resource.id}/edit">${icon("edit")} تعديل</a>
+              <button class="btn2 !px-2.5 !py-1.5 !text-er" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">
                 ${icon("delete")}حذف
               </button>` : ""}
           </div>
