@@ -87,6 +87,11 @@
 .resource-icon-button .i { font-size: 1.15rem; line-height: 1; }
 .resource-icon-button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .resource-icon-button.card-feedback-like.on { color: var(--color-primary); border-color: var(--color-primary); }
+.resource-card__tools { align-items: flex-start; }
+.resource-like { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
+.resource-like__count { font-size: 0.75rem; line-height: 1; color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.resource-like__readonly { cursor: default; }
+.resource-like__readonly:hover { color: var(--color-muted); background: var(--color-surface, transparent); }
 
 @media (max-width: 600px) {
   .resource-icon-button {

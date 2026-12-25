@@ -86,11 +86,15 @@ window.CourseHub.feedback = (() => {
   }
   function updateCard(card, data) {
     const button = card.querySelector("[data-card-like]");
+    const count = card.querySelector("[data-like-count]");
+    if (count) {
+      count.textContent = data.likeCount || 0;
+      count.setAttribute("aria-label", `عدد اللايكات: ${data.likeCount || 0}`);
+    }
     if (!button) return;
     const liked = Boolean(data.mine?.liked);
     button.classList.toggle("on", liked);
     button.setAttribute("aria-pressed", String(liked));
-    button.querySelector("[data-like-count]").textContent = data.likeCount || 0;
     button.title = `لايك · ${data.likeCount || 0}`;
     button.setAttribute("aria-label", button.title);
   }
