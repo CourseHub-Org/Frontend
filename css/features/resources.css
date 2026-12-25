@@ -1,6 +1,89 @@
 /* Resource cards in the library / subject detail */
 .resource-card {
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  container-type: inline-size;
+}
+
+.resource-card__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+.resource-card__heading { flex: 1; min-width: 0; }
+.resource-title { line-height: 1.4; min-height: 2.8em; margin: 0; }
+.resource-title__line { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.resource-card__subject { margin-top: 0.2rem; font-size: 0.8rem; overflow-wrap: anywhere; }
+.resource-card__quick {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  direction: ltr;
+  flex: 0 0 auto;
+  max-width: 45%;
+}
+.resource-card__quick .resource-icon-button {
+  width: 1.9rem;
+  height: 1.9rem;
+  flex-basis: 1.9rem;
+  border-radius: 0.5rem;
+}
+.resource-card__quick .resource-like {
+  flex-direction: row;
+  gap: 0.05rem;
+  border: 1px solid var(--color-outline);
+  border-radius: 0.5rem;
+  height: 1.9rem;
+  padding-inline-end: 0.3rem;
+}
+.resource-card__quick .resource-like .resource-icon-button { border: 0; background: transparent; }
+.resource-card__format {
+  padding: 0.35rem 0.45rem;
+  border-radius: 0.45rem;
+  background: var(--color-surface-light);
+  color: var(--color-primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+.resource-card__tags { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.resource-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.4rem;
+}
+.resource-card__author {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.8rem;
+  color: var(--color-muted);
+  text-decoration: none;
+}
+.resource-card__author:hover { color: var(--color-primary); }
+.resource-card .resource-card__footer {
+  margin-top: auto;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--color-outline);
+}
+.resource-card .resource-card__actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.resource-card .resource-card__tools { align-items: center; }
+
+@container (max-width: 390px) {
+  .resource-card__header { flex-wrap: wrap; }
+  .resource-card__heading { flex-basis: 100%; }
+  .resource-card__quick { max-width: 100%; }
+  .resource-card .resource-card__actions { align-items: flex-start; flex-direction: column; }
 }
 
 .feedback-stars { display: flex; gap: .2rem; }

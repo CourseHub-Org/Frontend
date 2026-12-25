@@ -167,7 +167,7 @@ window.CourseHub.features.upload = (() => {
             <option value="public">نشر للكل</option>
             <option value="local">ليّ بس على الجهاز ده</option>
           </select><p class="upload-hint mt-2">الملف الشخصي هيتحفظ في المتصفح ده بس ومش هيتنشر. أي حد بيستخدم نفس المتصفح يقدر يشوف ملفات آخر حساب محفوظ.</p>`)}
-          ${ui.field("عنوان الملف", `<input class="input" name="title" required maxlength="200" placeholder="مثال: ملخص الفصل الأول">`)}
+          ${ui.field("عنوان الملف", `<input class="input" name="title" required maxlength="50" placeholder="مثال: ملخص الفصل الأول">`)}
 
           ${ui.field(
             "اسم المادة (بحث ذكي)",
