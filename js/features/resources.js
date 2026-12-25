@@ -36,6 +36,26 @@ window.CourseHub.features.resources = (() => {
     }
   }
 
+  async function showResourceInfo(id) {
+    try {
+      const resource = await api.getResource(id);
+      const dialog = document.createElement("dialog");
+      dialog.className = "resource-info-dialog card";
+      dialog.dir = "rtl";
+      dialog.innerHTML = `<h2 class="text-xl font-bold">معلومات الملف</h2>
+        <p><strong>${e(resource.title)}</strong></p>
+        <p>المادة · ${e(resource.subject?.name || "—")}</p>
+        <p>الرافع · ${e(resource.uploader?.fullName || "—")}</p>
+        <p>الاسم · ${e(resource.fileName || "—")}</p>
+        <p>التاريخ · ${e((resource.uploadedAt || "").slice(0, 10))}</p>
+        <button type="button" class="btn2">إغلاق</button>`;
+      dialog.querySelector("button").onclick = () => dialog.close();
+      dialog.addEventListener("close", () => dialog.remove(), { once: true });
+      document.body.appendChild(dialog);
+      dialog.showModal();
+    } catch (error) { utils.toast(error.message || "تعذر عرض معلومات الملف", "err"); }
+  }
+
   function renderFile(id, mode) {
     window.CourseHub.pdfPreview?.dispose();
     if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -357,17 +377,19 @@ window.CourseHub.features.resources = (() => {
           ${uploaderTag(resource)}
         </div>
 
-        <footer class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-ov">
+        <footer class="resource-card__footer pt-3 border-t border-ov">
           <span class="mono text-xs text-mu" dir="ltr" style="unicode-bidi:isolate">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e((resource.uploadedAt || "").slice(0, 10))}</span>
           <div class="resource-card__actions">
-            <a class="btn2 !px-2.5 !py-1.5" href="${detailPath}">${icon("open_in_new")} فتح</a>
-            <button class="btn2 !px-2.5 !py-1.5" onclick="App.shareFile('${resource.id}')">${icon("share")} مشاركة</button>
-            ${resource.externalUrl ? "" : `<button class="btn !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}', true)">${icon("download")}تحميل</button>`}
-            ${showManage ? `
-              <a class="btn2 !px-2.5 !py-1.5" href="#file/${resource.id}/edit">${icon("edit")} تعديل</a>
-              <button class="btn2 !px-2.5 !py-1.5 !text-er" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">
-                ${icon("delete")}حذف
-              </button>` : ""}
+            <div class="resource-card__tools">
+              ${showManage ? `<button class="resource-icon-button resource-icon-button--delete" title="حذف" aria-label="حذف" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">${icon("delete")}</button>
+                <a class="resource-icon-button" title="تعديل" aria-label="تعديل" href="#file/${resource.id}/edit">${icon("edit")}</a>` : ""}
+              <button class="resource-icon-button" title="مشاركة" aria-label="مشاركة" onclick="App.shareFile('${resource.id}')">${icon("share")}</button>
+              <button class="resource-icon-button" title="معلومات الملف" aria-label="معلومات الملف" onclick="App.showResourceInfo('${resource.id}')">${icon("info")}</button>
+            </div>
+            <div class="resource-card__primary">
+              <a class="btn2" href="${detailPath}">${icon("open_in_new")} فتح</a>
+              ${resource.externalUrl ? "" : `<button class="btn" onclick="App.openFile('${resource.id}', true)">${icon("download")} تحميل</button>`}
+            </div>
           </div>
         </footer>
       </article>
@@ -556,6 +578,7 @@ window.CourseHub.features.resources = (() => {
       resetResourceFilters,
       openFile,
       shareFile,
+      showResourceInfo,
       downloadFilePage,
       submitRelatedFile,
       saveOwnResource,
