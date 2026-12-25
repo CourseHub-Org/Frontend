@@ -84,10 +84,17 @@ window.CourseHub.offline = (() => {
     }
     await local.put({ id: String(resource.id), title: resource.title, subject: resource.subject || "",
       personal: resource.personal === true, subjectId: resource.subjectId, category: resource.category,
+      pendingRequestId: resource.pendingRequestId,
       academicYear: resource.academicYear, description: resource.description || "",
       fileName: file.name || resource.fileName || "file.pdf", contentType: file.type, blob: file, savedAt: new Date().toISOString() });
   }
   async function rememberUpload(file, response, details) {
+    if (response?.requestId) {
+      try {
+        await saveOwnUpload(file, { ...details, id: "pending-" + response.requestId, pendingRequestId: response.requestId });
+        return true;
+      } catch (_) { return false; }
+    }
     const id = response?.id ?? response?.resourceId ?? response?.resource?.id;
     try {
       await saveOwnUpload(file, { ...details, id });

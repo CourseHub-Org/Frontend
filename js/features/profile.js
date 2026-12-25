@@ -209,6 +209,7 @@ window.CourseHub.features.profile = (() => {
 
         ${studentStatus}
 
+        ${isOwn ? window.CourseHub.changes.renderMine() : ""}
         ${isOwn ? window.CourseHub.personalFiles.renderSection() : ""}
 
         ${isOwn && !isGoogleAccount ? `

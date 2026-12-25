@@ -26,7 +26,7 @@ window.CourseHub.personalFiles = (() => {
         const categories = ui.optionsHtml(config.CATEGORIES, file.category || "Summary");
         return `<article class="feedback-entry grid gap-3">
           <strong>${e(file.title)}</strong><span class="text-mu">${e(file.fileName)} · على الجهاز ده</span>
-          ${file.publishedId ? `<a class="btn2" href="#file/${e(file.publishedId)}">فتح النسخة المنشورة</a>` : `
+          ${file.pendingRequestId ? `<p class="text-mu">طلب النشر مستني مراجعة الأدمن. تابع حالته من طلباتي.</p>` : file.publishedId ? `<a class="btn2" href="#file/${e(file.publishedId)}">فتح النسخة المنشورة</a>` : `
           <details><summary class="btn2">تعديل أو نشر للكل</summary>
             <form class="grid gap-3 mt-3" data-personal-form data-id="${e(file.id)}">
               <label>العنوان <input class="input" name="title" required maxlength="200" value="${e(file.title)}"></label>
@@ -73,6 +73,12 @@ window.CourseHub.personalFiles = (() => {
       body.append("file", utils.blobWithMime(file.blob, file.fileName), file.fileName);
       Object.entries(details).forEach(([key, value]) => { if (value !== "") body.append(key, String(value)); });
       const result = await api.uploadResource(body);
+      if (result?.requestId) {
+        await local.put({ ...file, ...details, subject: store.getSubjectName(details.subjectId), pendingRequestId: result.requestId });
+        utils.toast("اترسل طلب النشر للمراجعة", "ok");
+        utils.refresh();
+        return;
+      }
       const publishedId = result?.id ?? result?.resourceId ?? result?.resource?.id;
       if (publishedId) {
         // Keep a local copy until the published copy has been saved offline.

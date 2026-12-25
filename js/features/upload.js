@@ -365,9 +365,8 @@ window.CourseHub.features.upload = (() => {
         await api.addDriveLink({ title: form.title.value.trim(), description: form.description.value.trim(),
           subjectId: Number(form.subjectId.value), category: form.category.value,
           academicYear: form.academicYear.value ? Number(form.academicYear.value) : null, url: form.driveUrl.value.trim() });
-        await window.CourseHub.data.loadResources();
-        utils.toast("تمت إضافة رابط Google Drive", "ok");
-        location.hash = "resources";
+        utils.toast("اترسل طلب نشر الرابط للمراجعة", "ok");
+        location.hash = "profile";
       } catch (error) { utils.toast(error.message || "تعذر حفظ الرابط", "err"); }
       finally { utils.setLoading(button, false); }
       return;
@@ -423,10 +422,9 @@ window.CourseHub.features.upload = (() => {
       }
       const result = await api.uploadResource(formData);
       const saved = await window.CourseHub.offline.rememberUpload(file, result, details);
-      await window.CourseHub.data.loadResources().catch(() => {});
-      utils.toast(saved ? "اتنشر الملف واتحفظت لك نسخة أوفلاين" : "اتنشر الملف، لكن النسخة الأوفلاين متحفظتش. تقدر تحفظها من الكارت.", saved ? "ok" : "info");
+      utils.toast(saved ? "اترسل طلب النشر للمراجعة واتحفظت نسخة أوفلاين" : "اترسل طلب النشر للمراجعة، لكن النسخة الأوفلاين متحفظتش.", saved ? "ok" : "info");
       form.reset();
-      location.hash = "resources";
+      location.hash = "profile";
     } catch (error) {
       const message = form.elements.visibility.value === "local"
         ? "تعذر حفظ الملف على الجهاز. اتأكد إن المتصفح بيسمح بالتخزين وفيه مساحة كفاية."

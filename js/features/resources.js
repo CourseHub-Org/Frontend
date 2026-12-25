@@ -106,13 +106,12 @@ window.CourseHub.features.resources = (() => {
   }
 
   async function deleteOwnResource(id, parentId, button) {
-    if (!confirm("متأكد إنك عايز تحذف الملف؟ الملفات المرتبطة به هتفضل موجودة كملفات مستقلة.")) return;
-    utils.setLoading(button, true, "جارٍ الحذف...");
+    if (!confirm("تبعت طلب حذف الملف للأدمن؟ هيفضل موجود لحد الموافقة.")) return;
+    utils.setLoading(button, true, "جارٍ إرسال الطلب...");
     try {
       await api.deleteResource(id);
-      await data.loadResources();
-      utils.toast("تم حذف الملف", "ok");
-      location.hash = parentId ? `file/${parentId}` : "resources";
+      utils.toast("اترسل طلب الحذف للمراجعة", "ok");
+      utils.refresh();
     } catch (error) { utils.toast(error.message || "تعذر حذف الملف", "err"); }
     finally { utils.setLoading(button, false); }
   }
@@ -201,7 +200,7 @@ window.CourseHub.features.resources = (() => {
       try {
         await api.addDriveLink({ title: form.title.value.trim(), description: form.description.value.trim(),
           parentResourceId: Number(parentId), subjectId: Number(subjectId), category, url: form.driveUrl.value.trim() });
-        utils.toast("تمت إضافة رابط Drive المرتبط", "ok");
+        utils.toast("اترسل طلب نشر الرابط المرتبط للمراجعة", "ok");
         utils.refresh();
       } catch (error) { utils.toast(error.message || "تعذر حفظ الرابط", "err"); }
       finally { utils.setLoading(button, false); }
@@ -223,7 +222,7 @@ window.CourseHub.features.resources = (() => {
       const saved = await window.CourseHub.offline.rememberUpload(file, result, {
         title: form.title.value.trim(), subject: store.getSubjectName(subjectId)
       });
-      utils.toast(saved ? "اترفع الملف المرتبط واتحفظت لك نسخة أوفلاين" : "اترفع الملف المرتبط، لكن النسخة الأوفلاين متحفظتش.", saved ? "ok" : "info");
+      utils.toast(saved ? "اترسل طلب النشر للمراجعة واتحفظت نسخة أوفلاين" : "اترسل طلب النشر للمراجعة، لكن النسخة الأوفلاين متحفظتش.", saved ? "ok" : "info");
       utils.refresh();
     } catch (error) { utils.toast(error.message || "تعذر رفع الملف", "err"); }
     finally { utils.setLoading(button, false); }
