@@ -141,6 +141,7 @@ window.CourseHub.features.resources = (() => {
           <button class="btn2" data-offline-id="${e(resource.id)}" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")} حفظ أوفلاين</button></div>`}
         </section>
         ${resourceEditor(resource, mode)}
+        <section id="resource-feedback" class="card grid gap-3" aria-label="اللايكات والتقييمات">جارٍ تحميل التقييمات...</section>
         ${isRelated ? "" : `<section class="card grid gap-3"><h2 class="text-xl font-bold">Related Files · ملفات مرتبطة</h2>
           <p class="text-mu">حلول أو ملفات مكملة للملف ده.</p>
           ${files.length ? `<div class="grid sm:grid-cols-2 gap-3">${files.map(f => resourceCard(f, false, true)).join("")}</div>` : `<p class="text-mu">لسه مفيش ملفات مرتبطة.</p>`}
@@ -152,6 +153,7 @@ window.CourseHub.features.resources = (() => {
               <button class="btn" type="submit">إضافة المحتوى المرتبط</button>
             </form></details>` : `<p class="text-mu">سجّل الدخول عشان تضيف ملف مرتبط.</p>`}
         </section>`}`;
+      window.CourseHub.feedback?.mount(host.querySelector("#resource-feedback"), resource.id);
       if (resource.externalUrl) return;
       const preview = document.getElementById("file-preview");
       const ext = utils.fileExtension(resource.fileName);

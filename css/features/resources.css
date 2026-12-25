@@ -3,6 +3,25 @@
   min-width: 0;
 }
 
+.feedback-stars { display: flex; gap: .2rem; }
+.feedback-stars button {
+  display: inline-flex;
+  padding: .35rem;
+  border: 0;
+  background: transparent;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+.feedback-stars button.selected { color: #e8a317; }
+.feedback-stars .i { font-size: 1.6rem; }
+.feedback-form .btn2.on { color: var(--color-primary); border-color: var(--color-primary); }
+.feedback-entry {
+  padding: .75rem;
+  border: 1px solid var(--color-outline);
+  border-radius: .75rem;
+}
+.feedback-review { white-space: pre-wrap; overflow-wrap: anywhere; }
+
 .resource-card__footer {
   display: flex;
   flex-direction: column;

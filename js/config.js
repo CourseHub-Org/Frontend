@@ -31,6 +31,12 @@ window.CourseHub.config = {
     { value: "Summary", label: "ملخص" },
     { value: "PreviousExam", label: "امتحان سابق" },
     { value: "UserCreatedExam", label: "امتحان من إعداد الطالب" },
+    { value: "QuestionBank", label: "بنك أسئلة" },
+    { value: "SolvedQuestions", label: "أسئلة محلولة" },
+    { value: "Quiz", label: "كويز" },
+    { value: "Assignment", label: "أسايمنت" },
+    { value: "AssignmentSolution", label: "حل أسايمنت" },
+    { value: "LabSheet", label: "شيت عملي" },
   ],
 
   // Allowed upload extensions. The backend must accept the same list.
