@@ -528,6 +528,11 @@ window.CourseHub.api = (() => {
     return request("/api/contact", { method: "POST", body: data, omitAuth: true, retry: false });
   }
 
+  function analyzeAiFile(formData) {
+    requireRole(["student", "admin"]);
+    return request("/api/ai-assistant/analyze", { method: "POST", body: formData, retry: false });
+  }
+
   function setStudentActive(id, isActive) {
     return request(`/api/admin/students/${encodeURIComponent(id)}/active`, {
       method: "PUT",
@@ -684,6 +689,7 @@ window.CourseHub.api = (() => {
     getPublicProfile,
     getMyUploadQuota,
     sendContactMessage,
+    analyzeAiFile,
     setStudentActive,
     setStudentBan,
     deleteStudentAccount,
