@@ -77,7 +77,7 @@ window.CourseHub.features.resources = (() => {
     return `<details class="card grid gap-3" ${mode === "edit" ? "open" : ""}><summary class="btn2">تعديل بيانات الملف</summary>
       <form class="grid gap-3 mt-3" onsubmit="App.saveOwnResource(event, '${resource.id}')">
         <input type="hidden" name="subjectId" value="${resource.subject.id}">
-        <label>العنوان <input class="input" name="title" required maxlength="50" value="${e(resource.title)}"></label>
+        <label>العنوان <input class="input" name="title" required maxlength="55" value="${e(resource.title)}"></label>
         <label>الوصف <textarea class="input" name="description" maxlength="1000">${e(resource.description || "")}</textarea></label>
         <label>النوع <select class="input" name="category">${ui.optionsHtml(config.CATEGORIES, resource.category)}</select></label>
         <label>السنة <input class="input" type="number" name="academicYear" min="2000" max="${new Date().getFullYear() + 1}" value="${e(resource.academicYear || "")}"></label>
@@ -149,7 +149,7 @@ window.CourseHub.features.resources = (() => {
           ${files.length ? `<div class="grid sm:grid-cols-2 gap-3">${files.map(f => resourceCard(f, false, true)).join("")}</div>` : `<p class="text-mu">لسه مفيش ملفات مرتبطة.</p>`}
           ${store.canUpload() ? `<details><summary class="btn2">${icon("upload")} إضافة ملف مرتبط</summary>
             <form class="grid gap-3 mt-3" onsubmit="App.submitRelatedFile(event, '${resource.id}', '${resource.subject.id}', '${e(resource.category)}')">
-              <label>عنوان الملف <input class="input" name="title" required maxlength="50"></label>
+              <label>عنوان الملف <input class="input" name="title" required maxlength="55"></label>
               <label>وصف اختياري <textarea class="input" name="description" maxlength="1000"></textarea></label>
               ${window.CourseHub.features.upload.sourceFields()}
               <button class="btn" type="submit">إضافة المحتوى المرتبط</button>
@@ -362,25 +362,17 @@ window.CourseHub.features.resources = (() => {
     return `<a class="tag tag--uploader" href="#profile/${encodeURIComponent(id)}">${e(name)}</a>`;
   }
 
-  function cardTitleLines(value) {
+  function cardTitleText(value) {
     const title = String(value || "").trim().replace(/\s+/g, " ");
-    const segment = text => typeof Intl.Segmenter === "function"
-      ? Array.from(new Intl.Segmenter("ar", { granularity: "grapheme" }).segment(text), part => part.segment)
-      : Array.from(text);
-    const chars = segment(title);
-    let split = Math.min(26, chars.length);
-    if (chars.length > 26 && chars.length <= 52) {
-      for (let i = 26; i >= Math.max(1, chars.length - 26); i--) {
-        if (chars[i] === " ") { split = i; break; }
-      }
+    const chars = typeof Intl.Segmenter === "function"
+      ? Array.from(new Intl.Segmenter("ar", { granularity: "grapheme" }).segment(title), part => part.segment)
+      : Array.from(title);
+    if (chars.length <= 55) return title;
+    let end = 54;
+    for (let i = 54; i >= 35; i--) {
+      if (chars[i] === " ") { end = i; break; }
     }
-    const lines = [chars.slice(0, split).join("").trimEnd()];
-    if (chars.length > 26) {
-      const rest = chars.slice(split);
-      while (rest[0] === " ") rest.shift();
-      lines.push(rest.length > 26 ? rest.slice(0, 25).join("").trimEnd() + "…" : rest.join(""));
-    }
-    return lines.map(line => `<span class="resource-title__line">${e(line)}</span>`).join("");
+    return chars.slice(0, end).join("").trimEnd() + "…";
   }
 
   function resourceCard(resource, showAdminActions = false, isRelated = false) {
@@ -391,27 +383,30 @@ window.CourseHub.features.resources = (() => {
     const isOwner = Boolean(user?.id && resource.uploader?.id && String(user.id) === String(resource.uploader.id));
     const showManage = isOwner || (showAdminActions && store.isAdmin());
     const detailPath = `#file/${resource.id}${isRelated ? "/related" : ""}`;
+    const displayTitle = cardTitleText(resource.title);
 
     return `
       <article class="resource-card card" data-feedback-card="${e(resource.id)}">
-        <header class="resource-card__header">
-          <div class="resource-card__heading">
-            <h3 class="resource-title font-bold text-p" title="${e(resource.title)}" aria-label="${e(resource.title)}">${cardTitleLines(resource.title)}</h3>
-            <p class="resource-card__subject text-mu">${e(resource.subject?.name || store.getSubjectName(resource.subject?.id))}</p>
-          </div>
-          <div class="resource-card__quick">
-            <div class="resource-like">
-              ${isOwner ? `<span class="resource-icon-button resource-like__readonly" aria-hidden="true">${icon("favorite")}</span>` :
-                `<button type="button" class="resource-icon-button card-feedback-like" data-card-like aria-pressed="false" title="لايك" aria-label="لايك">${icon("favorite")}</button>`}
-              <span class="resource-like__count" data-like-count>0</span>
+        <div class="resource-card__top">
+          <header class="resource-card__header">
+            <div class="resource-card__heading">
+              <h3 class="resource-title font-bold" title="${e(resource.title)}" aria-label="${e(resource.title)}">${e(displayTitle)}</h3>
             </div>
-            ${resource.externalUrl ? "" : `<button type="button" class="resource-icon-button" data-offline-icon data-offline-id="${e(resource.id)}" title="حفظ أوفلاين" aria-label="حفظ أوفلاين" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")}</button>`}
-            <button type="button" class="resource-icon-button" title="إبلاغ عن الملف" aria-label="إبلاغ عن الملف"
-              data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}"
-              onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("flag")}</button>
-            <span class="resource-card__format mono">${e(extension)}</span>
-          </div>
-        </header>
+            <div class="resource-card__quick">
+              <button type="button" class="resource-icon-button" data-tooltip="إبلاغ عن الملف" aria-label="إبلاغ عن الملف"
+                data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}"
+                onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("flag")}</button>
+              ${resource.externalUrl ? "" : `<button type="button" class="resource-icon-button" data-offline-icon data-offline-id="${e(resource.id)}" data-tooltip="حفظ أوفلاين" aria-label="حفظ أوفلاين" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")}</button>`}
+              <div class="resource-like" data-tooltip="لايك · 0">
+                ${isOwner ? `<span class="resource-icon-button resource-like__readonly" aria-hidden="true">${icon("favorite")}</span>` :
+                  `<button type="button" class="resource-icon-button card-feedback-like" data-card-like aria-pressed="false" aria-label="لايك">${icon("favorite")}</button>`}
+                <span class="resource-like__count" data-like-count>0</span>
+              </div>
+              <span class="resource-card__format mono">${e(extension)}</span>
+            </div>
+          </header>
+          <p class="resource-card__subject text-mu">${e(resource.subject?.name || store.getSubjectName(resource.subject?.id))}</p>
+        </div>
 
         <div class="resource-card__tags">
           <span class="${categoryTagClass(resource.category)}">${e(categoryLabel(resource.category))}</span>
@@ -419,21 +414,21 @@ window.CourseHub.features.resources = (() => {
         </div>
 
         <div class="resource-card__meta">
-          ${resource.uploader?.id ? `<a class="resource-card__author" href="#profile/${encodeURIComponent(resource.uploader.id)}">${icon("person")} ${e(resource.uploader.fullName)}</a>` : ""}
-          <span class="mono text-xs text-mu" dir="ltr">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e((resource.uploadedAt || "").slice(0, 10))}</span>
+          ${resource.uploader?.id ? `<a class="resource-card__author" href="#profile/${encodeURIComponent(resource.uploader.id)}">${icon("person")} <span>${e(resource.uploader.fullName)}</span></a>` : `<span></span>`}
+          <span class="resource-card__filemeta mono" dir="ltr">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e((resource.uploadedAt || "").slice(0, 10))}</span>
         </div>
         <footer class="resource-card__footer">
           <div class="resource-card__actions">
             <div class="resource-card__primary">
-              <a class="btn2" href="${detailPath}">${icon("open_in_new")} فتح</a>
               ${resource.externalUrl ? "" : `<button class="btn" onclick="App.openFile('${resource.id}', true)">${icon("download")} تحميل</button>`}
-              <button type="button" class="btn2" data-card-review="${e(resource.id)}" title="اكتب أو شوف الريفيوهات">${icon("rate_review")} ريفيو</button>
+              <a class="btn2" href="${detailPath}">${icon("open_in_new")} فتح</a>
+              <button type="button" class="btn2" data-card-review="${e(resource.id)}" data-tooltip="اكتب أو شوف التقييمات">${icon("rate_review")} تقييم</button>
             </div>
             <div class="resource-card__tools">
-              ${showManage ? `<button class="resource-icon-button resource-icon-button--delete" title="حذف" aria-label="حذف" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">${icon("delete")}</button>
-                <a class="resource-icon-button" title="تعديل" aria-label="تعديل" href="#file/${resource.id}/edit">${icon("edit")}</a>` : ""}
-              <button class="resource-icon-button" title="مشاركة" aria-label="مشاركة" onclick="App.shareFile('${resource.id}')">${icon("share")}</button>
-              <button class="resource-icon-button" title="معلومات الملف" aria-label="معلومات الملف" onclick="App.showResourceInfo('${resource.id}')">${icon("info")}</button>
+              <button class="resource-icon-button" data-tooltip="معلومات الملف" aria-label="معلومات الملف" onclick="App.showResourceInfo('${resource.id}')">${icon("info")}</button>
+              <button class="resource-icon-button" data-tooltip="مشاركة" aria-label="مشاركة" onclick="App.shareFile('${resource.id}')">${icon("share")}</button>
+              ${showManage ? `<a class="resource-icon-button" data-tooltip="تعديل" aria-label="تعديل" href="#file/${resource.id}/edit">${icon("edit")}</a>
+                <button class="resource-icon-button resource-icon-button--delete" data-tooltip="حذف" aria-label="حذف" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">${icon("delete")}</button>` : ""}
             </div>
           </div>
         </footer>
