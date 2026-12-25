@@ -15,38 +15,55 @@ window.CourseHub.features.about = (() => {
   ];
 
   const links = [
-    { label: "Email", value: "bleeye.team@gmail.com", href: "mailto:bleeye.team@gmail.com", icon: "mail" },
-    { label: "LinkedIn", value: "LinkedIn", href: "https://www.linkedin.com/company/bleeye/posts/", icon: "in" },
-    { label: "Facebook", value: "Facebook", href: "https://www.facebook.com/profile.php?id=61595497857755", icon: "f" },
-    { label: "Website", value: "bleeye-website.pages.dev", href: "https://bleeye-website.pages.dev/", icon: "language" },
+    { label: "Email", value: "bleeye.team@gmail.com", href: "mailto:bleeye.team@gmail.com", icon: "email" },
+    { label: "LinkedIn", value: "Follow us on LinkedIn", href: "https://www.linkedin.com/company/bleeye/posts/", icon: "linkedin" },
+    { label: "Facebook", value: "Follow us on Facebook", href: "https://www.facebook.com/profile.php?id=61595497857755", icon: "facebook" },
+    { label: "Website", value: "bleeye-website.pages.dev", href: "https://bleeye-website.pages.dev/", icon: "website" },
   ];
+
+  function linkIcon(name) {
+    const paths = {
+      email: '<path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/>',
+      linkedin: '<path d="M6.5 9v9M6.5 6.5v.1M10.5 18v-5a3 3 0 0 1 6 0v5M10.5 10v8"/><circle cx="6.5" cy="6.5" r=".5"/>',
+      facebook: '<path d="M14 20v-7h2.3l.4-2.7H14V8.6c0-.8.3-1.3 1.4-1.3h1.4V4.9c-.7-.1-1.4-.2-2.1-.2-2.1 0-3.6 1.3-3.6 3.7v1.9H9V13h2.1v7z"/>',
+      website: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
+      member: '<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/>',
+      leader: '<path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 22h14"/>',
+      school: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3.5 3 8.5 3 12 0v-5M22 9v6"/>',
+    };
+    const brandClass = name === "linkedin" || name === "facebook" ? ` about-icon--${name}` : "";
+    return `<svg class="about-icon${brandClass}" viewBox="0 0 24 24" aria-hidden="true">${paths[name] || paths.member}</svg>`;
+  }
 
   function render() {
     return `
       <section class="about-page" dir="ltr" aria-labelledby="about-title">
         <header class="about-heading">
-          <span class="about-kicker">BleEye · CourseHub</span>
-          <h1 id="about-title">Contact Us</h1>
-          <p>Get in touch with BleEye and meet the team behind CourseHub.</p>
+          <div class="about-brand">
+            <span class="about-brand__logo"><img src="assets/coursehub-logo.webp?v=brand-3" alt="BleEye logo" width="58" height="58"></span>
+            <span>BleEye</span>
+          </div>
+          <h1 id="about-title">Meet the Team</h1>
+          <p>Meet the BleEye team behind CourseHub.</p>
         </header>
         <div class="about-contact" aria-label="BleEye contact links">
           ${links.map(({ label, value, href, icon }) => `
-            <a class="about-contact__link" href="${href}" ${href.startsWith("https:") ? 'target="_blank" rel="noopener noreferrer"' : ""} aria-label="${label}: ${value}">
-              <span class="about-contact__icon ${icon === "in" || icon === "f" ? "about-contact__icon--brand" : ""}" aria-hidden="true">${icon === "mail" ? '<span class="material-symbols-rounded">mail</span>' : icon === "language" ? '<span class="material-symbols-rounded">language</span>' : icon}</span>
+            <a class="about-contact__link about-contact__link--${icon}" href="${href}" ${href.startsWith("https:") ? 'target="_blank" rel="noopener noreferrer"' : ""} aria-label="${label}: ${value}">
+              <span class="about-contact__icon">${linkIcon(icon)}</span>
               <span class="about-contact__text"><small>${label}</small><strong>${value}</strong></span>
+              <span class="about-contact__arrow" aria-hidden="true">↗</span>
             </a>`).join("")}
         </div>
         <section class="about-cohort" aria-label="Team background">
-          <span class="material-symbols-rounded" aria-hidden="true">school</span>
-          <p>All team members are from the <strong>2023 cohort</strong> of the <strong>Faculty of Computers and Information, October University</strong>.</p>
+          <span class="about-cohort__icon">${linkIcon("school")}</span>
+          <p>إحنا كلنا من <strong>دفعة 2023</strong>، كلية حاسبات ومعلومات جامعة أكتوبر.</p>
         </section>
         <div class="about-team-heading"><h2>Our Team</h2><span>8 members</span></div>
-        <ul class="about-team" aria-label="CourseHub team members">
+        <ul class="about-team" aria-label="BleEye team members">
           ${members.map(({ name, role }, index) => `
-            <li class="about-member">
-              <span class="about-member__number">${String(index + 1).padStart(2, "0")}</span>
+            <li class="about-member${role ? " about-member--leader" : ""}">
+              <span class="about-member__icon${role ? " about-member__icon--leader" : ""}">${linkIcon(role ? "leader" : "member")}</span>
               <span class="about-member__name">${name}${role ? `<small>${role}</small>` : ""}</span>
-              <span class="about-member__icon material-symbols-rounded" aria-hidden="true">person</span>
             </li>`).join("")}
         </ul>
       </section>`;
