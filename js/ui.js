@@ -155,5 +155,29 @@ window.CourseHub.ui = (() => {
     </nav>`;
   }
 
-  return { optionsHtml, field, passwordInput, pillsHtml, header, paginate, paginationHtml };
+  function pdfToolsHtml() {
+    const tools = [
+      { title: "ضغط ملف PDF", description: "قلّل حجم الملف قبل ما ترفعه للمكتبة.", icon: "compress", url: "https://www.ilovepdf.com/compress_pdf" },
+      { title: "تجميع الصور في PDF", description: "حوّل صور JPG لملف PDF واحد.", icon: "picture_as_pdf", url: "https://www.ilovepdf.com/jpg_to_pdf" },
+    ];
+    return `
+      <section class="pdf-tools" aria-label="أدوات PDF">
+        <h2 class="pdf-tools__title">أدوات PDF للطلاب</h2>
+        <p class="pdf-tools__intro">الأدوات بتفتح على موقع iLovePDF في تبويب جديد.</p>
+        <div class="pdf-tools__grid">
+          ${tools.map(tool => `
+            <a class="card pdf-tool" href="${tool.url}" target="_blank" rel="noopener noreferrer">
+              <span class="pdf-tool__icon" aria-hidden="true">${icon(tool.icon)}</span>
+              <span class="pdf-tool__body">
+                <strong>${tool.title}</strong>
+                <span>${tool.description}</span>
+                <span class="pdf-tool__link">افتح iLovePDF ${icon("open_in_new")}</span>
+              </span>
+              <span class="sr-only">يفتح في تبويب جديد</span>
+            </a>`).join("")}
+        </div>
+      </section>`;
+  }
+
+  return { optionsHtml, field, passwordInput, pillsHtml, header, paginate, paginationHtml, pdfToolsHtml };
 })();

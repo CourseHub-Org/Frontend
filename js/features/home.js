@@ -78,6 +78,7 @@ window.CourseHub.features.home = (() => {
           <p class="text-xs text-mu mt-1.5 leading-relaxed">${store.isAdmin() ? "أضف المحاضرات والملخصات والامتحانات إلى مكتبة CourseHub." : "شارك ملخصاتك وامتحاناتك السابقة ليستفيد منها الطلاب."}</p>
         </a>
       </div>
+      ${window.CourseHub.ui.pdfToolsHtml()}
     `;
   }
 

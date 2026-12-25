@@ -463,6 +463,7 @@ window.CourseHub.features.resources = (() => {
           : `<div class="card text-center text-mu py-12 col-span-full">لا توجد ملفات مطابقة.</div>`}
       </div>
       <div id="resources-pagination">${ui.paginationHtml(result.page, result.totalPages, "setResourcePage")}</div>
+      ${ui.pdfToolsHtml()}
     `;
   }
 
