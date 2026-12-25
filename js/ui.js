@@ -81,22 +81,25 @@ window.CourseHub.ui = (() => {
   function header(activeRoute) {
     const user = store.getCurrentUser();
     const navItems = [
-      ["home", "الرئيسية"],
-      ["subjects", "المواد"],
-      ["resources", "الملفات"],
-      ["tools", "أدوات الطلاب"],
-      ["leaderboard", "ترتيب الطلاب"],
-      ["upload", "رفع ملف"],
-      ["contact", "تواصل معنا"],
-      ...(store.isAdmin() ? [["admin", "لوحة الأدمن"]] : []),
+      ["home", "الرئيسية", "home"],
+      ["subjects", "المواد", "menu_book"],
+      ["resources", "الملفات", "folder_open"],
+      ["tools", "أدوات الطلاب", "construction"],
+      ["leaderboard", "ترتيب الطلاب", "leaderboard"],
+      ["upload", "رفع ملف", "upload_file"],
+      ["contact", "تواصل معنا", "mail"],
+      ...(store.isAdmin() ? [["admin", "لوحة الأدمن", "admin_panel_settings"]] : []),
     ];
 
     const navHtml = navItems
-      .map(([route, label]) => {
-        const classes = route === activeRoute ? "nav-link is-active" : "nav-link";
-        return `<a href="#${route}" class="${classes}">${label}</a>`;
+      .concat([["offline", "ملفاتي أوفلاين", "offline_pin"]])
+      .map(([route, label, symbol]) => {
+        const active = route === activeRoute || (route === "resources" && activeRoute === "file") ||
+          (route === "subjects" && activeRoute === "subject");
+        const href = route === "offline" ? "offline.html" : "#" + route;
+        return `<a href="${href}" class="nav-link${active ? " is-active" : ""}" ${active ? 'aria-current="page"' : ""}>${icon(symbol)}<span>${label}</span></a>`;
       })
-      .join("") + `<a href="offline.html" class="nav-link">ملفاتي أوفلاين</a>`;
+      .join("");
 
     const actions = store.isGuest()
       ? `
