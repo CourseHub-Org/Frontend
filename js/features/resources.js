@@ -44,11 +44,62 @@ window.CourseHub.features.resources = (() => {
     return `<div id="file-detail" class="card text-center py-10">جارٍ تحميل الملف...</div>`;
   }
 
+  function canManage(resource) {
+    const user = store.getCurrentUser();
+    return Boolean(user && (String(user.id) === String(resource.uploader?.id) || store.isAdmin()));
+  }
+
+  function resourceEditor(resource) {
+    if (!canManage(resource)) return "";
+    return `<details class="card grid gap-3"><summary class="btn2">تعديل بيانات الملف</summary>
+      <form class="grid gap-3 mt-3" onsubmit="App.saveOwnResource(event, '${resource.id}')">
+        <input type="hidden" name="subjectId" value="${resource.subject.id}">
+        <label>العنوان <input class="input" name="title" required maxlength="200" value="${e(resource.title)}"></label>
+        <label>الوصف <textarea class="input" name="description" maxlength="1000">${e(resource.description || "")}</textarea></label>
+        <label>النوع <select class="input" name="category">${ui.optionsHtml(config.CATEGORIES, resource.category)}</select></label>
+        <label>السنة <input class="input" type="number" name="academicYear" min="2000" max="${new Date().getFullYear() + 1}" value="${e(resource.academicYear || "")}"></label>
+        ${resource.externalUrl ? `<label>رابط Google Drive <input class="input" type="url" name="externalUrl" required value="${e(resource.externalUrl)}"></label>
+          <p class="text-mu">اتأكد إن المشاركة متاحة لأي شخص لديه الرابط.</p>` : ""}
+        <button class="btn" type="submit">حفظ التعديلات</button>
+      </form></details>
+      <button class="btn2 !text-er" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">حذف الملف</button>`;
+  }
+
+  async function saveOwnResource(event, id) {
+    event.preventDefault();
+    const form = event.target;
+    const values = Object.fromEntries(new FormData(form));
+    const button = form.querySelector('button[type="submit"]');
+    utils.setLoading(button, true, "جارٍ الحفظ...");
+    try {
+      await api.updateResourceMetadata(id, { title: values.title.trim(), description: values.description.trim() || null,
+        category: values.category, subjectId: Number(values.subjectId), academicYear: values.academicYear ? Number(values.academicYear) : null,
+        externalUrl: values.externalUrl || null });
+      await data.loadResources();
+      utils.toast("تم تحديث بيانات الملف", "ok");
+      utils.refresh();
+    } catch (error) { utils.toast(error.message || "تعذر حفظ التعديلات", "err"); }
+    finally { utils.setLoading(button, false); }
+  }
+
+  async function deleteOwnResource(id, parentId, button) {
+    if (!confirm("متأكد إنك عايز تحذف الملف؟ الملفات المرتبطة به هتفضل موجودة كملفات مستقلة.")) return;
+    utils.setLoading(button, true, "جارٍ الحذف...");
+    try {
+      await api.deleteResource(id);
+      await data.loadResources();
+      utils.toast("تم حذف الملف", "ok");
+      location.hash = parentId ? `file/${parentId}` : "resources";
+    } catch (error) { utils.toast(error.message || "تعذر حذف الملف", "err"); }
+    finally { utils.setLoading(button, false); }
+  }
+
   async function loadFilePage(id, sequence) {
     const host = document.getElementById("file-detail");
     if (!host || sequence !== fileSequence) return;
     try {
-      const [resource, related] = await Promise.all([api.getResource(id), api.listRelatedFiles(id)]);
+      const resource = await api.getResource(id);
+      const related = resource.parentResourceId ? [] : await api.listRelatedFiles(id);
       if (sequence !== fileSequence || !host.isConnected) return;
       const files = Array.isArray(related) ? related : [];
       host.className = "grid gap-4";
@@ -64,7 +115,8 @@ window.CourseHub.features.resources = (() => {
           <div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div>
           <div class="flex gap-2"><button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل</button></div>`}
         </section>
-        <section class="card grid gap-3"><h2 class="text-xl font-bold">Related Files · ملفات مرتبطة</h2>
+        ${resourceEditor(resource)}
+        ${resource.parentResourceId ? "" : `<section class="card grid gap-3"><h2 class="text-xl font-bold">Related Files · ملفات مرتبطة</h2>
           <p class="text-mu">حلول أو ملفات مكملة للملف ده.</p>
           ${files.length ? `<div class="grid sm:grid-cols-2 gap-3">${files.map(f => resourceCard(f, false)).join("")}</div>` : `<p class="text-mu">لسه مفيش ملفات مرتبطة.</p>`}
           ${store.canUpload() ? `<details><summary class="btn2">${icon("upload")} إضافة ملف مرتبط</summary>
@@ -74,7 +126,7 @@ window.CourseHub.features.resources = (() => {
               ${window.CourseHub.features.upload.sourceFields()}
               <button class="btn" type="submit">إضافة المحتوى المرتبط</button>
             </form></details>` : `<p class="text-mu">سجّل الدخول عشان تضيف ملف مرتبط.</p>`}
-        </section>`;
+        </section>`}`;
       if (resource.externalUrl) return;
       const preview = document.getElementById("file-preview");
       const ext = utils.fileExtension(resource.fileName);
@@ -495,6 +547,8 @@ window.CourseHub.features.resources = (() => {
       shareFile,
       downloadFilePage,
       submitRelatedFile,
+      saveOwnResource,
+      deleteOwnResource,
       suggestResourceSubject,
       toggleResourceSubjectOptions,
       selectResourceSubject,

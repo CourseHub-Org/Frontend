@@ -520,14 +520,14 @@ window.CourseHub.api = (() => {
   }
 
   function deleteResource(id) {
-    requireAdminSession();
+    requireRole(["student", "admin"]);
     return request(`/api/resources/${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
   }
 
   function updateResourceMetadata(id, data) {
-    requireAdminSession();
+    requireRole(["student", "admin"]);
     return request(`/api/resources/${encodeURIComponent(id)}`, { method: "PUT", body: data });
   }
 
