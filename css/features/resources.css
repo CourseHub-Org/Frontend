@@ -306,7 +306,7 @@
   .resource-card [data-tooltip]::after { transition: none; }
 }
 
-@container (max-width: 330px) {
+@container (max-width: 365px) {
   .resource-card .resource-card__actions { flex-wrap: wrap; gap: 0.45rem; }
   .resource-card .resource-card__primary { flex-wrap: wrap; }
 }
