@@ -105,7 +105,7 @@ window.CourseHub.ui = (() => {
       `
       : user
         ? `
-          <a href="#profile" class="btn2 !py-1.5">${icon("person")}<span>${e(user.fullName?.split(" ")[0] || "حسابي")}</span></a>
+          <a href="#profile" class="btn2 header-profile !py-1.5" aria-label="ملفي الشخصي">${icon("person")}<span>${e(user.fullName?.split(" ")[0] || "حسابي")}</span></a>
           <button class="btn2 !py-1.5" onclick="App.logout()" aria-label="تسجيل الخروج">${icon("logout")}</button>
         `
         : `<a href="#auth" class="btn !py-1.5">${icon("login")}<span>تسجيل الدخول</span></a>`;
@@ -121,8 +121,8 @@ window.CourseHub.ui = (() => {
           <div class="text-[11px] text-mu">مكتبتك الدراسية</div>
         </div>
       </a>
-      <nav class="site-nav order-3 md:order-none w-full md:w-auto flex gap-1 overflow-x-auto" aria-label="التنقل الرئيسي">${navHtml}</nav>
-      <div class="flex items-center gap-2">
+      <nav class="site-nav" aria-label="التنقل الرئيسي">${navHtml}</nav>
+      <div class="site-header__actions">
         <button class="btn2 theme-toggle !py-1.5" type="button" onclick="App.toggleTheme()"
           aria-pressed="${darkModeOn}" aria-label="${darkModeOn ? "التبديل إلى الوضع الفاتح" : "التبديل إلى الوضع الداكن"}"
           title="${darkModeOn ? "الوضع الفاتح" : "الوضع الداكن"}">
