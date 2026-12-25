@@ -31,6 +31,7 @@ window.CourseHub.router = (() => {
 
     const features = window.CourseHub.features;
     headerElement.innerHTML = ui.header(route);
+    const renderContactAndTeam = () => `${features.about.render()}${features.contact.render()}`;
 
     const routes = {
       home: () => features.home.render(),
@@ -41,8 +42,8 @@ window.CourseHub.router = (() => {
       leaderboard: () => window.CourseHub.leaderboard.render(),
       file: () => features.resources.renderFile(argument, mode),
       upload: () => features.upload.render(argument),
-      contact: () => features.contact.render(),
-      about: () => features.about.render(),
+      contact: renderContactAndTeam,
+      about: renderContactAndTeam,
       terms: () => features.terms.render(),
       auth: () => features.auth.render(),
       profile: () => features.profile.render(argument),

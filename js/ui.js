@@ -88,14 +88,14 @@ window.CourseHub.ui = (() => {
       ["leaderboard", "ترتيب الطلاب", "leaderboard"],
       ["upload", "رفع ملف", "upload_file"],
       ...(store.isAdmin() ? [["admin", "لوحة الأدمن", "admin_panel_settings"]] : []),
-      ["about", "Our Team", "groups"],
       ["offline", "ملفاتي أوفلاين", "offline_pin"],
-      ["contact", "تواصل معنا", "mail"],
+      ["contact", "Contact Us", "contact_page"],
     ];
 
     const navHtml = navItems
       .map(([route, label, symbol]) => {
-        const active = route === activeRoute || (route === "resources" && activeRoute === "file") ||
+        const active = route === activeRoute || (route === "contact" && activeRoute === "about") ||
+          (route === "resources" && activeRoute === "file") ||
           (route === "subjects" && activeRoute === "subject");
         const href = route === "offline" ? "offline.html" : "#" + route;
         return `<a href="${href}" class="nav-link${active ? " is-active" : ""}" ${active ? 'aria-current="page"' : ""}>${icon(symbol)}<span>${label}</span></a>`;
