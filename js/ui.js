@@ -85,6 +85,7 @@ window.CourseHub.ui = (() => {
       ["subjects", "المواد"],
       ["resources", "الملفات"],
       ["tools", "أدوات الطلاب"],
+      ["leaderboard", "ترتيب الطلاب"],
       ["upload", "رفع ملف"],
       ["contact", "تواصل معنا"],
       ...(store.isAdmin() ? [["admin", "لوحة الأدمن"]] : []),

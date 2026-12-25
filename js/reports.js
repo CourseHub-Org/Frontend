@@ -10,7 +10,7 @@ window.CourseHub.reports = (() => {
     BrokenFile: "الملف مش بيفتح",
     Other: "سبب تاني",
   };
-  const statuses = { Pending: "مستني المراجعة", Reviewed: "تمت المراجعة", Dismissed: "مرفوض" };
+  const statuses = { Pending: "مستني المراجعة", Reviewed: "تمت المراجعة سابقًا", Accepted: "مقبول", Dismissed: "مرفوض" };
 
   function open(id, title) {
     if (!store.getCurrentUser()) {
@@ -82,7 +82,7 @@ window.CourseHub.reports = (() => {
             <p class="feedback-review"><strong>التفاصيل</strong> · ${e(r.details)}</p>
             <p class="text-mu">المبلّغ · ${e(r.reporter)} · ${e((r.createdAt || "").slice(0, 10))}</p>
             <div class="flex flex-wrap gap-2">
-              ${["Reviewed", "Dismissed", "Pending"].filter(s => s !== r.status).map(s =>
+              ${["Accepted", "Dismissed", "Pending"].filter(s => s !== r.status).map(s =>
                 `<button type="button" class="btn2" data-report-id="${r.id}" data-status="${s}">${e(statuses[s])}</button>`).join("")}
             </div>
           </article>`).join("") : `<p class="text-mu">مفيش بلاغات لسه.</p>`}

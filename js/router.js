@@ -38,6 +38,7 @@ window.CourseHub.router = (() => {
       subject: () => features.subjects.renderDetail(argument),
       resources: () => features.resources.render(),
       tools: () => ui.pdfToolsHtml(),
+      leaderboard: () => window.CourseHub.leaderboard.render(),
       file: () => features.resources.renderFile(argument, mode),
       upload: () => features.upload.render(argument),
       contact: () => features.contact.render(),
