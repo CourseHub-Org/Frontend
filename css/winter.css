@@ -1,0 +1,91 @@
+/* Seasonal decoration stays outside the app's layout and never receives input. */
+html:not([data-winter="off"]) .site-header::before {
+  background: linear-gradient(90deg, #0759c7, #83d8f5 48%, #d8f3ff 70%, #087ce5);
+}
+
+html:not([data-winter="off"]) .hero {
+  box-shadow: 0 18px 42px -18px rgba(13, 29, 56, .45),
+    inset 0 0 0 1px rgba(205, 240, 255, .25);
+}
+
+html:not([data-winter="off"]) .hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 12% 0%, rgba(196, 237, 255, .2), transparent 42%);
+}
+
+.winter-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+  opacity: .65;
+}
+
+.winter-snow::before,
+.winter-snow::after {
+  content: "";
+  position: absolute;
+  inset: -450px 0 0;
+  --snow-tile-height: 300px;
+  background-image: url("../assets/winter-snow.svg");
+  background-repeat: repeat;
+  animation: winter-fall 36s linear infinite;
+}
+
+.winter-snow::after {
+  --snow-tile-height: 450px;
+  background-size: 390px 450px;
+  opacity: .5;
+  animation-duration: 55s;
+  animation-direction: reverse;
+}
+
+@keyframes winter-fall {
+  from { transform: translateY(0); }
+  to { transform: translateY(var(--snow-tile-height)); }
+}
+
+.winter-hero-art {
+  display: block;
+  width: min(100%, 25rem);
+  height: auto;
+  margin: 0 auto .25rem;
+  filter: drop-shadow(0 8px 12px rgba(5, 22, 57, .2));
+}
+
+.winter-greeting {
+  text-align: center;
+  color: #d8f3ff;
+  font-size: .82rem;
+  font-weight: 600;
+  margin-bottom: .8rem;
+}
+
+.winter-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  font-size: .8rem;
+  padding: .3rem .65rem;
+}
+
+html[data-winter="off"] .winter-snow,
+html[data-winter="off"] .winter-hero-art,
+html[data-winter="off"] .winter-greeting {
+  display: none;
+}
+
+html[data-theme="dark"] .winter-snow { opacity: .45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .winter-snow::before, .winter-snow::after { animation: none; }
+}
+
+@media print {
+  .winter-snow, .winter-hero-art, .winter-greeting, .winter-toggle { display: none; }
+}

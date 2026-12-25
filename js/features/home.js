@@ -36,7 +36,10 @@ window.CourseHub.features.home = (() => {
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
+          <div>
+            <img class="winter-hero-art" src="assets/winter-sleigh.svg" alt="" aria-hidden="true" />
+            <p class="winter-greeting">أجواء شتوية دافية · بالتوفيق في الامتحانات ❄</p>
+            <div class="grid grid-cols-2 gap-3">
             <div class="hero-stat">
               <div class="hero-stat__value">${state.subjects.length}</div>
               <div class="hero-stat__label">مقرر دراسي</div>
@@ -52,6 +55,7 @@ window.CourseHub.features.home = (() => {
             <div class="hero-stat">
               <div class="hero-stat__value">4</div>
               <div class="hero-stat__label">مستويات دراسية</div>
+            </div>
             </div>
           </div>
         </div>
