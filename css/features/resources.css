@@ -21,6 +21,9 @@
   border-radius: .75rem;
 }
 .feedback-review { white-space: pre-wrap; overflow-wrap: anywhere; }
+.report-dialog { width: min(92vw, 30rem); margin: auto; color: var(--color-text); }
+.report-dialog::backdrop { background: rgba(0, 0, 0, .4); }
+.report-card-button { padding: .25rem .5rem; border-radius: .6rem; font-size: .75rem; }
 
 .resource-card__footer {
   display: flex;

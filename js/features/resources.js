@@ -134,6 +134,8 @@ window.CourseHub.features.resources = (() => {
           <button class="btn2" onclick="App.shareFile('${resource.id}')">${icon("share")} نسخ الرابط</button></div>
           <p class="text-mu">${e(resource.subject?.name || "")} · ${e(resource.uploader?.fullName || "")}</p>
           ${resource.description ? `<p>${e(resource.description)}</p>` : ""}
+          <div><button type="button" class="btn2" data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}"
+            onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("flag")} إبلاغ عن الملف</button></div>
           ${resource.externalUrl ? `<div class="text-mu">المحتوى متاح على Google Drive.</div>
             <a class="btn" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Google Drive</a>` : `
           <div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div>
@@ -395,6 +397,9 @@ window.CourseHub.features.resources = (() => {
                 <a class="resource-icon-button" title="تعديل" aria-label="تعديل" href="#file/${resource.id}/edit">${icon("edit")}</a>` : ""}
               <button class="resource-icon-button" title="مشاركة" aria-label="مشاركة" onclick="App.shareFile('${resource.id}')">${icon("share")}</button>
               <button class="resource-icon-button" title="معلومات الملف" aria-label="معلومات الملف" onclick="App.showResourceInfo('${resource.id}')">${icon("info")}</button>
+              <button type="button" class="btn2 report-card-button" title="إبلاغ عن الملف" aria-label="إبلاغ عن الملف"
+                data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}"
+                onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("flag")} إبلاغ</button>
             </div>
             <div class="resource-card__primary">
               <a class="btn2" href="${detailPath}">${icon("open_in_new")} فتح</a>

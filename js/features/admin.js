@@ -427,8 +427,8 @@ window.CourseHub.features.admin = (() => {
     const cohortAdmin = store.isCohortAdmin();
     const systemAdmin = store.isSystemAdmin();
     const allowedTabs = cohortAdmin
-      ? ["res", "students", "cohortPeers", "upload"]
-      : ["res", "sub", "spec", "students", "cohortAdmin", "upload", ...(systemAdmin ? ["audit"] : [])];
+      ? ["res", "students", "cohortPeers", "upload", "reports"]
+      : ["res", "sub", "spec", "students", "cohortAdmin", "upload", "reports", ...(systemAdmin ? ["audit"] : [])];
     let tab = store.adminTab.get();
     if (!allowedTabs.includes(tab)) {
       tab = "res";
@@ -443,6 +443,7 @@ window.CourseHub.features.admin = (() => {
         <h1 class="text-2xl font-extrabold mb-4">لوحة الأدمن</h1>
         <div class="flex flex-wrap gap-1 mb-5 bg-lo border border-ov rounded-xl p-1 w-fit">
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "res" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('res')">الملفات (${getManagedResources().length})</button>
+          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "reports" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('reports')">بلاغات الملفات</button>
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "students" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('students')">طلاب الدفعة (${state.adminStudents.length})</button>
           ${cohortAdmin ? `<button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "cohortPeers" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('cohortPeers')">أدمنز دفعتي</button>` : ""}
           ${!cohortAdmin ? `
@@ -452,7 +453,7 @@ window.CourseHub.features.admin = (() => {
           ${systemAdmin ? `<button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "audit" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('audit')">سجل التغييرات</button>` : ""}
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "upload" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('upload')">رفع ملف جديد</button>
         </div>
-        ${tab === "audit" ? renderAuditLogs() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : tab === "upload" ? window.CourseHub.features.upload.render() : renderResources()}
+        ${tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "audit" ? renderAuditLogs() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : tab === "upload" ? window.CourseHub.features.upload.render() : renderResources()}
       </div>
     `;
   }
