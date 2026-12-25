@@ -84,6 +84,7 @@ window.CourseHub.ui = (() => {
       ["home", "الرئيسية"],
       ["subjects", "المواد"],
       ["resources", "الملفات"],
+      ["tools", "أدوات الطلاب"],
       ["upload", "رفع ملف"],
       ["contact", "تواصل معنا"],
       ...(store.isAdmin() ? [["admin", "لوحة الأدمن"]] : []),
@@ -162,7 +163,7 @@ window.CourseHub.ui = (() => {
     ];
     return `
       <section class="pdf-tools" aria-label="أدوات PDF">
-        <h2 class="pdf-tools__title">أدوات PDF للطلاب</h2>
+        <h1 class="pdf-tools__title">أدوات تساعدك</h1>
         <p class="pdf-tools__intro">الأدوات بتفتح على موقع iLovePDF في تبويب جديد.</p>
         <div class="pdf-tools__grid">
           ${tools.map(tool => `

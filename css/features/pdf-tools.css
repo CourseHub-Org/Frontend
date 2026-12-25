@@ -1,12 +1,6 @@
-.pdf-tools {
-  margin-top: 2rem;
-  padding-top: 1.25rem;
-  border-top: 1px solid var(--color-outline);
-}
-
 .pdf-tools__title {
   color: var(--color-text);
-  font-size: 1.25rem;
+  font-size: 1.65rem;
   font-weight: 800;
 }
 
