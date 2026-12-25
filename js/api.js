@@ -504,10 +504,19 @@ window.CourseHub.api = (() => {
     return request(`/api/resources/${encodeURIComponent(id)}`);
   }
 
+  function listRelatedFiles(id) {
+    return request(`/api/resources/${encodeURIComponent(id)}/related`);
+  }
+
   /** Upload a document or image via multipart/form-data. */
   function uploadResource(formData) {
     requireRole(["student", "admin"]);
     return request("/api/resources", { method: "POST", body: formData });
+  }
+
+  function addDriveLink(data) {
+    requireRole(["student", "admin"]);
+    return request("/api/resources/drive-link", { method: "POST", body: data });
   }
 
   function deleteResource(id) {
@@ -547,6 +556,14 @@ window.CourseHub.api = (() => {
     return request(`/api/admin/students/${encodeURIComponent(id)}/active`, {
       method: "PUT",
       body: { isActive },
+    });
+  }
+
+  function setStudentBan(id, isBanned, banIp = true) {
+    requireAdminSession();
+    return request(`/api/admin/students/${encodeURIComponent(id)}/ban`, {
+      method: "PUT",
+      body: { isBanned, banIp },
     });
   }
 
@@ -671,7 +688,9 @@ window.CourseHub.api = (() => {
     listResourcesForSubject,
     searchResources,
     getResource,
+    listRelatedFiles,
     uploadResource,
+    addDriveLink,
     deleteResource,
     updateResourceMetadata,
     listAdminStudents,
@@ -680,6 +699,7 @@ window.CourseHub.api = (() => {
     getMyUploadQuota,
     sendContactMessage,
     setStudentActive,
+    setStudentBan,
     deleteStudentAccount,
     createCohortAdmin,
     listCohortAdmins,

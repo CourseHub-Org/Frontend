@@ -6,7 +6,7 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(249, 252, 255, 0.9);
   border-bottom: 1px solid var(--color-outline);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -17,7 +17,7 @@
   content: "";
   display: block;
   height: 3px;
-  background: linear-gradient(90deg, var(--color-blue) 0%, #7056d8 48%, var(--color-secondary) 100%);
+  background: linear-gradient(90deg, #0759c7 0%, #087ce5 52%, #08b9ee 100%);
 }
 
 .site-header__inner {
@@ -54,9 +54,9 @@
   height: 46px;
   padding: 3px;
   border-radius: 15px;
-  background: linear-gradient(145deg, #ffffff, #edf1ff);
-  border: 1px solid rgba(112, 86, 216, 0.16);
-  box-shadow: 0 3px 12px rgba(36, 49, 111, 0.1);
+  background: linear-gradient(145deg, #ffffff, #e8f5ff);
+  border: 1px solid rgba(8, 118, 229, 0.18);
+  box-shadow: 0 3px 14px rgba(7, 89, 199, 0.13);
   flex-shrink: 0;
 }
 

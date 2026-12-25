@@ -19,8 +19,8 @@ window.CourseHub.features.register = (() => {
   let pendingEmailVerification = "";
   let pendingRegistrationPassword = "";
 
-  function buildSpecializationOptions(list) {
-    list = store.getUniqueSpecializations(list);
+  function buildSpecializationOptions(list, selectedId = "") {
+    list = store.getUniqueSpecializations(list).filter((sp) => String(sp.code || "").toUpperCase() !== "GEN");
     if (loadingSpecs && list.length === 0) {
       return `<option value="" disabled selected>جارٍ تحميل التخصصات...</option>`;
     }
@@ -29,29 +29,40 @@ window.CourseHub.features.register = (() => {
     }
     const items = list.map(
       (sp) =>
-        `<option value="${e(sp.id)}">${e(sp.name)}${sp.code ? ` (${e(sp.code)})` : ""}</option>`
+        `<option value="${e(sp.id)}" ${String(sp.id) === String(selectedId) ? "selected" : ""}>${e(sp.name)}${sp.code ? ` (${e(sp.code)})` : ""}</option>`
     );
-    return `<option value="" disabled selected>اختر التخصص</option>${items.join("")}`;
+    return `<option value="" disabled ${selectedId ? "" : "selected"}>اختر التخصص</option>${items.join("")}`;
+  }
+
+  function currentStudentLevel(enrollmentYear) {
+    const now = new Date();
+    const academicYear = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+    return Math.min(4, Math.max(1, academicYear - Number(enrollmentYear) + 1));
+  }
+
+  function renderSpecializationField(list, enrollmentYear, selectedId = "") {
+    if (currentStudentLevel(enrollmentYear) <= 2) {
+      return `<p class="text-xs text-mu rounded-lg border border-ov p-3">التخصص متاح من السنة الثالثة. حسابك هيكون عام، وتقدر تختار تخصصك لما توصل للسنة الثالثة.</p>`;
+    }
+    return ui.field("التخصص", `<select class="input" id="register-specialization" name="specializationId" required ${list.length === 0 ? "disabled" : ""}>${buildSpecializationOptions(list, selectedId)}</select>
+      <div id="register-spec-status" class="text-[11px] mt-1" ${specsError ? "" : "hidden"}>${e(specsError)}</div>`);
   }
 
   function updateDropdownInPlace() {
-    const select = document.getElementById("register-specialization");
-    const status = document.getElementById("register-spec-status");
     const list = store.getUniqueSpecializations();
-    if (select) {
-      const currentValue = select.value;
-      select.innerHTML = buildSpecializationOptions(list);
-      select.disabled = list.length === 0;
-      if (currentValue && list.some((sp) => String(sp.id) === String(currentValue))) {
-        select.value = currentValue;
-      }
+    const form = document.querySelector('#app form[onsubmit="App.submitRegister(event)"]');
+    const wrapper = form?.querySelector("#register-specialization-field");
+    if (wrapper) {
+      const selectedId = form.elements.specializationId?.value || "";
+      wrapper.innerHTML = renderSpecializationField(list, form.elements.enrollmentYear?.value, selectedId);
     }
-    if (status) {
-      status.innerHTML = specsError
-        ? `<span class="text-er">${e(specsError)}</span> <button type="button" class="underline text-p font-semibold" onclick="App.reloadSpecializations()">إعادة المحاولة</button>`
-        : "";
-      status.hidden = !specsError;
-    }
+  }
+
+  function updateRegistrationLevel(form) {
+    const wrapper = form?.querySelector("#register-specialization-field");
+    if (!wrapper) return;
+    const selectedId = form.elements.specializationId?.value || "";
+    wrapper.innerHTML = renderSpecializationField(store.getUniqueSpecializations(), form.elements.enrollmentYear?.value, selectedId);
   }
 
   async function ensureSpecializations(force = false) {
@@ -88,20 +99,12 @@ window.CourseHub.features.register = (() => {
 
     return `
       <form class="card grid gap-3" onsubmit="App.submitRegister(event)">
-        ${ui.field("الاسم الكامل", `<input class="input" name="fullName" required minlength="3" maxlength="150" autocomplete="name" placeholder="Ahmed Hassan">`)}
+        ${ui.field("الاسم الكامل", `<input class="input" name="fullName" required minlength="3" maxlength="150" autocomplete="name" oninput="App.filterRegisterName(this)" title="حروف ومسافات فقط" placeholder="Ahmed Hassan">`)}
         ${ui.field("البريد الإلكتروني (Gmail)", `<input class="input" type="email" name="email" required maxlength="254" autocomplete="email" placeholder="name@gmail.com" pattern="[A-Za-z0-9]+([.][A-Za-z0-9]+)*([+][A-Za-z0-9]+([._-][A-Za-z0-9]+)*)?@gmail[.]com" title="اكتب عنوان Gmail صحيحًا؛ بدون نقاط متكررة أو في بداية/نهاية الاسم" dir="ltr">`)}
-        ${ui.field("كلمة المرور", ui.passwordInput("password", { autocomplete: "new-password", minLength: 8, placeholder: "8+ أحرف، كبيرة وصغيرة ورقم" }))}
-        ${ui.field("الرقم الجامعي (8 أرقام)", `<input class="input" name="studentCode" required pattern="[0-9]{8}" maxlength="8" inputmode="numeric" dir="ltr">`)}
-        ${ui.field("سنة القبول", `<input class="input" type="number" name="enrollmentYear" required min="2015" max="${Math.max(2100, currentYear)}" value="${currentYear}">`)}
-        ${ui.field(
-          "التخصص",
-          `<select class="input" id="register-specialization" name="specializationId" required ${list.length === 0 ? "disabled" : ""}>${buildSpecializationOptions(list)}</select>
-           <div id="register-spec-status" class="text-[11px] mt-1" ${specsError ? "" : "hidden"}>${
-             specsError
-               ? `<span class="text-er">${e(specsError)}</span> <button type="button" class="underline text-p font-semibold" onclick="App.reloadSpecializations()">إعادة المحاولة</button>`
-               : ""
-           }</div>`
-        )}
+        ${ui.field("كلمة المرور", ui.passwordInput("password", { autocomplete: "new-password", minLength: 8, pattern: "[A-Za-z].*", title: "ابدأ كلمة المرور بحرف إنجليزي، ثم استخدم 8 أحرف على الأقل مع حرف كبير وصغير ورقم", placeholder: "حرف في البداية، 8+ أحرف وحروف كبيرة وصغيرة ورقم" }))}
+        ${ui.field("الرقم الجامعي (8 أرقام)", `<input class="input" name="studentCode" required pattern="[0-9]{8}" maxlength="8" inputmode="numeric" oninput="App.filterStudentCode(this); App.validateStudentCodeYear(this.form)" title="8 أرقام فقط، وأول رقمين يطابقان سنة القبول" dir="ltr">`)}
+        ${ui.field("سنة القبول", `<input class="input" type="number" name="enrollmentYear" required min="2015" max="${currentYear}" value="${currentYear}" oninput="App.validateStudentCodeYear(this.form); App.updateRegistrationLevel(this.form)">`)}
+        <div id="register-specialization-field">${renderSpecializationField(list, currentYear)}</div>
         <button class="btn justify-center mt-1" type="submit">إنشاء الحساب</button>
         <p class="register-note">الحسابات الجديدة تكون Student دائماً.</p>
       </form>
@@ -132,10 +135,9 @@ window.CourseHub.features.register = (() => {
         <div class="text-center mb-1"><h2 class="text-lg font-bold">أكمل بيانات الطالب</h2>
           <p class="text-xs text-mu mt-1">${e(googleRegistration.fullName)} · ${e(googleRegistration.email)}</p>
         </div>
-        ${ui.field("الرقم الجامعي (8 أرقام)", `<input class="input" name="studentCode" required pattern="[0-9]{8}" maxlength="8" inputmode="numeric" dir="ltr">`)}
-        ${ui.field("سنة القبول", `<input class="input" type="number" name="enrollmentYear" required min="2015" max="${Math.max(2100, currentYear)}" value="${currentYear}">`)}
-        ${ui.field("التخصص", `<select class="input" id="register-specialization" name="specializationId" required ${list.length === 0 ? "disabled" : ""}>${buildSpecializationOptions(list)}</select>
-          <div id="register-spec-status" class="text-[11px] mt-1" ${specsError ? "" : "hidden"}>${e(specsError)}</div>`)}
+        ${ui.field("الرقم الجامعي (8 أرقام)", `<input class="input" name="studentCode" required pattern="[0-9]{8}" maxlength="8" inputmode="numeric" oninput="App.filterStudentCode(this); App.validateStudentCodeYear(this.form)" title="8 أرقام فقط، وأول رقمين يطابقان سنة القبول" dir="ltr">`)}
+        ${ui.field("سنة القبول", `<input class="input" type="number" name="enrollmentYear" required min="2015" max="${currentYear}" value="${currentYear}" oninput="App.validateStudentCodeYear(this.form); App.updateRegistrationLevel(this.form)">`)}
+        <div id="register-specialization-field">${renderSpecializationField(list, currentYear)}</div>
         <button class="btn justify-center mt-1" type="submit">إنشاء الحساب باستخدام Google</button>
         <button class="btn2 justify-center" type="button" onclick="App.cancelGoogleRegistration()">رجوع</button>
       </form>
@@ -163,6 +165,27 @@ window.CourseHub.features.register = (() => {
     await ensureSpecializations(true);
   }
 
+  function filterRegisterName(input) {
+    input.value = String(input.value || "").replace(/[^\p{L} ]/gu, "").replace(/ {2,}/g, " ").replace(/^ +/, "");
+  }
+
+  function filterStudentCode(input) {
+    input.value = String(input.value || "").replace(/[^0-9]/g, "").slice(0, 8);
+    validateStudentCodeYear(input.form);
+  }
+
+  function validateStudentCodeYear(form) {
+    if (!form) return;
+    const code = form.elements.studentCode;
+    const year = form.elements.enrollmentYear;
+    if (!code || !year || code.value.length !== 8 || !year.value) {
+      if (code) code.setCustomValidity("");
+      return;
+    }
+    const yearPrefix = String(year.value).slice(-2);
+    code.setCustomValidity(code.value.startsWith(yearPrefix) ? "" : "أول رقمين في الكود لازم يطابقوا آخر رقمين من سنة القبول.");
+  }
+
   async function submitRegister(event) {
     event.preventDefault();
     const form = event.target;
@@ -188,9 +211,21 @@ window.CourseHub.features.register = (() => {
       return;
     }
 
-    if (!formData.specializationId) {
-      return utils.toast("اختر التخصص أولاً", "err");
+    if (!googleRegistration) {
+      const fullName = String(formData.fullName || "").trim();
+      if (!/^\p{L}+(?: \p{L}+)*$/u.test(fullName))
+        return utils.toast("الاسم يقبل الحروف والمسافات فقط.", "err");
+      if (!/^[A-Za-z]/.test(String(formData.password || "")))
+        return utils.toast("لازم كلمة المرور تبدأ بحرف إنجليزي.", "err");
     }
+    const studentCode = String(formData.studentCode || "");
+    const enrollmentYear = String(formData.enrollmentYear || "");
+    if (currentStudentLevel(enrollmentYear) >= 3 && !formData.specializationId)
+      return utils.toast("اختار تخصص لطلاب السنة الثالثة والرابعة.", "err");
+    if (!/^[0-9]{8}$/.test(studentCode))
+      return utils.toast("الكود الجامعي لازم يتكوّن من 8 أرقام فقط.", "err");
+    if (studentCode.slice(0, 2) !== enrollmentYear.slice(-2))
+      return utils.toast("أول رقمين في الكود لازم يطابقوا آخر رقمين من سنة القبول.", "err");
 
     utils.setLoading(button, true, "جارٍ إنشاء الحساب...");
 
@@ -200,7 +235,7 @@ window.CourseHub.features.register = (() => {
           idToken: googleRegistration.idToken,
           studentCode: String(formData.studentCode || "").trim(),
           enrollmentYear: Number(formData.enrollmentYear),
-          specializationId: Number(formData.specializationId),
+          specializationId: formData.specializationId ? Number(formData.specializationId) : null,
         });
         googleRegistration = null;
         await window.CourseHub.features.auth.completeGoogleLogin(result, "تم إنشاء الحساب وتسجيل الدخول بحساب Google.");
@@ -213,7 +248,7 @@ window.CourseHub.features.register = (() => {
         password: String(formData.password || ""),
         studentCode: String(formData.studentCode || "").trim(),
         enrollmentYear: Number(formData.enrollmentYear),
-        specializationId: Number(formData.specializationId),
+        specializationId: formData.specializationId ? Number(formData.specializationId) : null,
       });
       pendingEmailVerification = result?.email || String(formData.email || "").trim();
       pendingRegistrationPassword = String(formData.password || "");
@@ -245,6 +280,6 @@ window.CourseHub.features.register = (() => {
     ensureSpecializations,
     // Expose the handoff for modules loaded before/after this feature's action wrapper.
     beginGoogleRegistration,
-    actions: { submitRegister, reloadSpecializations, beginGoogleRegistration, cancelGoogleRegistration, resendRegistrationEmailCode },
+    actions: { submitRegister, reloadSpecializations, beginGoogleRegistration, cancelGoogleRegistration, resendRegistrationEmailCode, filterRegisterName, filterStudentCode, validateStudentCodeYear, updateRegistrationLevel },
   };
 })();

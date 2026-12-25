@@ -174,11 +174,34 @@ window.CourseHub.features.upload = (() => {
           ${ui.field("النوع", `<select class="input" name="category" required>${categoryOptions}</select>`)}
           ${ui.field("السنة الدراسية (اختياري)", `<input class="input" type="number" name="academicYear" min="2000" max="${academicYearMax}" step="1" inputmode="numeric" placeholder="مثال: 2026">`)}
           ${ui.field("وصف (اختياري)", `<textarea class="input" name="description" rows="3" maxlength="1000" placeholder="وصف مختصر للملف"></textarea>`)}
-          ${ui.field("الملف", `<input class="input" name="file" type="file" accept="application/pdf,text/html,image/jpeg,image/png,image/webp,.pdf,.html,.htm,.jpg,.jpeg,.png,.webp" required>`)}
-          <button class="btn justify-center" type="submit">${icon("upload")} رفع الملف</button>
+          ${sourceFields()}
+          <button class="btn justify-center" type="submit">${icon("upload")} حفظ المحتوى</button>
         </form>
       </div>
     `;
+  }
+
+  function sourceFields() {
+    return `
+      <label>مصدر المحتوى <select class="input" name="sourceType" onchange="App.toggleUploadSource(this)">
+        <option value="file">رفع ملف</option><option value="drive">رابط Google Drive</option>
+      </select></label>
+      <label data-upload-file>الملف <input class="input" name="file" type="file" accept=".pdf,.html,.htm,.jpg,.jpeg,.png,.webp" required></label>
+      <div data-upload-drive hidden>
+        <label>رابط Google Drive <input class="input" name="driveUrl" type="url" placeholder="https://drive.google.com/..." disabled></label>
+        <p class="upload-hint mt-2">اتأكد إن إعداد المشاركة في Google Drive هو Anyone with the link عشان باقي الطلبة يقدروا يفتحوا الرابط.</p>
+      </div>`;
+  }
+
+  function toggleUploadSource(select) {
+    const form = select.form;
+    const drive = select.value === "drive";
+    form.querySelector("[data-upload-file]").hidden = drive;
+    form.querySelector("[data-upload-drive]").hidden = !drive;
+    form.elements.file.required = !drive;
+    form.elements.file.disabled = drive;
+    form.elements.driveUrl.required = drive;
+    form.elements.driveUrl.disabled = !drive;
   }
 
   // ---------- Smart search actions ----------
@@ -321,6 +344,20 @@ window.CourseHub.features.upload = (() => {
     }
     const form = event.target;
     const button = form.querySelector('button[type="submit"]');
+    if (form.elements.sourceType.value === "drive") {
+      if (!form.subjectId.value) return utils.toast("اختر المادة من نتائج البحث", "err");
+      utils.setLoading(button, true, "جارٍ الحفظ...");
+      try {
+        await api.addDriveLink({ title: form.title.value.trim(), description: form.description.value.trim(),
+          subjectId: Number(form.subjectId.value), category: form.category.value,
+          academicYear: form.academicYear.value ? Number(form.academicYear.value) : null, url: form.driveUrl.value.trim() });
+        await window.CourseHub.data.loadResources();
+        utils.toast("تمت إضافة رابط Google Drive", "ok");
+        location.hash = "resources";
+      } catch (error) { utils.toast(error.message || "تعذر حفظ الرابط", "err"); }
+      finally { utils.setLoading(button, false); }
+      return;
+    }
     const file = form.file.files[0];
 
     if (!form.subjectId.value) {
@@ -367,6 +404,7 @@ window.CourseHub.features.upload = (() => {
 
   return {
     render,
-    actions: { submitUpload },
+    sourceFields,
+    actions: { submitUpload, toggleUploadSource },
   };
 })();

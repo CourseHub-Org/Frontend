@@ -43,10 +43,12 @@ window.CourseHub.ui = (() => {
     `;
   }
 
-  function passwordInput(name, { autocomplete = "current-password", placeholder = "", required = true, minLength = null, dir = "ltr" } = {}) {
+  function passwordInput(name, { autocomplete = "current-password", placeholder = "", required = true, minLength = null, dir = "ltr", pattern = null, title = "" } = {}) {
     const minLengthAttribute = minLength ? ` minlength="${Number(minLength)}"` : "";
+    const patternAttribute = pattern ? ` pattern="${e(pattern)}"` : "";
+    const titleAttribute = title ? ` title="${e(title)}"` : "";
     return `<div class="password-field" dir="${e(dir)}">
-      <input class="input" type="password" name="${e(name)}" autocomplete="${e(autocomplete)}"${required ? " required" : ""}${minLengthAttribute}${placeholder ? ` placeholder="${e(placeholder)}"` : ""} dir="${e(dir)}">
+      <input class="input" type="password" name="${e(name)}" autocomplete="${e(autocomplete)}"${required ? " required" : ""}${minLengthAttribute}${patternAttribute}${titleAttribute}${placeholder ? ` placeholder="${e(placeholder)}"` : ""} dir="${e(dir)}">
       <button class="password-toggle" type="button" onclick="App.togglePasswordVisibility(this)" aria-label="إظهار كلمة المرور" aria-pressed="false">${icon("visibility")}</button>
     </div>`;
   }
@@ -110,7 +112,7 @@ window.CourseHub.ui = (() => {
     return `
       <a href="#home" class="brand-lockup" aria-label="الصفحة الرئيسية — CourseHub">
         <span class="brand-icon">
-          <img src="assets/coursehub-logo.svg?v=brand-1" alt="شعار CourseHub" width="38" height="38" />
+          <img src="assets/coursehub-logo.png?v=brand-2" alt="شعار CourseHub" width="38" height="38" />
         </span>
         <div class="leading-tight">
           <div class="fh font-extrabold text-p text-base">CourseHub</div>
