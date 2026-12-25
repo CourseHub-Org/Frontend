@@ -7,9 +7,9 @@ window.CourseHub.features.about = (() => {
     { name: "Eslam Seadawi", role: "Team Leader" },
     { name: "Ahmed Hazem" },
     { name: "Mohamed Hossam" },
-    { name: "Rawan Gamal" },
+    { name: "Rawan Gamal", gender: "female" },
     { name: "NourEl-Dien Nwara" },
-    { name: "Sara Ahmed" },
+    { name: "Sara Ahmed", gender: "female" },
     { name: "Basem Saeed" },
     { name: "Ahmed Essam" },
   ];
@@ -28,7 +28,8 @@ window.CourseHub.features.about = (() => {
       facebook: '<path d="M14 20v-7h2.3l.4-2.7H14V8.6c0-.8.3-1.3 1.4-1.3h1.4V4.9c-.7-.1-1.4-.2-2.1-.2-2.1 0-3.6 1.3-3.6 3.7v1.9H9V13h2.1v7z"/>',
       website: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
       member: '<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/>',
-      leader: '<path d="m3 8 4.5 4L12 5l4.5 7L21 8l-2 11H5z"/><path d="M5 22h14"/>',
+      memberFemale: '<path d="M6 20a6 6 0 0 1 12 0"/><path d="M7 10a5 5 0 0 1 10 0v2c0 2.8-2.2 5-5 5s-5-2.2-5-5z"/><path d="M7.2 9c.5-3.1 2.1-4.7 4.8-4.7S16.3 5.9 16.8 9M7.1 10.5 5 13M16.9 10.5 19 13"/>',
+      leader: '<path d="M5 21V4"/><path d="M5 5c5-3 8 3 14 0v10c-6 3-9-3-14 0"/>',
       school: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3.5 3 8.5 3 12 0v-5M22 9v6"/>',
     };
     const brandClass = name === "linkedin" || name === "facebook" ? ` about-icon--${name}` : "";
@@ -60,9 +61,9 @@ window.CourseHub.features.about = (() => {
         </section>
         <div class="about-team-heading"><h2>Our Team</h2><span>8 members</span></div>
         <ul class="about-team" aria-label="BleEye team members">
-          ${members.map(({ name, role }, index) => `
-            <li class="about-member${role ? " about-member--leader" : ""}">
-              <span class="about-member__icon${role ? " about-member__icon--leader" : ""}">${linkIcon(role ? "leader" : "member")}</span>
+          ${members.map(({ name, role, gender }, index) => `
+            <li class="about-member${role ? " about-member--leader" : ""}${index === members.length - 1 ? " about-member--last" : ""}">
+              <span class="about-member__icon${role ? " about-member__icon--leader" : ""}">${linkIcon(role ? "leader" : gender === "female" ? "memberFemale" : "member")}</span>
               <span class="about-member__name">${name}${role ? `<small>${role}</small>` : ""}</span>
             </li>`).join("")}
         </ul>
