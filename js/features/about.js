@@ -55,9 +55,9 @@ window.CourseHub.features.about = (() => {
               <span class="about-contact__arrow" aria-hidden="true">↗</span>
             </a>`).join("")}
         </div>
-        <section class="about-cohort" aria-label="Team background">
+        <section class="about-cohort" dir="rtl" aria-label="خلفية الفريق">
           <span class="about-cohort__icon">${linkIcon("school")}</span>
-          <p>إحنا كلنا من <strong>دفعة 2023</strong>، كلية حاسبات ومعلومات جامعة أكتوبر.</p>
+          <p>إحنا فريق BleEye، وكلنا من <strong>دفعة 2023</strong> بكلية الحاسبات والمعلومات في <strong>جامعة 6 أكتوبر</strong>.</p>
         </section>
         <div class="about-team-heading"><h2>Our Team</h2><span>8 members</span></div>
         <ul class="about-team" aria-label="BleEye team members">
