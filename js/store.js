@@ -58,7 +58,8 @@ window.CourseHub.store = (() => {
       state.adminStudents = [];
     }
     state.currentUser = user || null;
-    window.CourseHubOfflineStore?.setOwner(user?.id ?? null);
+    // Remember the last account for local files even after sign-out.
+    if (user?.id != null) window.CourseHubOfflineStore?.setOwner(user.id);
   }
 
   function setGuestMode(enabled) {

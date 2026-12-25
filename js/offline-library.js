@@ -8,21 +8,13 @@
     if (event.key === "coursehub_offline_owner" || event.key === null) location.reload();
   });
   if (!store.hasOwner()) {
-    status.textContent = "سجّل الدخول بالنت الأول عشان تشوف ملفات حسابك أوفلاين.";
+    status.textContent = "لسه مفيش حساب اتسجل على الجهاز ده. سجّل الدخول بالنت أول مرة، وبعدها احفظ ملفاتك أوفلاين.";
     const login = document.createElement("a");
     login.href = "index.html#auth";
     login.textContent = "تسجيل الدخول";
     status.after(login);
     return;
   }
-  const logout = document.getElementById("offline-logout");
-  logout.hidden = false;
-  logout.onclick = () => {
-    if (!confirm("تسجّل خروج من الجهاز ده؟ ملفاتك المحفوظة هتفضل موجودة لحد ما تسجّل دخول تاني.")) return;
-    store.setOwner(null);
-    try { localStorage.removeItem("coursehub_access_token"); } catch (_) {}
-    location.replace("offline.html");
-  };
   function closeView() {
     window.CourseHub.pdfPreview.dispose();
     if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -69,7 +61,7 @@
   async function render() {
     const files = await store.list();
     list.replaceChildren();
-    status.textContent = files.length ? `${files.length} ملف محفوظ` : "لسه مفيش ملفات محفوظة أوفلاين.";
+    status.textContent = files.length ? `${files.length} ملف محفوظ لآخر حساب استخدم الجهاز` : "آخر حساب استخدم الجهاز لسه مفيش له ملفات محفوظة أوفلاين. افتح مكتبة الملفات واحفظ ملف لما النت يكون شغال.";
     files.sort((a, b) => b.savedAt.localeCompare(a.savedAt)).forEach(file => {
       const card = document.createElement("article");
       card.className = "offline-card";

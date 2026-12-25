@@ -2,7 +2,7 @@
   "offline.html",
   "css/offline.css",
   "js/offline-store.js",
-  "js/offline-page.js",
+  "js/offline-library.js",
   "js/pdf-preview.js",
   "vendor/pdfjs/legacy/build/pdf.mjs",
   "vendor/pdfjs/legacy/build/pdf.worker.mjs",
