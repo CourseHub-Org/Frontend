@@ -15,6 +15,10 @@
 .ai-dropzone input { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; clip-path: inset(50%); }
 .ai-dropzone:focus-within { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .ai-file-name { max-width: 100%; overflow-wrap: anywhere; color: var(--color-primary); font-size: .82rem; font-weight: 650; }
+.ai-file-type { color: var(--color-muted); font-size: .75rem; }
+.ai-presets { display: flex; flex-wrap: wrap; gap: .5rem; }
+.ai-preset { padding: .48rem .7rem; border: 1px solid var(--color-outline); border-radius: 999px; background: var(--color-surface, #fff); color: var(--color-primary); font-size: .8rem; font-weight: 700; transition: background .16s ease, border-color .16s ease, transform .16s ease; }
+.ai-preset:hover, .ai-preset:focus-visible { transform: translateY(-1px); border-color: var(--color-primary); background: var(--color-surface-light); }
 .ai-prompt { min-height: 7rem; resize: vertical; }
 .ai-privacy-note { padding: .7rem .85rem; border-inline-start: 3px solid #e0a52d; border-radius: .45rem; background: #fff8e8; color: #725314; font-size: .78rem; }
 .ai-submit { justify-content: center; margin-top: .3rem; }

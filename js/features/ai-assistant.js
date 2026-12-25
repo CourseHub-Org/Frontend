@@ -9,6 +9,12 @@ window.CourseHub.features.aiAssistant = (() => {
   const { icon } = utils;
   const maxFileBytes = 10 * 1024 * 1024;
   const allowedExtensions = new Set(["pdf", "docx", "jpg", "jpeg", "png", "webp"]);
+  const promptPresets = [
+    { label: "🧹 نظّم ونظّف المحتوى", prompt: "استخرج محتوى الملف ونظّمه بعناوين ونقاط واضحة، وصحّح أخطاء التنسيق أو الكتابة الواضحة من غير ما تغيّر المعنى. اعرض النسخة المنظّمة هنا." },
+    { label: "📘 اشرحلي المحتوى", prompt: "اشرح محتوى الملف بالعربي المصري بطريقة بسيطة، ووضّح أهم الأفكار والمصطلحات بمثال لو ينفع." },
+    { label: "📝 حلّ الامتحان", prompt: "حلّ كل الأسئلة الموجودة في الملف بالترتيب، واشرح خطوات الحل بوضوح. لو في سؤال أو جزء مش مقروء، وضّح ده وما تفترضش محتوى ناقص." },
+    { label: "❓ اعمل أسئلة مراجعة", prompt: "اعمل أسئلة مراجعة متنوعة من محتوى الملف، تشمل اختيار من متعدد وصح وغلط وأسئلة قصيرة، وحط الإجابات النموذجية في الآخر." },
+  ];
 
   function render() {
     if (!store.canUpload()) {
@@ -38,10 +44,14 @@ window.CourseHub.features.aiAssistant = (() => {
             <strong>اختار ملف من جهازك</strong>
             <small>PDF أو صورة JPG / PNG / WEBP أو Word DOCX — لحد 10 ميجابايت</small>
             <span class="ai-file-name" data-ai-file-name>لسه مفيش ملف متحدد</span>
+            <span class="ai-file-type" data-ai-file-type>نوع الملف هيتحدد بعد ما تختاره</span>
             <input id="ai-file" name="file" type="file" accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png,image/webp" required onchange="App.updateAiFileName(this)">
           </label>
 
           <label class="ai-label" for="ai-prompt">عايز المساعد يعمل إيه في الملف؟</label>
+          <div class="ai-presets" role="group" aria-label="اختار طلب جاهز">
+            ${promptPresets.map(({ label }, index) => `<button class="ai-preset" type="button" onclick="App.useAiPrompt(${index})">${label}</button>`).join("")}
+          </div>
           <textarea class="input ai-prompt" id="ai-prompt" name="prompt" rows="4" minlength="3" maxlength="2000" required placeholder="مثال: لخّصلي أهم الأفكار، اشرح السؤال ده خطوة بخطوة، أو اعمل أسئلة مراجعة بالإجابات."></textarea>
 
           <p class="ai-privacy-note">الملف هيتبعت لخدمة Gemini لتحليله. بلاش ترفع بيانات شخصية أو سرية؛ استخدام Gemini المجاني ممكن يسمح باستخدام المحتوى لتحسين خدمات Google.</p>
@@ -57,13 +67,26 @@ window.CourseHub.features.aiAssistant = (() => {
 
   function updateAiFileName(input) {
     const output = input?.closest("form")?.querySelector("[data-ai-file-name]");
+    const typeOutput = input?.closest("form")?.querySelector("[data-ai-file-type]");
     const file = input?.files?.[0];
     if (!output) return;
     if (!file) {
       output.textContent = "لسه مفيش ملف متحدد";
+      if (typeOutput) typeOutput.textContent = "نوع الملف هيتحدد بعد ما تختاره";
       return;
     }
     output.textContent = `${file.name} · ${(file.size / (1024 * 1024)).toFixed(1)} ميجابايت`;
+    const extension = file.name.split(".").pop()?.toLowerCase();
+    const typeName = extension === "pdf" ? "مستند PDF" : extension === "docx" ? "مستند Word (DOCX)" : "صورة";
+    if (typeOutput) typeOutput.textContent = `نوع الملف: ${typeName}`;
+  }
+
+  function useAiPrompt(index) {
+    const prompt = promptPresets[index]?.prompt;
+    const field = document.querySelector("[data-ai-form] [name='prompt']");
+    if (!prompt || !field) return;
+    field.value = prompt;
+    field.focus();
   }
 
   async function submitAiAnalysis(event) {
@@ -97,5 +120,5 @@ window.CourseHub.features.aiAssistant = (() => {
     }
   }
 
-  return { render, actions: { submitAiAnalysis, updateAiFileName } };
+  return { render, actions: { submitAiAnalysis, updateAiFileName, useAiPrompt } };
 })();
