@@ -65,6 +65,18 @@ html[data-theme="dark"] .pill.on { color: #fff !important; }
 html[data-theme="dark"] .smart-item:hover { color: var(--color-primary-text); }
 html[data-theme="dark"] .admin-students-header { border-bottom-color: var(--color-outline); }
 html[data-theme="dark"] .file-preview__frame { background: #111a27; }
+html[data-theme="dark"] .resource-card__format { color: var(--color-primary-text); }
+html[data-theme="dark"] .resource-card__author:hover { color: var(--color-primary-text); }
+html[data-theme="dark"] .resource-card .resource-icon-button--delete {
+  color: #ff9ca2;
+  background: rgba(230, 107, 114, 0.12);
+  border-color: rgba(230, 107, 114, 0.35);
+}
+html[data-theme="dark"] .resource-card .resource-icon-button--delete:hover {
+  color: #ffc2c6;
+  background: rgba(230, 107, 114, 0.22);
+  border-color: rgba(230, 107, 114, 0.5);
+}
 
 /* Keep the custom student profile legible alongside the shared app theme. */
 html[data-theme="dark"] .profile-page { color: var(--color-text); }
@@ -87,7 +99,8 @@ html[data-theme="dark"] .profile-upload-quota__numbers b { color: #e1eaf7; }
 html[data-theme="dark"] .profile-upload-quota__track { background: #25374f; }
 html[data-theme="dark"] .profile-upload-quota p { color: #bacbe3; }
 html[data-theme="dark"] .profile-row { border-bottom-color: var(--color-outline); }
-html[data-theme="dark"] .profile-label,
+html[data-theme="dark"] .profile-item { background: rgba(255, 255, 255, .025); border-color: var(--color-outline); }
+html[data-theme="dark"] .profile-label { color: var(--color-muted); }
 html[data-theme="dark"] .profile-value { color: #e1eaf7; }
 html[data-theme="dark"] .profile-icon { color: #a9ceff; background: #263c58; }
 

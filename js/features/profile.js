@@ -161,7 +161,7 @@ window.CourseHub.features.profile = (() => {
     const hasStudentDetails = isOwn || Boolean(student?.studentCode || managedStudent);
     const identityRow = `<div class="profile-row">
         ${item("person", "الاسم", e(userName))}
-        ${email ? item("mail", "البريد الإلكتروني", e(email), "ltr") : item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span>`, "ltr")}
+        ${email ? item("mail", "البريد الإلكتروني", e(email), "ltr") : item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span> ملفاً`)}
       </div>`;
     const details = hasStudentDetails
       ? `${identityRow}
@@ -171,10 +171,10 @@ window.CourseHub.features.profile = (() => {
         </div>
         <div class="profile-row">
           ${item("calendar_month", "المستوى المقترح", level, "ltr")}
-          ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span>`, "ltr")}
+          ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span> ملفاً`)}
         </div>`
       : `<div class="profile-row">
-          ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span>`, "ltr")}
+          ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span> ملفاً`)}
         </div>`;
     const adminViewingStudent = !isOwn && store.isSystemAdmin() && Boolean(managedStudent);
     const studentStatus = adminViewingStudent
