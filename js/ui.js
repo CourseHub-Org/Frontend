@@ -89,7 +89,7 @@ window.CourseHub.ui = (() => {
       ["upload", "رفع ملف", "upload_file"],
       ...(store.isAdmin() ? [["admin", "لوحة الأدمن", "admin_panel_settings"]] : []),
       ["offline", "ملفاتي أوفلاين", "offline_pin"],
-      ["contact", "Contact Us", "contact_page"],
+      ["contact", "تواصل معانا", "contact_page"],
     ];
 
     const navHtml = navItems
