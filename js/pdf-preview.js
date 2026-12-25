@@ -34,6 +34,14 @@ window.CourseHub.pdfPreview = (() => {
     host.className = "pdf-preview";
     host.innerHTML = `
       <div class="pdf-preview__toolbar" dir="rtl">
+        <div class="pdf-preview__arrows" aria-label="التنقل بين الصفحات أعلى المعاينة">
+          <button type="button" class="btn2 pdf-preview__arrow" data-prev aria-label="الصفحة السابقة" title="الصفحة السابقة" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+          </button>
+          <button type="button" class="btn2 pdf-preview__arrow" data-next aria-label="الصفحة التالية" title="الصفحة التالية" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+          </button>
+        </div>
         <form class="pdf-preview__jump" data-jump>
           <label for="pdf-page-number">صفحة</label>
           <input id="pdf-page-number" class="input pdf-preview__number" type="text" inputmode="numeric" autocomplete="off" value="1" aria-label="رقم صفحة PDF" disabled>
@@ -50,8 +58,8 @@ window.CourseHub.pdfPreview = (() => {
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
         </button>
       </div>`;
-    const previous = host.querySelector("[data-prev]");
-    const next = host.querySelector("[data-next]");
+    const previousButtons = [...host.querySelectorAll("[data-prev]")];
+    const nextButtons = [...host.querySelectorAll("[data-next]")];
     const indicator = host.querySelector("[data-page]");
     const jump = host.querySelector("[data-jump]");
     const pageNumber = host.querySelector("#pdf-page-number");
@@ -71,8 +79,8 @@ window.CourseHub.pdfPreview = (() => {
         if (viewer.closed || !host.isConnected) return;
         const revision = ++viewer.revision;
         viewer.renderTask?.cancel();
-        previous.disabled = viewer.page <= 1;
-        next.disabled = viewer.page >= viewer.pdf.numPages;
+        previousButtons.forEach((button) => { button.disabled = viewer.page <= 1; });
+        nextButtons.forEach((button) => { button.disabled = viewer.page >= viewer.pdf.numPages; });
         pageNumber.value = String(viewer.page);
         indicator.textContent = `من ${viewer.pdf.numPages}`;
         try {
@@ -97,8 +105,12 @@ window.CourseHub.pdfPreview = (() => {
         }
       }
 
-      previous.onclick = () => { if (viewer.page > 1) { viewer.page--; renderPage(); } };
-      next.onclick = () => { if (viewer.page < viewer.pdf.numPages) { viewer.page++; renderPage(); } };
+      previousButtons.forEach((button) => {
+        button.onclick = () => { if (viewer.page > 1) { viewer.page--; renderPage(); } };
+      });
+      nextButtons.forEach((button) => {
+        button.onclick = () => { if (viewer.page < viewer.pdf.numPages) { viewer.page++; renderPage(); } };
+      });
       pageNumber.disabled = false;
       go.disabled = false;
       jump.onsubmit = (event) => {
