@@ -160,6 +160,12 @@ window.CourseHub.ui = (() => {
     const tools = [
       { title: "ضغط ملف PDF", description: "قلّل حجم الملف قبل ما ترفعه للمكتبة.", icon: "compress", url: "https://www.ilovepdf.com/compress_pdf" },
       { title: "تجميع الصور في PDF", description: "حوّل صور JPG لملف PDF واحد.", icon: "picture_as_pdf", url: "https://www.ilovepdf.com/jpg_to_pdf" },
+      { title: "دمج ملفات PDF", description: "اجمع كذا ملف PDF في ملف واحد.", icon: "merge", url: "https://www.ilovepdf.com/merge_pdf" },
+      { title: "تقسيم PDF", description: "قسّم الملف لأجزاء أو صفحات منفصلة.", icon: "call_split", url: "https://www.ilovepdf.com/split_pdf" },
+      { title: "Word إلى PDF", description: "حوّل مستند Word لملف PDF.", icon: "description", url: "https://www.ilovepdf.com/word_to_pdf" },
+      { title: "PDF إلى Word", description: "حوّل PDF لمستند Word قابل للتعديل.", icon: "article", url: "https://www.ilovepdf.com/pdf_to_word" },
+      { title: "PDF إلى صور", description: "حوّل صفحات PDF لصور JPG.", icon: "image", url: "https://www.ilovepdf.com/pdf_to_jpg" },
+      { title: "تدوير صفحات PDF", description: "عدّل اتجاه الصفحات المقلوبة.", icon: "rotate_right", url: "https://www.ilovepdf.com/rotate_pdf" },
     ];
     return `
       <section class="pdf-tools" aria-label="أدوات PDF">
