@@ -7,7 +7,6 @@ window.CourseHub.features.terms = (() => {
     return `
       <section class="terms-page" dir="ltr" aria-labelledby="terms-title">
         <header class="terms-heading">
-          <span class="material-symbols-rounded" aria-hidden="true">gavel</span>
           <h1 id="terms-title">Terms of Use</h1>
           <p>By using CourseHub, you agree to use the platform responsibly and for educational purposes.</p>
         </header>
