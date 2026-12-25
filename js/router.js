@@ -55,6 +55,7 @@ window.CourseHub.router = (() => {
     `);
 
     appElement.innerHTML = renderView();
+    window.CourseHub.offline?.updateButtons();
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 

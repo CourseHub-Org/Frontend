@@ -58,6 +58,7 @@ window.CourseHub.store = (() => {
       state.adminStudents = [];
     }
     state.currentUser = user || null;
+    window.CourseHubOfflineStore?.setOwner(user?.id ?? null);
   }
 
   function setGuestMode(enabled) {

@@ -137,7 +137,8 @@ window.CourseHub.features.resources = (() => {
           ${resource.externalUrl ? `<div class="text-mu">المحتوى متاح على Google Drive.</div>
             <a class="btn" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Google Drive</a>` : `
           <div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div>
-          <div class="flex gap-2"><button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل</button></div>`}
+          <div class="flex flex-wrap gap-2"><button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل</button>
+          <button class="btn2" data-offline-id="${e(resource.id)}" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">حفظ أوفلاين</button></div>`}
         </section>
         ${resourceEditor(resource, mode)}
         ${isRelated ? "" : `<section class="card grid gap-3"><h2 class="text-xl font-bold">Related Files · ملفات مرتبطة</h2>
@@ -391,6 +392,7 @@ window.CourseHub.features.resources = (() => {
             <div class="resource-card__primary">
               <a class="btn2" href="${detailPath}">${icon("open_in_new")} فتح</a>
               ${resource.externalUrl ? "" : `<button class="btn" onclick="App.openFile('${resource.id}', true)">${icon("download")} تحميل</button>`}
+              ${resource.externalUrl ? "" : `<button class="btn2" data-offline-id="${e(resource.id)}" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">حفظ أوفلاين</button>`}
             </div>
           </div>
         </footer>
@@ -478,6 +480,7 @@ window.CourseHub.features.resources = (() => {
     if (counter) counter.textContent = `${filtered.length} ملف متاح`;
     const nav = document.getElementById("resources-pagination");
     if (nav) nav.innerHTML = ui.paginationHtml(result.page, result.totalPages, "setResourcePage");
+    window.CourseHub.offline?.updateButtons();
   }
 
   function setResourcePage(page) {

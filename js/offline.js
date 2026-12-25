@@ -1,0 +1,66 @@
+window.CourseHub = window.CourseHub || {};
+window.CourseHub.offline = (() => {
+  const local = window.CourseHubOfflineStore;
+  async function prepare() {
+    if (!("serviceWorker" in navigator) || !("indexedDB" in window)) {
+      throw new Error("الحفظ أوفلاين مش متاح في المتصفح ده.");
+    }
+    const registration = await navigator.serviceWorker.register("offline-sw.js");
+    if (registration.active) return;
+    const worker = registration.installing || registration.waiting;
+    if (!worker) throw new Error("تعذر تجهيز وضع الأوفلاين.");
+    await new Promise((resolve, reject) => {
+      const check = () => {
+        if (worker.state === "activated") resolve();
+        else if (worker.state === "redundant") reject(new Error("تعذر تجهيز وضع الأوفلاين. جرّب تاني والنت شغال."));
+      };
+      worker.addEventListener("statechange", check);
+      check();
+    });
+  }
+  async function save(id, button) {
+    const { utils, api } = window.CourseHub;
+    const owner = local.owner();
+    if (button) button.disabled = true;
+    try {
+      if (await local.get(id)) {
+        location.href = "offline.html#" + encodeURIComponent(id);
+        return;
+      }
+      if (button) button.textContent = "جارٍ تجهيز الأوفلاين...";
+      const resource = await api.getResource(id);
+      if (resource.externalUrl) throw new Error("رابط Drive لازم نت عشان يتفتح.");
+      await prepare();
+      const { blob, filename, contentType } = await api.downloadResource(id);
+      if (owner !== local.owner()) throw new Error("الحساب اتغير. جرّب الحفظ تاني.");
+      await local.put({ id: String(id), title: resource.title, subject: resource.subject?.name || "",
+        fileName: resource.fileName || filename || "file.pdf", contentType: contentType || blob.type,
+        blob, savedAt: new Date().toISOString() });
+      utils.toast("اتحفظ الملف أوفلاين على الجهاز", "ok");
+      await updateButtons();
+    } catch (error) {
+      const message = error?.name === "QuotaExceededError"
+        ? "مساحة التخزين في المتصفح مش كفاية. امسح نسخة محفوظة وجرّب تاني."
+        : error instanceof DOMException
+          ? "تعذر تجهيز التخزين أوفلاين. اتأكد إن المتصفح بيسمح بالتخزين وجرّب تاني."
+          : error?.message || "تعذر حفظ الملف أوفلاين";
+      utils.toast(message, "err");
+    } finally {
+      if (button) button.disabled = false;
+      await updateButtons();
+    }
+  }
+  async function updateButtons() {
+    const buttons = document.querySelectorAll("[data-offline-id]");
+    if (!buttons.length) return;
+    const owner = local.owner();
+    const keys = await local.keys().catch(() => []);
+    if (owner !== local.owner()) return;
+    const saved = new Set(keys.map(key => String(key).slice(owner.length + 1)));
+    buttons.forEach(button => {
+      const exists = saved.has(button.dataset.offlineId);
+      button.textContent = exists ? "فتح المحفوظ أوفلاين" : "حفظ أوفلاين";
+    });
+  }
+  return { save, updateButtons };
+})();

@@ -95,7 +95,7 @@ window.CourseHub.ui = (() => {
         const classes = route === activeRoute ? "nav-link is-active" : "nav-link";
         return `<a href="#${route}" class="${classes}">${label}</a>`;
       })
-      .join("");
+      .join("") + `<a href="offline.html" class="nav-link">ملفاتي أوفلاين</a>`;
 
     const actions = store.isGuest()
       ? `

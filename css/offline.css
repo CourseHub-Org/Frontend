@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.6 system-ui, sans-serif; color: #17263a; background: #f1f7ff; }
+header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem max(1rem, calc((100% - 60rem) / 2)); background: white; border-bottom: 1px solid #d5e4f5; }
+main { max-width: 62rem; margin: auto; padding: 1.5rem 1rem; }
+h1, h2, p { margin: 0 0 .6rem; }
+a, button { color: #0759c7; }
+button, .input { font: inherit; border: 1px solid #c5d9ee; background: white; border-radius: .65rem; padding: .4rem .8rem; }
+button { cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+#offline-list { display: grid; gap: .8rem; margin: 1rem 0; }
+.offline-card, #offline-view { background: white; border: 1px solid #d5e4f5; border-radius: 1rem; padding: 1rem; }
+.offline-actions, .pdf-preview__toolbar, .pdf-preview__jump { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.offline-actions { margin-top: .6rem; }
+.pdf-preview { border: 1px solid #d5e4f5; border-radius: .75rem; overflow: hidden; }
+.pdf-preview__toolbar { justify-content: center; padding: .6rem; }
+.pdf-preview__number { width: 4.5rem; text-align: center; direction: ltr; }
+.pdf-preview__viewport { width: 100%; background: #e5e7eb; }
+.pdf-preview__viewport canvas { display: block; width: 100%; height: auto; }
+.pdf-preview__arrow svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 2; }
+.pdf-preview__arrow { display: inline-flex; align-items: center; }
+#offline-view img { max-width: 100%; max-height: 75vh; }
+@media (prefers-color-scheme: dark) {
+  body { color: #e6edf7; background: #111a27; }
+  header, .offline-card, #offline-view, button, .input { background: #1b2737; border-color: #394a60; }
+  a, button { color: #b9dcff; }
+}
