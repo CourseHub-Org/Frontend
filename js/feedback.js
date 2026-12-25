@@ -87,6 +87,8 @@ window.CourseHub.feedback = (() => {
     button.classList.toggle("on", liked);
     button.setAttribute("aria-pressed", String(liked));
     button.querySelector("[data-like-count]").textContent = data.likeCount || 0;
+    button.title = `لايك · ${data.likeCount || 0}`;
+    button.setAttribute("aria-label", button.title);
   }
 
   function initializeCard(card) {

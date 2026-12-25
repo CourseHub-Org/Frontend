@@ -33,7 +33,10 @@ window.CourseHub.offline = (() => {
         location.href = "offline.html#" + encodeURIComponent(id);
         return;
       }
-      if (button) button.textContent = "جارٍ تجهيز الأوفلاين...";
+      if (button) {
+        if (button.hasAttribute("data-offline-icon")) button.innerHTML = window.CourseHub.utils.icon("hourglass_top");
+        else button.textContent = "جارٍ تجهيز الأوفلاين...";
+      }
       const resource = await api.getResource(id);
       if (resource.externalUrl) throw new Error("رابط Drive لازم نت عشان يتفتح.");
       await prepare();
@@ -65,6 +68,13 @@ window.CourseHub.offline = (() => {
     const saved = new Set(keys.map(key => String(key).slice(owner.length + 1)));
     buttons.forEach(button => {
       const exists = saved.has(button.dataset.offlineId);
+      if (button.hasAttribute("data-offline-icon")) {
+        const label = exists ? "فتح المحفوظ أوفلاين" : "حفظ أوفلاين";
+        button.innerHTML = window.CourseHub.utils.icon(exists ? "bookmark" : "bookmark_add");
+        button.title = label;
+        button.setAttribute("aria-label", label);
+        return;
+      }
       button.innerHTML = window.CourseHub.utils.icon(exists ? "bookmark" : "bookmark_add") +
         (exists ? " فتح المحفوظ أوفلاين" : " حفظ أوفلاين");
     });
