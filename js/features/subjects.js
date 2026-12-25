@@ -16,6 +16,8 @@ window.CourseHub.features.subjects = (() => {
   // Local to this page. It never writes resourceFilters or calls the API.
   let subjectFileCategory = "all";
   let subjectFileCategoryFor = null;
+  let subjectPage = 1;
+  let subjectFilesPage = 1;
 
   function normalizeSearch(value) {
     return String(value ?? "")
@@ -112,6 +114,8 @@ window.CourseHub.features.subjects = (() => {
 
   function render() {
     const filtered = filteredSubjects();
+    const result = ui.paginate(filtered, subjectPage);
+    subjectPage = result.page;
     const specializations = store.getUniqueSpecializations().map((sp) => ({
       value: sp.id,
       label: sp.code,
@@ -133,9 +137,10 @@ window.CourseHub.features.subjects = (() => {
 
       <div id="subjects-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         ${filtered.length
-          ? filtered.map(subjectCard).join("")
+          ? result.items.map(subjectCard).join("")
           : `<div class="card text-center text-mu py-12 col-span-full">لا توجد مواد مطابقة.</div>`}
       </div>
+      <div id="subjects-pagination">${ui.paginationHtml(result.page, result.totalPages, "setSubjectPage")}</div>
     `;
   }
 
@@ -162,9 +167,11 @@ window.CourseHub.features.subjects = (() => {
     if (!visible.length) {
       return `<div class="card text-center text-mu py-10">لا توجد ملفات من هذا النوع.</div>`;
     }
-    return `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${visible
+    const result = ui.paginate(visible, subjectFilesPage);
+    subjectFilesPage = result.page;
+    return `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${result.items
       .map((resource) => window.CourseHub.features.resources.resourceCard(resource, store.isAdmin()))
-      .join("")}</div>`;
+      .join("")}</div>${ui.paginationHtml(result.page, result.totalPages, "setSubjectFilesPage")}`;
   }
 
   function categoryPills(current) {
@@ -183,6 +190,7 @@ window.CourseHub.features.subjects = (() => {
       return `<div class="card">المادة غير موجودة. <a href="#subjects" class="text-p underline">العودة للمواد</a></div>`;
     }
 
+    if (subjectFileCategoryFor !== String(id)) subjectFilesPage = 1;
     const canUpload = store.canUpload();
     const resources = resourcesForSubject(id);
     const category = activeSubjectCategory(id);
@@ -227,6 +235,7 @@ window.CourseHub.features.subjects = (() => {
     const allowed = new Set(["all", ...config.CATEGORIES.map((item) => item.value)]);
     subjectFileCategory = allowed.has(value) ? value : "all";
     subjectFileCategoryFor = String(parsed.argument);
+    subjectFilesPage = 1;
 
     const resources = resourcesForSubject(parsed.argument);
     const host = document.getElementById("subject-files");
@@ -245,20 +254,39 @@ window.CourseHub.features.subjects = (() => {
 
   function setSubjectFilter(key, value) {
     store.subjectFilters[key] = value;
+    subjectPage = 1;
 
     // Update only the cards while typing so the search input keeps focus.
     if (key === "query" && location.hash.startsWith("#subjects")) {
       const grid = document.getElementById("subjects-grid");
       const filtered = filteredSubjects();
       if (grid) {
+        const result = ui.paginate(filtered, subjectPage);
         grid.innerHTML = filtered.length
-          ? filtered.map(subjectCard).join("")
+          ? result.items.map(subjectCard).join("")
           : `<div class="card text-center text-mu py-12 col-span-full">لا توجد مواد مطابقة.</div>`;
+        document.getElementById("subjects-pagination").innerHTML = ui.paginationHtml(result.page, result.totalPages, "setSubjectPage");
         return;
       }
     }
 
     utils.refresh();
+  }
+
+  function setSubjectPage(page) {
+    subjectPage = page;
+    utils.refresh();
+    document.getElementById("subjects-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function setSubjectFilesPage(page) {
+    const parsed = window.CourseHub.router.parseHash();
+    if (parsed.route !== "subject" || !parsed.argument) return;
+    subjectFilesPage = page;
+    const host = document.getElementById("subject-files");
+    if (!host) return;
+    host.innerHTML = subjectFilesMarkup(resourcesForSubject(parsed.argument), activeSubjectCategory(parsed.argument));
+    host.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function openSubject(id) {
@@ -269,6 +297,6 @@ window.CourseHub.features.subjects = (() => {
     render,
     renderDetail,
     subjectCard,
-    actions: { setSubjectFilter, openSubject, setSubjectFileCategory },
+    actions: { setSubjectFilter, openSubject, setSubjectFileCategory, setSubjectPage, setSubjectFilesPage },
   };
 })();

@@ -16,6 +16,8 @@ window.CourseHub.features.resources = (() => {
   const { escapeHtml: e, icon } = utils;
   let searchTimer = null;
   let searchSequence = 0;
+  let resourcePage = 1;
+  let searchResults = null;
   let resourceSubjectMatches = [];
   let previewUrl = null;
   let fileSequence = 0;
@@ -399,7 +401,9 @@ window.CourseHub.features.resources = (() => {
   function render() {
     const state = store.getState();
     const filters = store.resourceFilters;
-    const filtered = store.getFilteredResources();
+    const filtered = store.getFilteredResources(searchResults ?? undefined);
+    const result = ui.paginate(filtered, resourcePage);
+    resourcePage = result.page;
 
     const deptOptions = ui.optionsHtml(
       [{ value: "all", label: "كل التخصصات" }, ...store.getUniqueSpecializations().map((sp) => ({ value: sp.id, label: sp.code }))],
@@ -455,14 +459,38 @@ window.CourseHub.features.resources = (() => {
 
       <div id="resources-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
         ${filtered.length
-          ? filtered.map((resource) => resourceCard(resource, true)).join("")
+          ? result.items.map((resource) => resourceCard(resource, true)).join("")
           : `<div class="card text-center text-mu py-12 col-span-full">لا توجد ملفات مطابقة.</div>`}
       </div>
+      <div id="resources-pagination">${ui.paginationHtml(result.page, result.totalPages, "setResourcePage")}</div>
     `;
+  }
+
+  function refreshResourceResults() {
+    const filtered = store.getFilteredResources(searchResults ?? undefined);
+    const result = ui.paginate(filtered, resourcePage);
+    resourcePage = result.page;
+    const grid = document.getElementById("resources-grid");
+    if (grid) grid.innerHTML = result.items.length
+      ? result.items.map(resource => resourceCard(resource, true)).join("")
+      : `<div class="card text-center text-mu py-12 col-span-full">لا توجد ملفات مطابقة.</div>`;
+    const counter = document.getElementById("resources-count");
+    if (counter) counter.textContent = `${filtered.length} ملف متاح`;
+    const nav = document.getElementById("resources-pagination");
+    if (nav) nav.innerHTML = ui.paginationHtml(result.page, result.totalPages, "setResourcePage");
+  }
+
+  function setResourcePage(page) {
+    resourcePage = page;
+    refreshResourceResults();
+    document.getElementById("resources-grid")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function setResourceFilter(key, value) {
     store.resourceFilters[key] = value;
+    resourcePage = 1;
+    if (["query", "subjectId", "category"].includes(key)) searchResults = null;
+    refreshResourceResults();
 
     // Searchable filters are sent to the Live API instead of relying only
     // on a local demo/search dataset. Other academic filters remain local.
@@ -475,7 +503,6 @@ window.CourseHub.features.resources = (() => {
       }
     }
 
-    utils.refresh();
   }
 
   async function runLiveSearch() {
@@ -486,33 +513,24 @@ window.CourseHub.features.resources = (() => {
     const category = filters.category !== "all" ? filters.category : undefined;
 
     try {
-      let resources;
       if (!query && !subjectId && !category) {
-        resources = await data.loadResources();
-      } else {
-        const result = await api.searchResources({
-          query,
-          subjectId,
-          category,
-          page: 1,
-          pageSize: 50,
-          order: "desc",
-        });
-        resources = Array.isArray(result) ? result : result?.items || [];
         if (requestId !== searchSequence) return;
-        store.patchState({ resources });
+        searchResults = null;
+        refreshResourceResults();
+        return;
       }
-
-      if (requestId !== searchSequence) return;
-      const filtered = store.getFilteredResources();
-      const grid = document.getElementById("resources-grid");
-      if (grid) {
-        grid.innerHTML = filtered.length
-          ? filtered.map((resource) => resourceCard(resource, true)).join("")
-          : `<div class="card text-center text-mu py-12 col-span-full">لا توجد ملفات مطابقة.</div>`;
-      }
-      const counter = document.getElementById("resources-count");
-      if (counter) counter.textContent = `${filtered.length} ملف متاح`;
+      const resources = [];
+      let page = 1;
+      let totalPages = 1;
+      do {
+        const result = await api.searchResources({ query, subjectId, category, page, pageSize: 50, order: "desc" });
+        if (requestId !== searchSequence) return;
+        resources.push(...(Array.isArray(result) ? result : result?.items || []));
+        totalPages = Number(result?.totalPages) || 1;
+        page++;
+      } while (page <= totalPages);
+      searchResults = resources;
+      refreshResourceResults();
     } catch (error) {
       if (requestId === searchSequence) {
         utils.toast(error?.message || "تعذر البحث في الملفات", "err");
@@ -523,6 +541,8 @@ window.CourseHub.features.resources = (() => {
   async function resetResourceFilters() {
     if (searchTimer) clearTimeout(searchTimer);
     searchSequence += 1;
+    resourcePage = 1;
+    searchResults = null;
     store.resetResourceFilters();
     utils.refresh();
     try {
@@ -575,6 +595,7 @@ window.CourseHub.features.resources = (() => {
     resourceCard,
     actions: {
       setResourceFilter,
+      setResourcePage,
       resetResourceFilters,
       openFile,
       shareFile,

@@ -131,5 +131,29 @@ window.CourseHub.ui = (() => {
     `;
   }
 
-  return { optionsHtml, field, passwordInput, pillsHtml, header };
+  function paginate(items, requestedPage, size = 12) {
+    const totalPages = Math.max(1, Math.ceil(items.length / size));
+    const page = Math.min(totalPages, Math.max(1, Number(requestedPage) || 1));
+    return { items: items.slice((page - 1) * size, page * size), page, totalPages };
+  }
+
+  function paginationHtml(page, totalPages, action) {
+    if (totalPages <= 1) return "";
+    const pages = new Set([1, totalPages]);
+    for (let n = Math.max(1, page - 2); n <= Math.min(totalPages, page + 2); n++) pages.add(n);
+    const numbers = [...pages].sort((a, b) => a - b);
+    let previous = 0;
+    const buttons = numbers.map(n => {
+      const gap = previous && n - previous > 1 ? `<span aria-hidden="true">…</span>` : "";
+      previous = n;
+      return `${gap}<button type="button" class="pill ${n === page ? "on" : ""}" ${n === page ? 'aria-current="page"' : `onclick="App.${action}(${n})"`}>${n}</button>`;
+    }).join("");
+    return `<nav class="flex flex-wrap items-center justify-center gap-2 mt-5" aria-label="صفحات النتائج">
+      <button type="button" class="btn2" ${page === 1 ? "disabled" : `onclick="App.${action}(${page - 1})"`}>السابق</button>
+      ${buttons}
+      <button type="button" class="btn2" ${page === totalPages ? "disabled" : `onclick="App.${action}(${page + 1})"`}>التالي</button>
+    </nav>`;
+  }
+
+  return { optionsHtml, field, passwordInput, pillsHtml, header, paginate, paginationHtml };
 })();

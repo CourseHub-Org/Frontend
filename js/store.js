@@ -196,10 +196,10 @@ window.CourseHub.store = (() => {
     });
   }
 
-  function getFilteredResources() {
+  function getFilteredResources(resources = state.resources) {
     const query = resourceFilters.query.trim().toLowerCase();
 
-    return state.resources.filter((resource) => {
+    return resources.filter((resource) => {
       const subjectId = String(resource.subject?.id ?? resource.subjectId ?? "");
       const fullSubject = getSubjectById(subjectId);
       const links = Array.isArray(fullSubject?.specializations)

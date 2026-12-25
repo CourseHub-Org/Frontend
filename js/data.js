@@ -44,7 +44,7 @@ window.CourseHub.data = (() => {
       collected.push(...items);
       totalPages = Number(result?.totalPages) || 1;
       page += 1;
-    } while (page <= totalPages && page <= 20);
+    } while (page <= totalPages);
 
     const unique = Array.from(
       new Map(collected.map((resource) => [resource.id, resource])).values()
