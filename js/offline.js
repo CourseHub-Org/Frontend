@@ -83,6 +83,8 @@ window.CourseHub.offline = (() => {
       throw new Error("الحساب اتغير. جرّب تاني.");
     }
     await local.put({ id: String(resource.id), title: resource.title, subject: resource.subject || "",
+      personal: resource.personal === true, subjectId: resource.subjectId, category: resource.category,
+      academicYear: resource.academicYear, description: resource.description || "",
       fileName: file.name || resource.fileName || "file.pdf", contentType: file.type, blob: file, savedAt: new Date().toISOString() });
   }
   async function rememberUpload(file, response, details) {

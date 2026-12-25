@@ -1,0 +1,92 @@
+window.CourseHub = window.CourseHub || {};
+window.CourseHub.personalFiles = (() => {
+  const { store, api, utils, ui, config } = window.CourseHub;
+  const local = window.CourseHubOfflineStore;
+  const { escapeHtml: e } = utils;
+  const isPersonal = file => file.personal === true || String(file.id).startsWith("local-");
+
+  function renderSection() {
+    queueMicrotask(() => {
+      const host = document.getElementById("profile-personal-files");
+      if (host) render(host);
+    });
+    return `<section class="card grid gap-3" id="profile-personal-files">
+      <h2 class="text-xl font-bold">ملفاتي الشخصية</h2><div data-personal-list>جارٍ تحميل الملفات...</div>
+    </section>`;
+  }
+  async function render(host) {
+    const list = host.querySelector("[data-personal-list]");
+    try {
+      const files = (await local.list()).filter(isPersonal);
+      if (!host.isConnected) return;
+      list.innerHTML = files.length ? files.map(file => {
+        const subjectId = file.subjectId || store.getState().subjects.find(s => s.name === file.subject)?.id || "";
+        const subjects = ui.optionsHtml([{ value: "", label: "اختار المادة" },
+          ...store.getState().subjects.map(s => ({ value: s.id, label: s.name }))], subjectId);
+        const categories = ui.optionsHtml(config.CATEGORIES, file.category || "Summary");
+        return `<article class="feedback-entry grid gap-3">
+          <strong>${e(file.title)}</strong><span class="text-mu">${e(file.fileName)} · على الجهاز ده</span>
+          ${file.publishedId ? `<a class="btn2" href="#file/${e(file.publishedId)}">فتح النسخة المنشورة</a>` : `
+          <details><summary class="btn2">تعديل أو نشر للكل</summary>
+            <form class="grid gap-3 mt-3" data-personal-form data-id="${e(file.id)}">
+              <label>العنوان <input class="input" name="title" required maxlength="200" value="${e(file.title)}"></label>
+              <label>المادة <select class="input" name="subjectId" required>${subjects}</select></label>
+              <label>النوع <select class="input" name="category" required>${categories}</select></label>
+              <label>السنة الدراسية <input class="input" type="number" name="academicYear" min="2000" max="${new Date().getFullYear() + 1}" required value="${e(file.academicYear || new Date().getFullYear())}"></label>
+              <label>وصف <textarea class="input" name="description" maxlength="1000">${e(file.description || "")}</textarea></label>
+              <div class="flex flex-wrap gap-2">
+                <button class="btn2" type="submit" name="intent" value="save">حفظ التعديلات</button>
+                <button class="btn" type="submit" name="intent" value="publish">نشر للكل</button>
+              </div>
+            </form>
+          </details>`}
+          <button type="button" class="btn2 !text-er" data-remove-personal="${e(file.id)}">حذف النسخة الشخصية</button>
+        </article>`;
+      }).join("") : `<p class="text-mu">لسه مفيش ملفات شخصية على المتصفح ده.</p>`;
+      list.querySelectorAll("[data-personal-form]").forEach(form => form.onsubmit = event => submit(event, form, host));
+      list.querySelectorAll("[data-remove-personal]").forEach(button => button.onclick = async () => {
+        if (!confirm("تمسح النسخة الشخصية من الجهاز ده؟")) return;
+        try { await local.remove(button.dataset.removePersonal); await render(host); }
+        catch (_) { utils.toast("تعذر حذف النسخة الشخصية", "err"); }
+      });
+    } catch (_) { if (list) list.textContent = "تعذر تحميل الملفات الشخصية."; }
+  }
+
+  async function submit(event, form, host) {
+    event.preventDefault();
+    const publish = event.submitter?.value === "publish";
+    const buttons = form.querySelectorAll("button");
+    buttons.forEach(b => b.disabled = true);
+    try {
+      const file = await local.get(form.dataset.id);
+      if (!file || !isPersonal(file) || file.publishedId || !store.getCurrentUser()) throw new Error("الملف مش متاح دلوقتي.");
+      const values = Object.fromEntries(new FormData(form));
+      const details = { title: String(values.title).trim(), subjectId: Number(values.subjectId),
+        category: values.category, academicYear: Number(values.academicYear), description: String(values.description || "").trim() };
+      if (!publish) {
+        await local.put({ ...file, ...details, subject: store.getSubjectName(details.subjectId) });
+        utils.toast("اتحفظت التعديلات على الجهاز", "ok");
+        await render(host);
+        return;
+      }
+      const body = new FormData();
+      body.append("file", utils.blobWithMime(file.blob, file.fileName), file.fileName);
+      Object.entries(details).forEach(([key, value]) => { if (value !== "") body.append(key, String(value)); });
+      const result = await api.uploadResource(body);
+      const publishedId = result?.id ?? result?.resourceId ?? result?.resource?.id;
+      if (publishedId) {
+        // Keep a local copy until the published copy has been saved offline.
+        await local.put({ ...file, ...details, publishedId }).catch(() => {});
+        const saved = await window.CourseHub.offline.rememberUpload(file.blob, result, {
+          title: details.title, subject: store.getSubjectName(details.subjectId), fileName: file.fileName
+        });
+        if (saved) await local.remove(file.id).catch(() => {});
+      }
+      await window.CourseHub.data.loadResources().catch(() => {});
+      utils.toast("اتنشر الملف للكل", "ok");
+      utils.refresh();
+    } catch (error) { utils.toast(error?.message || "تعذر حفظ الملف", "err"); }
+    finally { buttons.forEach(b => b.disabled = false); }
+  }
+  return { renderSection };
+})();

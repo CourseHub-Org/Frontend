@@ -415,7 +415,8 @@ window.CourseHub.features.upload = (() => {
       if (form.elements.visibility.value === "local") {
         utils.setLoading(button, true, "جارٍ الحفظ على الجهاز...");
         const id = "local-" + crypto.randomUUID();
-        await window.CourseHub.offline.saveOwnUpload(file, { ...details, id });
+        await window.CourseHub.offline.saveOwnUpload(file, { ...details, id, personal: true,
+          subjectId: Number(form.subjectId.value), category: form.category.value, academicYear: academicYearNumber, description });
         utils.toast("اتحفظ الملف على الجهاز بس", "ok");
         location.href = "offline.html#" + encodeURIComponent(id);
         return;

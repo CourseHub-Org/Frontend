@@ -209,6 +209,8 @@ window.CourseHub.features.profile = (() => {
 
         ${studentStatus}
 
+        ${isOwn ? window.CourseHub.personalFiles.renderSection() : ""}
+
         ${isOwn && !isGoogleAccount ? `
           <section class="profile-password card" aria-labelledby="password-heading">
             <h2 id="password-heading" class="font-bold text-p">تغيير كلمة المرور</h2>
