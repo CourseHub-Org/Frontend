@@ -18,7 +18,7 @@ window.CourseHub.features.terms = (() => {
           <h2>External links</h2>
           <p>CourseHub may link to third-party websites, including BleEye. Those websites have their own content and terms.</p>
           <h2>Questions</h2>
-          <p>For questions about these terms, <a href="#about">contact the BleEye team</a>.</p>
+          <p>For questions about these terms, <a href="#contact">contact the BleEye team</a>.</p>
         </div>
       </section>`;
   }
