@@ -163,6 +163,10 @@ window.CourseHub.features.upload = (() => {
         <p class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML أو صور JPG وPNG وWEBP. الحد الأقصى للملف 3 ميجابايت، ولكل حساب مساحة رفع إجمالية 50 ميجابايت.</p>
 
         <form class="upload-form card grid" onsubmit="App.submitUpload(event)">
+          ${ui.field("مكان الملف", `<select class="input" name="visibility" onchange="App.toggleUploadVisibility(this)">
+            <option value="public">نشر للكل</option>
+            <option value="local">ليّ بس على الجهاز ده</option>
+          </select><p class="upload-hint mt-2">الملف الشخصي هيتحفظ في المتصفح ده بس ومش هيتنشر. أي حد بيستخدم نفس المتصفح يقدر يشوف ملفات آخر حساب محفوظ.</p>`)}
           ${ui.field("عنوان الملف", `<input class="input" name="title" required maxlength="200" placeholder="مثال: ملخص الفصل الأول">`)}
 
           ${ui.field(
@@ -202,6 +206,16 @@ window.CourseHub.features.upload = (() => {
     form.elements.file.disabled = drive;
     form.elements.driveUrl.required = drive;
     form.elements.driveUrl.disabled = !drive;
+  }
+
+  function toggleUploadVisibility(select) {
+    const source = select.form.elements.sourceType;
+    const localOnly = select.value === "local";
+    source.querySelector('option[value="drive"]').disabled = localOnly;
+    if (localOnly && source.value === "drive") {
+      source.value = "file";
+      toggleUploadSource(source);
+    }
   }
 
   // ---------- Smart search actions ----------
@@ -397,13 +411,26 @@ window.CourseHub.features.upload = (() => {
 
     utils.setLoading(button, true, "جارٍ الرفع...");
     try {
-      await api.uploadResource(formData);
-      await window.CourseHub.data.loadResources();
-      utils.toast("تم رفع الملف بنجاح", "ok");
+      const details = { title: form.title.value.trim(), subject: store.getSubjectName(form.subjectId.value) };
+      if (form.elements.visibility.value === "local") {
+        utils.setLoading(button, true, "جارٍ الحفظ على الجهاز...");
+        const id = "local-" + crypto.randomUUID();
+        await window.CourseHub.offline.saveOwnUpload(file, { ...details, id });
+        utils.toast("اتحفظ الملف على الجهاز بس", "ok");
+        location.href = "offline.html#" + encodeURIComponent(id);
+        return;
+      }
+      const result = await api.uploadResource(formData);
+      const saved = await window.CourseHub.offline.rememberUpload(file, result, details);
+      await window.CourseHub.data.loadResources().catch(() => {});
+      utils.toast(saved ? "اتنشر الملف واتحفظت لك نسخة أوفلاين" : "اتنشر الملف، لكن النسخة الأوفلاين متحفظتش. تقدر تحفظها من الكارت.", saved ? "ok" : "info");
       form.reset();
       location.hash = "resources";
     } catch (error) {
-      utils.toast(error.message || "فشل رفع الملف", "err");
+      const message = form.elements.visibility.value === "local"
+        ? "تعذر حفظ الملف على الجهاز. اتأكد إن المتصفح بيسمح بالتخزين وفيه مساحة كفاية."
+        : error.message || "فشل رفع الملف";
+      utils.toast(message, "err");
     } finally {
       utils.setLoading(button, false);
     }
@@ -412,6 +439,6 @@ window.CourseHub.features.upload = (() => {
   return {
     render,
     sourceFields,
-    actions: { submitUpload, toggleUploadSource },
+    actions: { submitUpload, toggleUploadSource, toggleUploadVisibility },
   };
 })();

@@ -73,5 +73,35 @@ window.CourseHub.offline = (() => {
   if ("serviceWorker" in navigator && navigator.onLine) {
     navigator.serviceWorker.getRegistration().then(reg => reg?.update()).catch(() => {});
   }
-  return { save, updateButtons };
+  async function saveOwnUpload(file, resource) {
+    const owner = local.owner();
+    if (!local.hasOwner() || !window.CourseHub.store.getCurrentUser() || !resource.id) {
+      throw new Error("تعذر تحديد الحساب أو الملف للحفظ أوفلاين.");
+    }
+    await prepare();
+    if (owner !== local.owner() || !window.CourseHub.store.getCurrentUser()) {
+      throw new Error("الحساب اتغير. جرّب تاني.");
+    }
+    await local.put({ id: String(resource.id), title: resource.title, subject: resource.subject || "",
+      fileName: file.name || resource.fileName || "file.pdf", contentType: file.type, blob: file, savedAt: new Date().toISOString() });
+  }
+  async function rememberUpload(file, response, details) {
+    const id = response?.id ?? response?.resourceId ?? response?.resource?.id;
+    try {
+      await saveOwnUpload(file, { ...details, id });
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+  async function rememberViewed(resource, blob) {
+    const { store, api } = window.CourseHub;
+    const user = store.getCurrentUser();
+    if (!user?.id || String(user.id) !== String(resource.uploader?.id) || resource.externalUrl) return;
+    if (await local.get(resource.id)) return;
+    const content = blob || (await api.downloadResource(resource.id)).blob;
+    await saveOwnUpload(content, { id: resource.id, title: resource.title,
+      subject: resource.subject?.name || "", fileName: resource.fileName });
+  }
+  return { save, updateButtons, saveOwnUpload, rememberUpload, rememberViewed };
 })();

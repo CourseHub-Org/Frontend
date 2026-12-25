@@ -156,12 +156,14 @@ window.CourseHub.features.resources = (() => {
       const preview = document.getElementById("file-preview");
       const ext = utils.fileExtension(resource.fileName);
       if (["html", "htm"].includes(ext)) {
+        window.CourseHub.offline?.rememberViewed(resource).catch(() => {});
         preview.innerHTML = `<button class="btn2" onclick="App.openFile('${resource.id}')">فتح المعاينة</button>`;
         return;
       }
       try {
         const { blob } = await api.downloadResource(resource.id, true);
         if (sequence !== fileSequence || !preview.isConnected) return;
+        window.CourseHub.offline?.rememberViewed(resource, blob).catch(() => {});
         if (ext === "pdf") {
           await window.CourseHub.pdfPreview.mount(preview, blob);
           return;
@@ -213,8 +215,11 @@ window.CourseHub.features.resources = (() => {
     const button = form.querySelector('button[type="submit"]');
     utils.setLoading(button, true, "جارٍ الرفع...");
     try {
-      await api.uploadResource(data);
-      utils.toast("تم رفع الملف المرتبط", "ok");
+      const result = await api.uploadResource(data);
+      const saved = await window.CourseHub.offline.rememberUpload(file, result, {
+        title: form.title.value.trim(), subject: store.getSubjectName(subjectId)
+      });
+      utils.toast(saved ? "اترفع الملف المرتبط واتحفظت لك نسخة أوفلاين" : "اترفع الملف المرتبط، لكن النسخة الأوفلاين متحفظتش.", saved ? "ok" : "info");
       utils.refresh();
     } catch (error) { utils.toast(error.message || "تعذر رفع الملف", "err"); }
     finally { utils.setLoading(button, false); }
