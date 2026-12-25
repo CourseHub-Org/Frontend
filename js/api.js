@@ -109,34 +109,9 @@ window.CourseHub.api = (() => {
     return getBaseUrl() + normalized;
   }
 
-  function formatErrorDetails(details) {
-    if (!details || typeof details !== "object") return "";
-    const messages = [];
-    for (const value of Object.values(details)) {
-      if (Array.isArray(value)) {
-        for (const item of value) {
-          if (item) messages.push(String(item));
-        }
-      } else if (value) {
-        messages.push(String(value));
-      }
-    }
-    return messages.join(" · ");
-  }
-
-  function makeError(status, payload, fallbackMessage) {
+  function makeError(status, payload) {
     const err = payload?.error || {};
-    const detailText = formatErrorDetails(err.details);
-    const baseMessage =
-      (err.code === "duplicate_resource_title" ? "فيه ملف بنفس العنوان في المادة دي. اختار عنوان مختلف." : null) ||
-      err.message ||
-      payload?.message ||
-      fallbackMessage ||
-      (status ? `HTTP ${status}` : "Request failed");
-    const message =
-      detailText && !baseMessage.includes(detailText)
-        ? `${baseMessage}: ${detailText}`
-        : baseMessage;
+    const message = window.CourseHub.errorMessages.responseMessage(status, err, payload);
 
     const e = new Error(message);
     e.status = status;

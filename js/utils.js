@@ -59,7 +59,7 @@ window.CourseHub.utils = (() => {
       document.body.appendChild(el);
       return el;
     })();
-    host.textContent = message;
+    host.textContent = type === "err" ? window.CourseHub.errorMessages.localMessage(message) : message;
     host.className = `toast show ${type}`;
     clearTimeout(host._timer);
     host._timer = setTimeout(() => {
