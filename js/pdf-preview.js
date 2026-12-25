@@ -35,13 +35,21 @@ window.CourseHub.pdfPreview = (() => {
     host.innerHTML = `
       <div class="pdf-preview__toolbar" dir="rtl">
         <button type="button" class="btn2" data-prev disabled>السابق</button>
-        <span data-page aria-live="polite">جارٍ تحميل PDF...</span>
+        <form class="pdf-preview__jump" data-jump>
+          <label for="pdf-page-number">صفحة</label>
+          <input id="pdf-page-number" class="input pdf-preview__number" type="text" inputmode="numeric" autocomplete="off" value="1" aria-label="رقم صفحة PDF" disabled>
+          <span data-page aria-live="polite">جارٍ تحميل PDF...</span>
+          <button type="submit" class="btn2" data-go disabled>اذهب</button>
+        </form>
         <button type="button" class="btn2" data-next disabled>التالي</button>
       </div>
       <div class="pdf-preview__viewport" dir="ltr"></div>`;
     const previous = host.querySelector("[data-prev]");
     const next = host.querySelector("[data-next]");
     const indicator = host.querySelector("[data-page]");
+    const jump = host.querySelector("[data-jump]");
+    const pageNumber = host.querySelector("#pdf-page-number");
+    const go = host.querySelector("[data-go]");
     const viewport = host.querySelector(".pdf-preview__viewport");
     let lastWidth = 0;
 
@@ -59,7 +67,8 @@ window.CourseHub.pdfPreview = (() => {
         viewer.renderTask?.cancel();
         previous.disabled = viewer.page <= 1;
         next.disabled = viewer.page >= viewer.pdf.numPages;
-        indicator.textContent = `صفحة ${viewer.page} من ${viewer.pdf.numPages}`;
+        pageNumber.value = String(viewer.page);
+        indicator.textContent = `من ${viewer.pdf.numPages}`;
         try {
           const page = await viewer.pdf.getPage(viewer.page);
           if (viewer.closed || revision !== viewer.revision) return;
@@ -84,6 +93,24 @@ window.CourseHub.pdfPreview = (() => {
 
       previous.onclick = () => { if (viewer.page > 1) { viewer.page--; renderPage(); } };
       next.onclick = () => { if (viewer.page < viewer.pdf.numPages) { viewer.page++; renderPage(); } };
+      pageNumber.disabled = false;
+      go.disabled = false;
+      jump.onsubmit = (event) => {
+        event.preventDefault();
+        const value = pageNumber.value.trim().replace(/[٠-٩۰-۹]/g, (digit) =>
+          String(digit.charCodeAt(0) - (digit <= "٩" && digit >= "٠" ? 0x660 : 0x6f0)));
+        const page = Number(value);
+        if (!/^\d+$/.test(value) || !Number.isSafeInteger(page) || page < 1 || page > viewer.pdf.numPages) {
+          pageNumber.setCustomValidity(`اكتب رقم من 1 لـ ${viewer.pdf.numPages}.`);
+          pageNumber.reportValidity();
+          return;
+        }
+        pageNumber.setCustomValidity("");
+        viewer.page = page;
+        renderPage();
+        pageNumber.blur();
+      };
+      pageNumber.oninput = () => pageNumber.setCustomValidity("");
       await renderPage();
       if (viewer.closed) return;
       if (typeof ResizeObserver !== "undefined") {
