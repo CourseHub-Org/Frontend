@@ -4,14 +4,14 @@ window.CourseHub.features = window.CourseHub.features || {};
 
 window.CourseHub.features.about = (() => {
   const members = [
-    { name: "Eslam Seadawi", role: "Team Leader" },
-    { name: "Ahmed Hazem" },
+    { name: "Eslam Seadawi", role: "Team Leader", linkedin: "https://www.linkedin.com/in/eslam-seadawi/" },
+    { name: "Ahmed Hazem", linkedin: "https://www.linkedin.com/in/ahmed-hazem-695912298/" },
     { name: "Mohamed Hossam" },
-    { name: "Rawan Gamal", gender: "female" },
-    { name: "NourEl-Dien Nwara" },
-    { name: "Sara Ahmed", gender: "female" },
-    { name: "Basem Saeed" },
-    { name: "Ahmed Essam" },
+    { name: "Rawan Gamal", gender: "female", linkedin: "https://www.linkedin.com/in/rawan-gamal-r915/" },
+    { name: "NourEl-Dien Nwara", linkedin: "https://www.linkedin.com/in/nour-el-dien-nwara/" },
+    { name: "Sara Ahmed", gender: "female", linkedin: "https://www.linkedin.com/in/saravahmedd/" },
+    { name: "Basem Saeed", linkedin: "https://www.linkedin.com/in/bassem-saeed-7b4a61298/" },
+    { name: "Ahmed Essam", linkedin: "https://www.linkedin.com/in/mo7amed-7ossam/" },
   ];
 
   const links = [
@@ -61,10 +61,10 @@ window.CourseHub.features.about = (() => {
         </section>
         <div class="about-team-heading"><h2>Our Team</h2><span>8 members</span></div>
         <ul class="about-team" aria-label="BleEye team members">
-          ${members.map(({ name, role, gender }, index) => `
+          ${members.map(({ name, role, gender, linkedin }, index) => `
             <li class="about-member${role ? " about-member--leader" : ""}${index === members.length - 1 ? " about-member--last" : ""}">
               <span class="about-member__icon${role ? " about-member__icon--leader" : ""}">${linkIcon(role ? "leader" : gender === "female" ? "memberFemale" : "member")}</span>
-              <span class="about-member__name">${name}${role ? `<small>${role}</small>` : ""}</span>
+              <span class="about-member__name">${name}${role ? `<small>${role}</small>` : ""}${linkedin ? `<a class="about-member__linkedin" href="${linkedin}" target="_blank" rel="noopener noreferrer" aria-label="${name} on LinkedIn">${linkIcon("linkedin")}<span>LinkedIn</span></a>` : ""}</span>
             </li>`).join("")}
         </ul>
       </section>`;

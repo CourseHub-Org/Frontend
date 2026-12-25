@@ -164,6 +164,9 @@
 .about-member__icon--leader { background: #dceaff; color: #0759c7; }
 .about-member__name { display: grid; gap: .1rem; font-weight: 750; }
 .about-member__name small { color: var(--color-primary); font-size: .75rem; font-weight: 800; letter-spacing: .025em; }
+.about-member__linkedin { display: inline-flex; align-items: center; gap: .3rem; width: fit-content; margin-top: .2rem; color: #0a66c2; font-size: .75rem; font-weight: 700; }
+.about-member__linkedin:hover { text-decoration: underline; }
+.about-member__linkedin .about-icon { width: 1rem; height: 1rem; }
 
 @media (max-width: 600px) {
   .about-contact, .about-team { grid-template-columns: 1fr; }
@@ -177,3 +180,4 @@ html[data-theme="dark"] .about-contact__link--linkedin .about-contact__icon { co
 html[data-theme="dark"] .about-contact__link--facebook .about-contact__icon { color: #8db3ff; }
 html[data-theme="dark"] .about-contact__link--website .about-contact__icon { color: #7ce0c8; }
 html[data-theme="dark"] .about-member--leader { background: linear-gradient(140deg, #24344a, #1b2737); }
+html[data-theme="dark"] .about-member__linkedin { color: #76b7ff; }
