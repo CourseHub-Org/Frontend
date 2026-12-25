@@ -128,6 +128,7 @@ window.CourseHub.api = (() => {
     const err = payload?.error || {};
     const detailText = formatErrorDetails(err.details);
     const baseMessage =
+      (err.code === "duplicate_resource_title" ? "فيه ملف بنفس العنوان في المادة دي. اختار عنوان مختلف." : null) ||
       err.message ||
       payload?.message ||
       fallbackMessage ||
