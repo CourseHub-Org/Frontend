@@ -346,7 +346,7 @@ window.CourseHub.features.resources = (() => {
 
   function categoryTagClass(category) {
     if (category === "PreviousExam") return "tag tag--orange";
-    if (category === "Summary") return "tag tag--blue";
+    if (category === "Summary" || category === "UserCreatedExam") return "tag tag--blue";
     return "tag tag--navy";
   }
 

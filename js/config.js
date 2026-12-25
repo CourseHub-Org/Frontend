@@ -30,6 +30,7 @@ window.CourseHub.config = {
     { value: "LectureNotes", label: "ملاحظات محاضرات" },
     { value: "Summary", label: "ملخص" },
     { value: "PreviousExam", label: "امتحان سابق" },
+    { value: "UserCreatedExam", label: "امتحان من إعداد الطالب" },
   ],
 
   // Allowed upload extensions. The backend must accept the same list.
