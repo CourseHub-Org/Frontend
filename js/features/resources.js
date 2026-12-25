@@ -299,7 +299,7 @@ window.CourseHub.features.resources = (() => {
 
         <footer class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-ov">
           <span class="mono text-xs text-mu" dir="ltr" style="unicode-bidi:isolate">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e((resource.uploadedAt || "").slice(0, 10))}</span>
-          <div class="flex gap-1">
+          <div class="resource-card__actions">
             <a class="btn2 !px-2.5 !py-1.5" href="#file/${resource.id}">${icon("description")} التفاصيل</a>
             <button class="btn2 !px-2.5 !py-1.5" onclick="App.shareFile('${resource.id}')">${icon("share")} مشاركة</button>
             ${resource.externalUrl ? `<a class="btn !px-2.5 !py-1.5" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Drive</a>` : `

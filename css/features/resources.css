@@ -3,6 +3,18 @@
   min-width: 0;
 }
 
+.resource-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.resource-card__actions > * {
+  flex: 0 0 auto;
+}
+
 .resource-card:hover {
   border-color: #b7c6db;
   box-shadow: var(--shadow-card-hover);
