@@ -153,6 +153,12 @@
   text-align: center;
 }
 
+.about-member--last {
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(100%, 26rem);
+}
+
 .about-member__icon { display: grid; flex: 0 0 2.65rem; width: 2.65rem; height: 2.65rem; place-items: center; border-radius: 50%; background: var(--color-surface-light); color: var(--color-primary); }
 .about-member__icon--leader { background: #dceaff; color: #0759c7; }
 .about-member__name { display: grid; gap: .1rem; font-weight: 750; }
@@ -160,7 +166,7 @@
 
 @media (max-width: 600px) {
   .about-contact, .about-team { grid-template-columns: 1fr; }
-  .about-member--leader { grid-column: auto; width: 100%; }
+  .about-member--leader, .about-member--last { grid-column: auto; width: 100%; }
   .about-cohort { align-items: flex-start; }
 }
 
