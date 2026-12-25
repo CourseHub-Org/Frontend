@@ -34,16 +34,22 @@ window.CourseHub.pdfPreview = (() => {
     host.className = "pdf-preview";
     host.innerHTML = `
       <div class="pdf-preview__toolbar" dir="rtl">
-        <button type="button" class="btn2" data-prev disabled>السابق</button>
         <form class="pdf-preview__jump" data-jump>
           <label for="pdf-page-number">صفحة</label>
           <input id="pdf-page-number" class="input pdf-preview__number" type="text" inputmode="numeric" autocomplete="off" value="1" aria-label="رقم صفحة PDF" disabled>
           <span data-page aria-live="polite">جارٍ تحميل PDF...</span>
           <button type="submit" class="btn2" data-go disabled>اذهب</button>
         </form>
-        <button type="button" class="btn2" data-next disabled>التالي</button>
       </div>
-      <div class="pdf-preview__viewport" dir="ltr"></div>`;
+      <div class="pdf-preview__viewport" dir="ltr"></div>
+      <div class="pdf-preview__toolbar" dir="rtl" aria-label="التنقل بين الصفحات">
+        <button type="button" class="btn2 pdf-preview__arrow" data-prev aria-label="الصفحة السابقة" title="الصفحة السابقة" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+        </button>
+        <button type="button" class="btn2 pdf-preview__arrow" data-next aria-label="الصفحة التالية" title="الصفحة التالية" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6" /></svg>
+        </button>
+      </div>`;
     const previous = host.querySelector("[data-prev]");
     const next = host.querySelector("[data-next]");
     const indicator = host.querySelector("[data-page]");
