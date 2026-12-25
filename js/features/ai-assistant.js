@@ -54,7 +54,6 @@ window.CourseHub.features.aiAssistant = (() => {
           </div>
           <textarea class="input ai-prompt" id="ai-prompt" name="prompt" rows="4" minlength="3" maxlength="2000" required placeholder="مثال: لخّصلي أهم الأفكار، اشرح السؤال ده خطوة بخطوة، أو اعمل أسئلة مراجعة بالإجابات."></textarea>
 
-          <p class="ai-privacy-note">الملف هيتبعت لخدمة Gemini لتحليله. بلاش ترفع بيانات شخصية أو سرية؛ استخدام Gemini المجاني ممكن يسمح باستخدام المحتوى لتحسين خدمات Google.</p>
           <button class="btn ai-submit" type="submit">${icon("auto_awesome")} حلّل الملف</button>
 
           <section class="ai-result" data-ai-result hidden aria-live="polite">
