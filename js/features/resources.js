@@ -393,13 +393,13 @@ window.CourseHub.features.resources = (() => {
               <h3 class="resource-title font-bold" title="${e(resource.title)}" aria-label="${e(resource.title)}">${e(displayTitle)}</h3>
             </div>
             <div class="resource-card__quick">
-              <button type="button" class="resource-icon-button" title="إبلاغ عن الملف" aria-label="إبلاغ عن الملف"
+              <button type="button" class="resource-icon-button" data-tooltip="إبلاغ عن الملف" aria-label="إبلاغ عن الملف"
                 data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}"
                 onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("flag")}</button>
-              ${resource.externalUrl ? "" : `<button type="button" class="resource-icon-button" data-offline-icon data-offline-id="${e(resource.id)}" title="حفظ أوفلاين" aria-label="حفظ أوفلاين" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")}</button>`}
-              <div class="resource-like">
+              ${resource.externalUrl ? "" : `<button type="button" class="resource-icon-button" data-offline-icon data-offline-id="${e(resource.id)}" data-tooltip="حفظ أوفلاين" aria-label="حفظ أوفلاين" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")}</button>`}
+              <div class="resource-like" data-tooltip="لايك · 0">
                 ${isOwner ? `<span class="resource-icon-button resource-like__readonly" aria-hidden="true">${icon("favorite")}</span>` :
-                  `<button type="button" class="resource-icon-button card-feedback-like" data-card-like aria-pressed="false" title="لايك" aria-label="لايك">${icon("favorite")}</button>`}
+                  `<button type="button" class="resource-icon-button card-feedback-like" data-card-like aria-pressed="false" aria-label="لايك">${icon("favorite")}</button>`}
                 <span class="resource-like__count" data-like-count>0</span>
               </div>
               <span class="resource-card__format mono">${e(extension)}</span>
@@ -422,13 +422,13 @@ window.CourseHub.features.resources = (() => {
             <div class="resource-card__primary">
               ${resource.externalUrl ? "" : `<button class="btn" onclick="App.openFile('${resource.id}', true)">${icon("download")} تحميل</button>`}
               <a class="btn2" href="${detailPath}">${icon("open_in_new")} فتح</a>
-              <button type="button" class="btn2" data-card-review="${e(resource.id)}" title="اكتب أو شوف التقييمات">${icon("rate_review")} تقييم</button>
+              <button type="button" class="btn2" data-card-review="${e(resource.id)}" data-tooltip="اكتب أو شوف التقييمات">${icon("rate_review")} تقييم</button>
             </div>
             <div class="resource-card__tools">
-              <button class="resource-icon-button" title="معلومات الملف" aria-label="معلومات الملف" onclick="App.showResourceInfo('${resource.id}')">${icon("info")}</button>
-              <button class="resource-icon-button" title="مشاركة" aria-label="مشاركة" onclick="App.shareFile('${resource.id}')">${icon("share")}</button>
-              ${showManage ? `<a class="resource-icon-button" title="تعديل" aria-label="تعديل" href="#file/${resource.id}/edit">${icon("edit")}</a>
-                <button class="resource-icon-button resource-icon-button--delete" title="حذف" aria-label="حذف" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">${icon("delete")}</button>` : ""}
+              <button class="resource-icon-button" data-tooltip="معلومات الملف" aria-label="معلومات الملف" onclick="App.showResourceInfo('${resource.id}')">${icon("info")}</button>
+              <button class="resource-icon-button" data-tooltip="مشاركة" aria-label="مشاركة" onclick="App.shareFile('${resource.id}')">${icon("share")}</button>
+              ${showManage ? `<a class="resource-icon-button" data-tooltip="تعديل" aria-label="تعديل" href="#file/${resource.id}/edit">${icon("edit")}</a>
+                <button class="resource-icon-button resource-icon-button--delete" data-tooltip="حذف" aria-label="حذف" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">${icon("delete")}</button>` : ""}
             </div>
           </div>
         </footer>

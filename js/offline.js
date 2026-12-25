@@ -71,7 +71,8 @@ window.CourseHub.offline = (() => {
       if (button.hasAttribute("data-offline-icon")) {
         const label = exists ? "فتح المحفوظ أوفلاين" : "حفظ أوفلاين";
         button.innerHTML = window.CourseHub.utils.icon(exists ? "bookmark" : "bookmark_add");
-        button.title = label;
+        button.dataset.tooltip = label;
+        button.removeAttribute("title");
         button.setAttribute("aria-label", label);
         return;
       }

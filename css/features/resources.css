@@ -250,6 +250,62 @@
   .resource-title { min-height: 0; }
 }
 
+/* Styled RTL tooltips for resource card icons (fixes Arabic spacing/bidi in native title tooltips) */
+.resource-card [data-tooltip] {
+  position: relative;
+}
+
+.resource-card [data-tooltip]::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 0.45rem);
+  left: 50%;
+  transform: translateX(-50%) translateY(2px);
+  padding: 0.35rem 0.6rem;
+  border-radius: 0.48rem;
+  background: #10233e;
+  color: #fff;
+  font-family: "IBM Plex Sans Arabic", sans-serif;
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: 0;
+  word-spacing: 0;
+  direction: rtl;
+  unicode-bidi: isolate;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  z-index: 40;
+  box-shadow: 0 6px 18px rgba(16, 35, 62, 0.2);
+  transition: opacity 0.12s ease, transform 0.12s ease, visibility 0.12s ease;
+}
+
+.resource-card [data-tooltip]:hover::after,
+.resource-card [data-tooltip]:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+
+.resource-card__quick [data-tooltip]::after,
+.resource-card__tools [data-tooltip]::after {
+  left: 0;
+  transform: translateY(2px);
+}
+
+.resource-card__quick [data-tooltip]:hover::after,
+.resource-card__quick [data-tooltip]:focus-visible::after,
+.resource-card__tools [data-tooltip]:hover::after,
+.resource-card__tools [data-tooltip]:focus-visible::after {
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resource-card [data-tooltip]::after { transition: none; }
+}
+
 @container (max-width: 330px) {
   .resource-card .resource-card__actions { flex-wrap: wrap; gap: 0.45rem; }
   .resource-card .resource-card__primary { flex-wrap: wrap; }

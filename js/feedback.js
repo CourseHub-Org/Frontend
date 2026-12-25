@@ -92,21 +92,25 @@ window.CourseHub.feedback = (() => {
   function updateCard(card, data) {
     const total = Math.max(0, Number(data.likeCount) || 0);
     const display = formatLikeCount(total);
+    const label = `لايك · ${total}`;
     const button = card.querySelector("[data-card-like]");
     const count = card.querySelector("[data-like-count]");
     const wrapper = card.querySelector(".resource-like");
     if (count) {
       count.textContent = display;
-      count.title = `${total} لايك`;
+      count.removeAttribute("title");
       count.setAttribute("aria-label", `عدد اللايكات: ${total}`);
     }
-    if (wrapper) wrapper.title = `لايك · ${total}`;
+    if (wrapper) {
+      wrapper.dataset.tooltip = label;
+      wrapper.removeAttribute("title");
+    }
     if (!button) return;
     const liked = Boolean(data.mine?.liked);
     button.classList.toggle("on", liked);
     button.setAttribute("aria-pressed", String(liked));
-    button.title = `لايك · ${total}`;
-    button.setAttribute("aria-label", button.title);
+    button.removeAttribute("title");
+    button.setAttribute("aria-label", label);
   }
 
   function initializeCard(card) {
