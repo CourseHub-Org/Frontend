@@ -108,8 +108,8 @@ window.CourseHub.ui = (() => {
       `
       : user
         ? `
-          <a href="#profile" class="btn2 header-profile !py-1.5" aria-label="ملفي الشخصي">${icon("person")}<span>${e(user.fullName?.split(" ")[0] || "حسابي")}</span></a>
-          <button class="btn2 !py-1.5" onclick="App.logout()" aria-label="تسجيل الخروج">${icon("logout")}</button>
+          <a href="#profile" class="btn2 header-icon-action" aria-label="ملفي الشخصي" title="ملفي الشخصي">${icon("person")}</a>
+          <button class="btn2 header-icon-action" onclick="App.logout()" aria-label="تسجيل الخروج" title="تسجيل الخروج">${icon("logout")}</button>
         `
         : `<a href="#auth" class="btn !py-1.5">${icon("login")}<span>تسجيل الدخول</span></a>`;
     const darkModeOn = document.documentElement.dataset.theme === "dark";
@@ -126,10 +126,10 @@ window.CourseHub.ui = (() => {
       </a>
       <nav class="site-nav" aria-label="التنقل الرئيسي">${navHtml}</nav>
       <div class="site-header__actions">
-        <button class="btn2 theme-toggle !py-1.5" type="button" onclick="App.toggleTheme()"
+        <button class="btn2 theme-toggle header-icon-action" type="button" onclick="App.toggleTheme()"
           aria-pressed="${darkModeOn}" aria-label="${darkModeOn ? "التبديل إلى الوضع الفاتح" : "التبديل إلى الوضع الداكن"}"
           title="${darkModeOn ? "الوضع الفاتح" : "الوضع الداكن"}">
-          ${icon(darkModeOn ? "light_mode" : "dark_mode")}<span class="theme-toggle-label">${darkModeOn ? "الوضع الفاتح" : "الوضع الداكن"}</span>
+          ${icon(darkModeOn ? "light_mode" : "dark_mode")}
         </button>
         ${actions}
       </div>
