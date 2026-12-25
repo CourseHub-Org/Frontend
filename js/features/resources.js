@@ -17,6 +17,127 @@ window.CourseHub.features.resources = (() => {
   let searchTimer = null;
   let searchSequence = 0;
   let resourceSubjectMatches = [];
+  let previewUrl = null;
+  let fileSequence = 0;
+  window.addEventListener("hashchange", () => {
+    fileSequence++;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+  });
+
+  async function shareFile(id) {
+    const link = new URL(location.href);
+    link.hash = `file/${encodeURIComponent(id)}`;
+    try {
+      await navigator.clipboard.writeText(link.href);
+      utils.toast("تم نسخ رابط الملف", "ok");
+    } catch (_) {
+      window.prompt("انسخ رابط الملف", link.href);
+    }
+  }
+
+  function renderFile(id) {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+    const sequence = ++fileSequence;
+    queueMicrotask(() => loadFilePage(id, sequence));
+    return `<div id="file-detail" class="card text-center py-10">جارٍ تحميل الملف...</div>`;
+  }
+
+  async function loadFilePage(id, sequence) {
+    const host = document.getElementById("file-detail");
+    if (!host || sequence !== fileSequence) return;
+    try {
+      const [resource, related] = await Promise.all([api.getResource(id), api.listRelatedFiles(id)]);
+      if (sequence !== fileSequence || !host.isConnected) return;
+      const files = Array.isArray(related) ? related : [];
+      host.className = "grid gap-4";
+      host.innerHTML = `
+        <section class="card grid gap-3">
+          ${resource.parentResourceId ? `<a class="btn2" href="#file/${resource.parentResourceId}">الرجوع للملف الأصلي</a>` : ""}
+          <div class="flex flex-wrap justify-between gap-2"><h1 class="text-2xl font-bold">${e(resource.title)}</h1>
+          <button class="btn2" onclick="App.shareFile('${resource.id}')">${icon("share")} نسخ الرابط</button></div>
+          <p class="text-mu">${e(resource.subject?.name || "")} · ${e(resource.uploader?.fullName || "")}</p>
+          ${resource.description ? `<p>${e(resource.description)}</p>` : ""}
+          ${resource.externalUrl ? `<div class="text-mu">المحتوى متاح على Google Drive.</div>
+            <a class="btn" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Google Drive</a>` : `
+          <div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div>
+          <div class="flex gap-2"><button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل</button></div>`}
+        </section>
+        <section class="card grid gap-3"><h2 class="text-xl font-bold">Related Files · ملفات مرتبطة</h2>
+          <p class="text-mu">حلول أو ملفات مكملة للملف ده.</p>
+          ${files.length ? `<div class="grid sm:grid-cols-2 gap-3">${files.map(f => resourceCard(f, false)).join("")}</div>` : `<p class="text-mu">لسه مفيش ملفات مرتبطة.</p>`}
+          ${store.canUpload() ? `<details><summary class="btn2">${icon("upload")} إضافة ملف مرتبط</summary>
+            <form class="grid gap-3 mt-3" onsubmit="App.submitRelatedFile(event, '${resource.id}', '${resource.subject.id}', '${e(resource.category)}')">
+              <label>عنوان الملف <input class="input" name="title" required maxlength="200"></label>
+              <label>وصف اختياري <textarea class="input" name="description" maxlength="1000"></textarea></label>
+              ${window.CourseHub.features.upload.sourceFields()}
+              <button class="btn" type="submit">إضافة المحتوى المرتبط</button>
+            </form></details>` : `<p class="text-mu">سجّل الدخول عشان تضيف ملف مرتبط.</p>`}
+        </section>`;
+      if (resource.externalUrl) return;
+      const preview = document.getElementById("file-preview");
+      const ext = utils.fileExtension(resource.fileName);
+      if (["html", "htm"].includes(ext)) {
+        preview.innerHTML = `<button class="btn2" onclick="App.openFile('${resource.id}')">فتح المعاينة</button>`;
+        return;
+      }
+      try {
+        const { blob } = await api.downloadResource(resource.id, true);
+        if (sequence !== fileSequence || !preview.isConnected) return;
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        previewUrl = URL.createObjectURL(utils.blobWithMime(blob, resource.fileName));
+        const element = document.createElement(["jpg", "jpeg", "png", "webp"].includes(ext) ? "img" : "iframe");
+        element.src = previewUrl;
+        element.title = resource.title;
+        element.style.cssText = element.tagName === "IMG" ? "max-width:100%;max-height:70vh" : "width:100%;height:70vh;border:0";
+        preview.replaceChildren(element);
+      } catch (_) { if (preview.isConnected) preview.textContent = "تعذر عرض المعاينة. تقدر تحمّل الملف."; }
+    } catch (error) {
+      if (host.isConnected && sequence === fileSequence) host.textContent = error.message || "تعذر تحميل الملف";
+    }
+  }
+
+  async function downloadFilePage(id) {
+    try {
+      const { blob, filename } = await api.downloadResource(id);
+      utils.downloadBlob(blob, filename || `resource-${id}`);
+    } catch (error) { utils.toast(error.message || "تعذر تحميل الملف", "err"); }
+  }
+
+  async function submitRelatedFile(event, parentId, subjectId, category) {
+    event.preventDefault();
+    const form = event.target;
+    if (form.elements.sourceType.value === "drive") {
+      const button = form.querySelector('button[type="submit"]');
+      utils.setLoading(button, true, "جارٍ الحفظ...");
+      try {
+        await api.addDriveLink({ title: form.title.value.trim(), description: form.description.value.trim(),
+          parentResourceId: Number(parentId), subjectId: Number(subjectId), category, url: form.driveUrl.value.trim() });
+        utils.toast("تمت إضافة رابط Drive المرتبط", "ok");
+        utils.refresh();
+      } catch (error) { utils.toast(error.message || "تعذر حفظ الرابط", "err"); }
+      finally { utils.setLoading(button, false); }
+      return;
+    }
+    const file = form.elements.file.files[0];
+    if (!file || !file.size || file.size > config.MAX_FILE_SIZE || !config.ALLOWED_EXTENSIONS.includes(utils.fileExtension(file.name))) {
+      utils.toast("اختار ملف مدعوم حجمه لحد 3 ميجابايت", "err");
+      return;
+    }
+    const data = new FormData(form);
+    data.append("parentResourceId", parentId);
+    data.append("subjectId", subjectId);
+    data.append("category", category);
+    const button = form.querySelector('button[type="submit"]');
+    utils.setLoading(button, true, "جارٍ الرفع...");
+    try {
+      await api.uploadResource(data);
+      utils.toast("تم رفع الملف المرتبط", "ok");
+      utils.refresh();
+    } catch (error) { utils.toast(error.message || "تعذر رفع الملف", "err"); }
+    finally { utils.setLoading(button, false); }
+  }
 
   // Keep the same fuzzy matching used by the upload form so typos and partial
   // course names still surface the closest subject choices.
@@ -152,7 +273,7 @@ window.CourseHub.features.resources = (() => {
 
   function resourceCard(resource, showAdminActions = false) {
     const fileName = resource.fileName || "file.pdf";
-    const extension = (fileName.split(".").pop() || "PDF").toUpperCase();
+    const extension = resource.externalUrl ? "DRIVE" : (fileName.split(".").pop() || "PDF").toUpperCase();
     const academicYear = utils.formatAcademicYear(resource.academicYear);
     // DELETE /api/resources/{id} is Admin-only per backend API spec.
     const canDelete = showAdminActions && store.isAdmin();
@@ -177,10 +298,13 @@ window.CourseHub.features.resources = (() => {
         </div>
 
         <footer class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-ov">
-          <span class="mono text-xs text-mu" dir="ltr" style="unicode-bidi:isolate">${utils.formatFileSize(resource.fileSize)} · ${e((resource.uploadedAt || "").slice(0, 10))}</span>
+          <span class="mono text-xs text-mu" dir="ltr" style="unicode-bidi:isolate">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e((resource.uploadedAt || "").slice(0, 10))}</span>
           <div class="flex gap-1">
+            <a class="btn2 !px-2.5 !py-1.5" href="#file/${resource.id}">${icon("description")} التفاصيل</a>
+            <button class="btn2 !px-2.5 !py-1.5" onclick="App.shareFile('${resource.id}')">${icon("share")} مشاركة</button>
+            ${resource.externalUrl ? `<a class="btn !px-2.5 !py-1.5" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Drive</a>` : `
             <button class="btn2 !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}')">${icon("open_in_new")}فتح</button>
-            <button class="btn !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}', true)">${icon("download")}تحميل</button>
+            <button class="btn !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}', true)">${icon("download")}تحميل</button>`}
             ${canDelete ? `
               <button class="btn2 !px-2.5 !py-1.5 !text-er" onclick="App.confirmDelete('resource','${resource.id}',this)">
                 ${icon("delete")}حذف
@@ -352,11 +476,15 @@ window.CourseHub.features.resources = (() => {
 
   return {
     render,
+    renderFile,
     resourceCard,
     actions: {
       setResourceFilter,
       resetResourceFilters,
       openFile,
+      shareFile,
+      downloadFilePage,
+      submitRelatedFile,
       suggestResourceSubject,
       toggleResourceSubjectOptions,
       selectResourceSubject,
