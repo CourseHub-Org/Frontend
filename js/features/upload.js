@@ -172,7 +172,7 @@ window.CourseHub.features.upload = (() => {
           )}
 
           ${ui.field("النوع", `<select class="input" name="category" required>${categoryOptions}</select>`)}
-          ${ui.field("السنة الدراسية (اختياري)", `<input class="input" type="number" name="academicYear" min="2000" max="${academicYearMax}" step="1" inputmode="numeric" placeholder="مثال: 2026">`)}
+          ${ui.field("السنة الدراسية", `<input class="input" type="number" name="academicYear" required min="2000" max="${academicYearMax}" step="1" inputmode="numeric" placeholder="مثال: 2026">`)}
           ${ui.field("وصف (اختياري)", `<textarea class="input" name="description" rows="3" maxlength="1000" placeholder="وصف مختصر للملف"></textarea>`)}
           ${sourceFields()}
           <button class="btn justify-center" type="submit">${icon("upload")} حفظ المحتوى</button>
@@ -377,7 +377,9 @@ window.CourseHub.features.upload = (() => {
     }
 
     const formData = new FormData();
-    formData.append("file", file);
+    // Browsers sometimes leave File.type empty for .html files; normalize the MIME
+    // so the backend accepts HTML uploads consistently.
+    formData.append("file", utils.blobWithMime(file, file.name), file.name);
     formData.append("title", form.title.value.trim());
     formData.append("subjectId", form.subjectId.value);
     formData.append("category", form.category.value);
@@ -385,8 +387,13 @@ window.CourseHub.features.upload = (() => {
     const description = form.description.value.trim();
     if (description) formData.append("description", description);
 
+    const academicYearMax = new Date().getFullYear() + 1;
     const academicYear = form.academicYear?.value?.trim();
-    if (academicYear) formData.append("academicYear", academicYear);
+    const academicYearNumber = Number(academicYear);
+    if (!Number.isInteger(academicYearNumber) || academicYearNumber < 2000 || academicYearNumber > academicYearMax) {
+      return utils.toast(`أدخل السنة الدراسية، من 2000 حتى ${academicYearMax}`, "err");
+    }
+    formData.append("academicYear", String(academicYearNumber));
 
     utils.setLoading(button, true, "جارٍ الرفع...");
     try {

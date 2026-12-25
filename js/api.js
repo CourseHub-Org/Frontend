@@ -609,12 +609,13 @@ window.CourseHub.api = (() => {
   }
 
   /**
-   * Download a resource file (PDF/HTML) with automatic 401 refresh retry.
-   * Returns { blob, filename }.
+   * Download a resource file (PDF/HTML/image) with automatic 401 refresh retry.
+   * Public resources also retry anonymously if an expired token is present.
+   * Returns { blob, filename, contentType }.
    */
-  async function downloadResource(id, inline = false, retry = true) {
-    const token = getAccessToken();
-    const headers = { Accept: "application/pdf,text/html" };
+  async function downloadResource(id, inline = false, retry = true, allowAuth = true) {
+    const token = allowAuth ? getAccessToken() : null;
+    const headers = { Accept: "application/pdf,text/html,image/*,*/*;q=0.8" };
     if (token) headers["Authorization"] = `Bearer ${token}`;
 
     let response;
@@ -631,9 +632,17 @@ window.CourseHub.api = (() => {
     }
 
     if (response.status === 401 && retry && token) {
+      // The resource endpoint is public; a stale token should never block reading.
+      try {
+        return await downloadResource(id, inline, false, false);
+      } catch (anonymousError) {
+        if (anonymousError?.status !== 401 && anonymousError?.status !== 403) {
+          throw anonymousError;
+        }
+      }
       try {
         await refreshToken();
-        return downloadResource(id, inline, false);
+        return downloadResource(id, inline, false, true);
       } catch (refreshError) {
         if (refreshError?.code === "session_expired") handleExpiredSession();
         throw refreshError;
@@ -650,7 +659,8 @@ window.CourseHub.api = (() => {
     const filename = parseContentDispositionFilename(
       response.headers.get("Content-Disposition")
     );
-    return { blob, filename };
+    const contentType = response.headers.get("Content-Type") || blob.type || "";
+    return { blob, filename, contentType };
   }
 
   return {

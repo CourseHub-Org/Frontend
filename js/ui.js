@@ -112,7 +112,7 @@ window.CourseHub.ui = (() => {
     return `
       <a href="#home" class="brand-lockup" aria-label="الصفحة الرئيسية — CourseHub">
         <span class="brand-icon">
-          <img src="assets/coursehub-logo.png?v=brand-2" alt="شعار CourseHub" width="38" height="38" />
+          <img src="assets/coursehub-logo.webp?v=brand-3" alt="شعار CourseHub" width="38" height="38" />
         </span>
         <div class="leading-tight">
           <div class="fh font-extrabold text-p text-base">CourseHub</div>

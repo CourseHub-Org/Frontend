@@ -20,7 +20,7 @@ window.CourseHub.features.auth = (() => {
     const markup = `
       <div class="max-w-md mx-auto">
         <div class="auth-brand-header">
-          <img src="assets/coursehub-logo.png?v=brand-2" alt="شعار CourseHub" class="w-16 h-16 object-contain mx-auto" />
+          <img src="assets/coursehub-logo.webp?v=brand-3" alt="شعار CourseHub" class="w-16 h-16 object-contain mx-auto" />
           <h1 class="text-xl font-extrabold text-p mt-2">CourseHub</h1>
           <p class="text-xs text-mu mt-0.5">منصة مستقلة للموارد الدراسية</p>
         </div>
@@ -107,18 +107,15 @@ window.CourseHub.features.auth = (() => {
     }
     store.setGuestMode(false);
     store.setCurrentUser(null);
-    store.patchState({ resources: [] });
     utils.resetResourceFiltersFromUser();
 
-    // Reload public catalog so admin-only inactive records are removed.
-    try {
-      await Promise.allSettled([
-        window.CourseHub.data.loadSpecializations(),
-        window.CourseHub.data.loadSubjects(),
-      ]);
-    } catch (_) {
-      /* Ignore reload errors during logout. */
-    }
+    // Reload the public catalog so signed-out visitors still see every public
+    // file, while admin-only inactive records are removed.
+    await Promise.allSettled([
+      window.CourseHub.data.loadSpecializations(),
+      window.CourseHub.data.loadSubjects(),
+      window.CourseHub.data.loadResources(),
+    ]);
 
     utils.toast("تم تسجيل الخروج", "ok");
     if (location.hash === "#home" || location.hash === "") utils.refresh();

@@ -20,7 +20,7 @@ window.CourseHub.features.home = (() => {
         <div class="relative grid md:grid-cols-[1.25fr_.75fr] gap-8 items-center">
           <div>
             <div class="hero__eyebrow">
-              <img src="assets/coursehub-logo.png?v=brand-2" alt="" aria-hidden="true" class="w-5 h-5 object-contain" />
+              <img src="assets/coursehub-logo.webp?v=brand-3" alt="" aria-hidden="true" class="w-5 h-5 object-contain" />
               <span>منصة مستقلة للموارد الدراسية</span>
             </div>
             <h1 class="text-3xl md:text-4xl font-extrabold mt-4 leading-tight text-white">

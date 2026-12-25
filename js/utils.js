@@ -113,13 +113,115 @@ window.CourseHub.utils = (() => {
     return (String(filename || "").split(".").pop() || "").toLowerCase();
   }
 
-  /** Ensure the Blob has a browser-friendly MIME type for previewing. */
+  const MIME_BY_EXTENSION = {
+    pdf: "application/pdf",
+    html: "text/html;charset=utf-8",
+    htm: "text/html;charset=utf-8",
+    jpg: "image/jpeg",
+    jpeg: "image/jpeg",
+    png: "image/png",
+    webp: "image/webp",
+    gif: "image/gif",
+  };
+
+  function mimeForFilename(filename) {
+    return MIME_BY_EXTENSION[fileExtension(filename)] || "";
+  }
+
+  /** Ensure the Blob has a browser-friendly MIME type for previewing/uploading. */
   function blobWithMime(blob, filename) {
-    const ext = fileExtension(filename);
-    const mime =
-      ext === "html" ? "text/html;charset=utf-8" : ext === "pdf" ? "application/pdf" : "";
-    if (!mime || blob.type === mime) return blob;
+    const mime = mimeForFilename(filename);
+    if (!mime || String(blob?.type || "").toLowerCase() === mime.toLowerCase()) return blob;
     return new Blob([blob], { type: mime });
+  }
+
+  function fileKind(filename, blob, resource = null) {
+    const ext = fileExtension(filename || resource?.fileName || "");
+    const types = [blob?.type, resource?.contentType]
+      .map((value) => String(value || "").toLowerCase())
+      .filter(Boolean);
+    const isType = (needle) => types.some((type) => type.includes(needle));
+
+    if (ext === "html" || ext === "htm" || isType("text/html") || isType("xhtml")) {
+      return "html";
+    }
+    if (ext === "pdf" || isType("application/pdf")) return "pdf";
+    if (["jpg", "jpeg", "png", "webp", "gif"].includes(ext) || isType("image/")) {
+      return "image";
+    }
+    return null;
+  }
+
+  function createPreviewOverlay(filename, mountContent) {
+    document.querySelectorAll(".file-preview-overlay").forEach((node) => node.remove());
+
+    const overlay = document.createElement("div");
+    overlay.className = "file-preview-overlay";
+
+    const dialog = document.createElement("div");
+    dialog.className = "file-preview card";
+    dialog.setAttribute("role", "dialog");
+    dialog.setAttribute("aria-modal", "true");
+    dialog.setAttribute("aria-label", filename);
+
+    const bar = document.createElement("div");
+    bar.className = "file-preview__bar";
+
+    const title = document.createElement("span");
+    title.className = "font-semibold truncate";
+    title.textContent = filename;
+
+    const closeButton = document.createElement("button");
+    closeButton.type = "button";
+    closeButton.className = "btn2 !px-2 !py-1";
+    closeButton.textContent = "إغلاق";
+
+    const close = () => {
+      overlay.remove();
+      document.removeEventListener("keydown", onKeyDown);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") close();
+    };
+
+    closeButton.addEventListener("click", close);
+    overlay.addEventListener("click", (event) => {
+      if (event.target === overlay) close();
+    });
+    document.addEventListener("keydown", onKeyDown);
+
+    bar.append(title, closeButton);
+    dialog.append(bar);
+    mountContent(dialog, close);
+    overlay.append(dialog);
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+
+  /** Preview a PDF in an in-page viewer (avoids popup blockers). */
+  function openPdfPreview(blob, filename) {
+    const url = URL.createObjectURL(blobWithMime(blob, filename || "preview.pdf"));
+    createPreviewOverlay(filename || "preview.pdf", (dialog) => {
+      const frame = document.createElement("iframe");
+      frame.className = "file-preview__frame";
+      frame.title = filename || "preview.pdf";
+      frame.src = url;
+      dialog.append(frame);
+    });
+    setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
+  }
+
+  /** Preview an image in an in-page viewer. */
+  function openImagePreview(blob, filename) {
+    const url = URL.createObjectURL(blobWithMime(blob, filename || "preview"));
+    createPreviewOverlay(filename || "preview", (dialog) => {
+      const image = document.createElement("img");
+      image.className = "file-preview__image";
+      image.alt = filename || "preview";
+      image.src = url;
+      dialog.append(image);
+    });
+    setTimeout(() => URL.revokeObjectURL(url), 5 * 60_000);
   }
 
   /**
@@ -127,26 +229,34 @@ window.CourseHub.utils = (() => {
    * Scripts may run but cannot access the CourseHub page, storage or token.
    */
   function openHtmlPreview(blob, filename) {
+    const displayName = filename || "preview.html";
     const reader = new FileReader();
     reader.onerror = () => toast("تعذر قراءة ملف HTML.", "err");
     reader.onload = () => {
       const html = String(reader.result || "");
-      const safeName = escapeHtml(filename || "preview.html");
-      const overlay = document.createElement("div");
-      overlay.className = "file-preview-overlay";
-      overlay.setAttribute("onclick", "if (event.target === this) this.remove()");
-      overlay.innerHTML = `
-        <div class="file-preview card" role="dialog" aria-modal="true" aria-label="${safeName}">
-          <div class="file-preview__bar">
-            <span class="font-semibold truncate">${safeName}</span>
-            <button type="button" class="btn2 !px-2 !py-1" onclick="this.closest('.file-preview-overlay').remove()">إغلاق</button>
-          </div>
-          <iframe class="file-preview__frame" sandbox="allow-scripts" referrerpolicy="no-referrer"
-            title="${safeName}" srcdoc="${escapeHtml(html)}"></iframe>
-        </div>`;
-      document.body.appendChild(overlay);
+      createPreviewOverlay(displayName, (dialog) => {
+        const frame = document.createElement("iframe");
+        frame.className = "file-preview__frame";
+        frame.setAttribute(
+          "sandbox",
+          "allow-scripts allow-forms allow-modals allow-popups allow-downloads"
+        );
+        frame.setAttribute("referrerpolicy", "no-referrer");
+        frame.title = displayName;
+        frame.srcdoc = html;
+        dialog.append(frame);
+      });
     };
     reader.readAsText(blob);
+  }
+
+  /** Open a resource inline using the best viewer for its type. */
+  function openFilePreview(blob, filename, resource = null) {
+    const kind = fileKind(filename, blob, resource);
+    if (kind === "html") return openHtmlPreview(blob, filename);
+    if (kind === "pdf") return openPdfPreview(blob, filename);
+    if (kind === "image") return openImagePreview(blob, filename);
+    return downloadBlob(blobWithMime(blob, filename), null, true);
   }
 
   /** Re-render the current route after data changes. */
@@ -171,8 +281,13 @@ window.CourseHub.utils = (() => {
     setLoading,
     downloadBlob,
     fileExtension,
+    mimeForFilename,
     blobWithMime,
+    fileKind,
+    openPdfPreview,
+    openImagePreview,
     openHtmlPreview,
+    openFilePreview,
     refresh,
     resetResourceFiltersFromUser,
   };
