@@ -226,3 +226,5 @@
 }
 
 html[data-theme="dark"] .file-preview__image { background: #111a27; }
+
+.card-feedback-like.on { color: var(--color-primary); border-color: var(--color-primary); }

@@ -393,7 +393,10 @@ window.CourseHub.features.resources = (() => {
         <footer class="resource-card__footer pt-3 border-t border-ov">
           <span class="mono text-xs text-mu" dir="ltr" style="unicode-bidi:isolate">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e((resource.uploadedAt || "").slice(0, 10))}</span>
           <div class="resource-card__actions">
-            <div class="resource-card__tools">
+            <div class="resource-card__tools" data-feedback-card="${e(resource.id)}">
+              <button type="button" class="btn2 card-feedback-like" data-card-like aria-pressed="false" title="لايك">
+                ${icon("favorite")} لايك <span data-like-count>0</span></button>
+              <button type="button" class="btn2" data-card-review title="اكتب أو شوف الريفيوهات">${icon("rate_review")} ريفيو</button>
               ${showManage ? `<button class="resource-icon-button resource-icon-button--delete" title="حذف" aria-label="حذف" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">${icon("delete")}</button>
                 <a class="resource-icon-button" title="تعديل" aria-label="تعديل" href="#file/${resource.id}/edit">${icon("edit")}</a>` : ""}
               <button class="resource-icon-button" title="مشاركة" aria-label="مشاركة" onclick="App.shareFile('${resource.id}')">${icon("share")}</button>

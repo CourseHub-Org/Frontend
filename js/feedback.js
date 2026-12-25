@@ -53,6 +53,7 @@ window.CourseHub.feedback = (() => {
       try {
         const result = await api.request(path(id), { method, body });
         if (host.isConnected) paint(host, id, result);
+        document.dispatchEvent(new CustomEvent("feedback:changed", { detail: { id, data: result } }));
         utils.toast(method === "DELETE" ? "اتمسح تقييمك" : "اتحفظ تقييمك", "ok");
       } catch (error) {
         utils.toast(error?.message || "تعذر حفظ التقييم", "err");
@@ -80,5 +81,69 @@ window.CourseHub.feedback = (() => {
       if (host.isConnected) host.textContent = "تعذر تحميل التقييمات دلوقتي.";
     }
   }
+  function updateCard(card, data) {
+    const button = card.querySelector("[data-card-like]");
+    const liked = Boolean(data.mine?.liked);
+    button.classList.toggle("on", liked);
+    button.setAttribute("aria-pressed", String(liked));
+    button.querySelector("[data-like-count]").textContent = data.likeCount || 0;
+  }
+
+  function initializeCard(card) {
+    if (card.dataset.ready) return;
+    card.dataset.ready = "true";
+    api.request(path(card.dataset.feedbackCard)).then(data => {
+      if (card.isConnected) updateCard(card, data);
+    }).catch(() => {});
+  }
+
+  function openReview(id) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "card report-dialog";
+    dialog.dir = "rtl";
+    dialog.innerHTML = '<button class="btn2" data-close>قفل</button><section class="grid gap-3" data-review-content>جارٍ تحميل التقييم...</section>';
+    document.body.append(dialog);
+    dialog.querySelector("[data-close]").onclick = () => dialog.close();
+    dialog.addEventListener("close", () => dialog.remove(), { once: true });
+    dialog.showModal();
+    mount(dialog.querySelector("[data-review-content]"), id);
+  }
+
+  document.addEventListener("feedback:changed", event => {
+    document.querySelectorAll("[data-feedback-card]").forEach(card => {
+      if (card.dataset.feedbackCard === String(event.detail.id)) updateCard(card, event.detail.data);
+    });
+  });
+  document.addEventListener("click", async event => {
+    const like = event.target.closest("[data-card-like]");
+    const review = event.target.closest("[data-card-review]");
+    if (review) { openReview(review.closest("[data-feedback-card]").dataset.feedbackCard); return; }
+    if (!like) return;
+    if (!store.getCurrentUser()?.id) {
+      if (confirm("سجّل الدخول الأول عشان تعمل لايك. تسجّل دلوقتي؟")) location.hash = "auth";
+      return;
+    }
+    const card = like.closest("[data-feedback-card]");
+    const id = card.dataset.feedbackCard;
+    like.disabled = true;
+    try {
+      const current = await api.request(path(id));
+      const mine = current.mine || {};
+      const result = mine.liked && !mine.stars
+        ? await api.request(path(id), { method: "DELETE" })
+        : await api.request(path(id), { method: "PUT",
+          body: { stars: mine.stars || null, liked: !mine.liked, review: mine.review || null } });
+      document.dispatchEvent(new CustomEvent("feedback:changed", { detail: { id, data: result } }));
+      utils.toast(result.mine?.liked ? "اتضاف اللايك" : "اتشال اللايك", "ok");
+    } catch (error) { utils.toast(error.message || "تعذر حفظ اللايك", "err"); }
+    finally { like.disabled = false; }
+  });
+  new MutationObserver(records => {
+    for (const record of records) for (const node of record.addedNodes) {
+      if (!(node instanceof Element)) continue;
+      if (node.matches("[data-feedback-card]")) initializeCard(node);
+      node.querySelectorAll("[data-feedback-card]").forEach(initializeCard);
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
   return { mount };
 })();
