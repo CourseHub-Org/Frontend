@@ -37,12 +37,11 @@
 
 .resource-card__actions {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: 0.5rem;
   width: 100%;
-  direction: ltr;
+  direction: rtl;
   min-width: 0;
   max-width: 100%;
 }
@@ -51,17 +50,18 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.3rem;
+  gap: 0.4rem;
 }
 
 .resource-card__primary {
   direction: rtl;
-  margin-left: auto;
+  justify-content: flex-start;
 }
 
 .resource-card__primary .btn, .resource-card__primary .btn2 {
-  padding: 0.38rem 0.65rem;
-  gap: 0.25rem;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.85rem;
+  gap: 0.35rem;
   border-radius: 0.65rem;
 }
 
@@ -69,19 +69,37 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
+  flex: 0 0 2.25rem;
   border: 1px solid var(--color-outline);
   border-radius: 0.6rem;
-  background: transparent;
+  background: var(--color-surface, transparent);
   color: var(--color-muted);
   text-decoration: none;
   cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease;
 }
 
 .resource-icon-button:hover { color: var(--color-primary); background: var(--color-surface-light); }
 .resource-icon-button--delete { color: var(--color-error); }
-.resource-icon-button .i { font-size: 1.05rem; }
+.resource-icon-button--delete:hover { color: var(--color-error); }
+.resource-icon-button .i { font-size: 1.15rem; line-height: 1; }
+.resource-icon-button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.resource-icon-button.card-feedback-like.on { color: var(--color-primary); border-color: var(--color-primary); }
+
+@media (max-width: 600px) {
+  .resource-icon-button {
+    width: 2.5rem;
+    height: 2.5rem;
+    flex-basis: 2.5rem;
+  }
+  .resource-card__primary .btn, .resource-card__primary .btn2 { min-height: 2.5rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resource-icon-button { transition: none; }
+}
 
 .resource-info-dialog {
   width: min(90vw, 24rem);
