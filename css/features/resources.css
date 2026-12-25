@@ -451,6 +451,12 @@
   gap: 0.4rem;
 }
 
+.pdf-preview__arrows {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
 .pdf-preview__number {
   width: 4.5rem;
   text-align: center;
