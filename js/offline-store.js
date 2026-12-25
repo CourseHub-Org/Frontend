@@ -3,6 +3,7 @@
   function owner() {
     try { return localStorage.getItem(ownerKey) || "guest"; } catch (_) { return "guest"; }
   }
+  function hasOwner() { return owner().startsWith("user:") && owner().length > 5; }
   function setOwner(id) {
     try {
       if (id == null) localStorage.removeItem(ownerKey);
@@ -32,7 +33,7 @@
   }
   const key = id => owner() + ":" + String(id);
   window.CourseHubOfflineStore = {
-    owner, setOwner,
+    owner, setOwner, hasOwner,
     list: () => transact("readonly", files => files.index("owner").getAll(owner())),
     keys: () => transact("readonly", files => files.index("owner").getAllKeys(owner())),
     get: id => transact("readonly", files => files.get(key(id))),

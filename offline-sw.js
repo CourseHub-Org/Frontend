@@ -1,4 +1,4 @@
-const CACHE = "coursehub-offline-shell-v1";
+const CACHE = "coursehub-offline-shell-v2";
 const base = new URL("./", self.location.href);
 const localUrl = path => new URL(path.split("/").map(encodeURIComponent).join("/"), base).href;
 
@@ -9,7 +9,7 @@ self.addEventListener("install", event => {
     const paths = await response.json();
     const cache = await caches.open(CACHE);
     for (let i = 0; i < paths.length; i += 12) {
-      await cache.addAll(paths.slice(i, i + 12).map(localUrl));
+      await cache.addAll(paths.slice(i, i + 12).map(path => new Request(localUrl(path), { cache: "reload" })));
     }
     await self.skipWaiting();
   })());

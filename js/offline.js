@@ -20,6 +20,10 @@ window.CourseHub.offline = (() => {
   }
   async function save(id, button) {
     const { utils, api } = window.CourseHub;
+    if (!local.hasOwner() || !window.CourseHub.store.getCurrentUser()) {
+      utils.toast("سجّل الدخول الأول عشان تحفظ ملفاتك أوفلاين.", "err");
+      return;
+    }
     const owner = local.owner();
     if (button) button.disabled = true;
     try {
@@ -61,6 +65,10 @@ window.CourseHub.offline = (() => {
       const exists = saved.has(button.dataset.offlineId);
       button.textContent = exists ? "فتح المحفوظ أوفلاين" : "حفظ أوفلاين";
     });
+  }
+  // Refresh an existing offline shell when the site is opened online.
+  if ("serviceWorker" in navigator && navigator.onLine) {
+    navigator.serviceWorker.getRegistration().then(reg => reg?.update()).catch(() => {});
   }
   return { save, updateButtons };
 })();

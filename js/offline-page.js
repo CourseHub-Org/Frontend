@@ -4,6 +4,25 @@
   const view = document.getElementById("offline-view");
   const status = document.getElementById("offline-status");
   let objectUrl = null;
+  window.addEventListener("storage", event => {
+    if (event.key === "coursehub_offline_owner" || event.key === null) location.reload();
+  });
+  if (!store.hasOwner()) {
+    status.textContent = "سجّل الدخول بالنت الأول عشان تشوف ملفات حسابك أوفلاين.";
+    const login = document.createElement("a");
+    login.href = "index.html#auth";
+    login.textContent = "تسجيل الدخول";
+    status.after(login);
+    return;
+  }
+  const logout = document.getElementById("offline-logout");
+  logout.hidden = false;
+  logout.onclick = () => {
+    if (!confirm("تسجّل خروج من الجهاز ده؟ ملفاتك المحفوظة هتفضل موجودة لحد ما تسجّل دخول تاني.")) return;
+    store.setOwner(null);
+    try { localStorage.removeItem("coursehub_access_token"); } catch (_) {}
+    location.replace("offline.html");
+  };
   function closeView() {
     window.CourseHub.pdfPreview.dispose();
     if (objectUrl) URL.revokeObjectURL(objectUrl);

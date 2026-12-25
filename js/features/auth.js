@@ -86,7 +86,13 @@ window.CourseHub.features.auth = (() => {
       store.setCurrentUser(user);
       updateHeader();
       return user;
-    } catch (_) {
+    } catch (error) {
+      // Keep the last local account when the server cannot be reached.
+      // Offline files remain readable without granting an online session.
+      if (error?.code === "network_error" || error?.status === 0) {
+        updateHeader();
+        return null;
+      }
       api.setAccessToken(null);
       store.setCurrentUser(null);
       updateHeader();

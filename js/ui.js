@@ -95,7 +95,8 @@ window.CourseHub.ui = (() => {
         const classes = route === activeRoute ? "nav-link is-active" : "nav-link";
         return `<a href="#${route}" class="${classes}">${label}</a>`;
       })
-      .join("") + `<a href="offline.html" class="nav-link">ملفاتي أوفلاين</a>`;
+      .join("") + (window.CourseHubOfflineStore?.hasOwner() && !store.isGuest()
+        ? `<a href="offline.html" class="nav-link">ملفاتي أوفلاين</a>` : "");
 
     const actions = store.isGuest()
       ? `
@@ -107,7 +108,10 @@ window.CourseHub.ui = (() => {
           <a href="#profile" class="btn2 !py-1.5">${icon("person")}<span>${e(user.fullName?.split(" ")[0] || "حسابي")}</span></a>
           <button class="btn2 !py-1.5" onclick="App.logout()" aria-label="تسجيل الخروج">${icon("logout")}</button>
         `
-        : `<a href="#auth" class="btn !py-1.5">${icon("login")}<span>تسجيل الدخول</span></a>`;
+        : window.CourseHubOfflineStore?.hasOwner()
+          ? `<span class="text-xs font-semibold text-mu">وضع الأوفلاين</span>
+             <button class="btn2 !py-1.5" onclick="App.logout()" aria-label="تسجيل الخروج"> ${icon("logout")} </button>`
+          : `<a href="#auth" class="btn !py-1.5">${icon("login")}<span>تسجيل الدخول</span></a>`;
     const darkModeOn = document.documentElement.dataset.theme === "dark";
 
     return `
