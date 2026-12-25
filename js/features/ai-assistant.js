@@ -58,8 +58,17 @@ window.CourseHub.features.aiAssistant = (() => {
           <button class="btn ai-submit" type="submit">${icon("auto_awesome")} حلّل الملف</button>
 
           <section class="ai-result" data-ai-result hidden aria-live="polite">
-            <div class="ai-result__heading"><h2>النتيجة</h2><span data-ai-model></span></div>
-            <div class="ai-result__answer" data-ai-answer></div>
+            <header class="ai-result__heading">
+              <div class="ai-result__title">
+                <span class="ai-result__sparkle">${icon("auto_awesome")}</span>
+                <div><h2>رد المساعد</h2><p>النتيجة جاهزة للمراجعة</p></div>
+              </div>
+              <div class="ai-result__tools">
+                <span class="ai-result__model">${icon("psychology")} <span data-ai-model></span></span>
+                <button class="ai-copy" type="button" onclick="App.copyAiAnswer()">${icon("content_copy")} نسخ النتيجة</button>
+              </div>
+            </header>
+            <article class="ai-result__answer" data-ai-answer dir="auto"></article>
           </section>
         </form>
       </section>`;
@@ -89,6 +98,103 @@ window.CourseHub.features.aiAssistant = (() => {
     field.focus();
   }
 
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, (character) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;",
+    })[character]);
+  }
+
+  function renderInlineMarkdown(value) {
+    let html = escapeHtml(value);
+    const protectedParts = [];
+    const protect = (markup) => {
+      const token = `\u0000${protectedParts.length}\u0000`;
+      protectedParts.push(markup);
+      return token;
+    };
+
+    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) =>
+      protect(`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`));
+    html = html.replace(/`([^`]+)`/g, (_, code) => protect(`<code dir="ltr">${code}</code>`));
+    html = html.replace(/\*\*(.+?)\*\*|__(.+?)__/g, (_, stars, underscores) => `<strong>${stars || underscores}</strong>`);
+    html = html.replace(/(^|\s)\*([^*\n]+)\*(?=\s|$)/g, "$1<em>$2</em>");
+    return html.replace(/\u0000(\d+)\u0000/g, (_, index) => protectedParts[Number(index)]);
+  }
+
+  function renderMarkdown(value) {
+    const lines = String(value || "").replace(/\r\n?/g, "\n").split("\n");
+    const output = [];
+    let index = 0;
+    const isBlockStart = (line) => /^(#{1,3}\s|```|>\s?|[-*_]{3,}\s*$|\s*([-*+]\s+|\d+[.)]\s+))/.test(line);
+
+    while (index < lines.length) {
+      const line = lines[index].trim();
+      if (!line) { index += 1; continue; }
+
+      if (line.startsWith("```")) {
+        const codeLines = [];
+        index += 1;
+        while (index < lines.length && !lines[index].trim().startsWith("```")) codeLines.push(lines[index++]);
+        if (index < lines.length) index += 1;
+        output.push(`<pre class="ai-code"><code dir="ltr">${escapeHtml(codeLines.join("\n"))}</code></pre>`);
+        continue;
+      }
+
+      const heading = line.match(/^(#{1,3})\s+(.+)$/);
+      if (heading) {
+        const level = Math.min(heading[1].length + 2, 5);
+        output.push(`<h${level}>${renderInlineMarkdown(heading[2])}</h${level}>`);
+        index += 1;
+        continue;
+      }
+
+      if (/^[-*_]{3,}\s*$/.test(line)) {
+        output.push('<hr class="ai-result__divider">');
+        index += 1;
+        continue;
+      }
+
+      const listMatch = line.match(/^(\s*)([-*+]\s+|\d+[.)]\s+)(.+)$/);
+      if (listMatch) {
+        const ordered = /^\d/.test(listMatch[2]);
+        const items = [];
+        while (index < lines.length) {
+          const item = lines[index].trim().match(/^([-*+]\s+|\d+[.)]\s+)(.+)$/);
+          if (!item || /^\d/.test(item[1]) !== ordered) break;
+          items.push(`<li>${renderInlineMarkdown(item[2])}</li>`);
+          index += 1;
+        }
+        const tag = ordered ? "ol" : "ul";
+        output.push(`<${tag} class="ai-result__list">${items.join("")}</${tag}>`);
+        continue;
+      }
+
+      if (/^>\s?/.test(line)) {
+        const quote = [];
+        while (index < lines.length && /^\s*>/.test(lines[index])) quote.push(lines[index++].replace(/^\s*>\s?/, ""));
+        output.push(`<blockquote class="ai-quote">${renderInlineMarkdown(quote.join(" "))}</blockquote>`);
+        continue;
+      }
+
+      const paragraph = [line];
+      index += 1;
+      while (index < lines.length && lines[index].trim() && !isBlockStart(lines[index].trim())) paragraph.push(lines[index++].trim());
+      output.push(`<p>${renderInlineMarkdown(paragraph.join(" "))}</p>`);
+    }
+    return output.join("");
+  }
+
+  async function copyAiAnswer() {
+    const answer = document.querySelector("[data-ai-answer]");
+    if (!answer?.textContent) return;
+    try {
+      await navigator.clipboard.writeText(answer.dataset.raw || answer.textContent);
+      utils.toast("اتنسخت النتيجة", "ok");
+    } catch (_) {
+      utils.toast("المتصفح مقدرش ينسخ النتيجة", "err");
+    }
+  }
+
   async function submitAiAnalysis(event) {
     event.preventDefault();
     const form = event.currentTarget;
@@ -110,7 +216,9 @@ window.CourseHub.features.aiAssistant = (() => {
     utils.setLoading(button, true, "المساعد بيحلل الملف...");
     try {
       const result = await api.analyzeAiFile(new FormData(form));
-      form.querySelector("[data-ai-answer]").textContent = result.answer || "مفيش نتيجة متاحة.";
+      const answer = form.querySelector("[data-ai-answer]");
+      answer.dataset.raw = result.answer || "مفيش نتيجة متاحة.";
+      answer.innerHTML = renderMarkdown(answer.dataset.raw);
       form.querySelector("[data-ai-model]").textContent = result.model || "";
       resultPanel.hidden = false;
     } catch (error) {
@@ -120,5 +228,5 @@ window.CourseHub.features.aiAssistant = (() => {
     }
   }
 
-  return { render, actions: { submitAiAnalysis, updateAiFileName, useAiPrompt } };
+  return { render, actions: { submitAiAnalysis, updateAiFileName, useAiPrompt, copyAiAnswer } };
 })();
