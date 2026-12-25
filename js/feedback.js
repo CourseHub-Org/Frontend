@@ -84,18 +84,28 @@ window.CourseHub.feedback = (() => {
       if (host.isConnected) host.textContent = "تعذر تحميل التقييمات دلوقتي.";
     }
   }
+  function formatLikeCount(value) {
+    const count = Math.max(0, Number(value) || 0);
+    return count > 99 ? "99+" : String(count);
+  }
+
   function updateCard(card, data) {
+    const total = Math.max(0, Number(data.likeCount) || 0);
+    const display = formatLikeCount(total);
     const button = card.querySelector("[data-card-like]");
     const count = card.querySelector("[data-like-count]");
+    const wrapper = card.querySelector(".resource-like");
     if (count) {
-      count.textContent = data.likeCount || 0;
-      count.setAttribute("aria-label", `عدد اللايكات: ${data.likeCount || 0}`);
+      count.textContent = display;
+      count.title = `${total} لايك`;
+      count.setAttribute("aria-label", `عدد اللايكات: ${total}`);
     }
+    if (wrapper) wrapper.title = `لايك · ${total}`;
     if (!button) return;
     const liked = Boolean(data.mine?.liked);
     button.classList.toggle("on", liked);
     button.setAttribute("aria-pressed", String(liked));
-    button.title = `لايك · ${data.likeCount || 0}`;
+    button.title = `لايك · ${total}`;
     button.setAttribute("aria-label", button.title);
   }
 
