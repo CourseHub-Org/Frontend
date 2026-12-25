@@ -37,7 +37,7 @@ window.CourseHub.features.home = (() => {
           </div>
 
           <div>
-            <img class="winter-hero-art" src="assets/winter-sleigh.svg" alt="" aria-hidden="true" />
+            <img class="winter-hero-art" src="assets/winter-landscape.svg" alt="" aria-hidden="true" />
             <p class="winter-greeting">أجواء شتوية دافية · بالتوفيق في الامتحانات ❄</p>
             <div class="grid grid-cols-2 gap-3">
             <div class="hero-stat">
