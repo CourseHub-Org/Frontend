@@ -37,6 +37,7 @@ window.CourseHub.features.resources = (() => {
   }
 
   function renderFile(id, mode) {
+    window.CourseHub.pdfPreview?.dispose();
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = null;
     const sequence = ++fileSequence;
@@ -138,6 +139,10 @@ window.CourseHub.features.resources = (() => {
       try {
         const { blob } = await api.downloadResource(resource.id, true);
         if (sequence !== fileSequence || !preview.isConnected) return;
+        if (ext === "pdf") {
+          await window.CourseHub.pdfPreview.mount(preview, blob);
+          return;
+        }
         if (previewUrl) URL.revokeObjectURL(previewUrl);
         previewUrl = URL.createObjectURL(utils.blobWithMime(blob, resource.fileName));
         const element = document.createElement(["jpg", "jpeg", "png", "webp"].includes(ext) ? "img" : "iframe");
@@ -358,7 +363,8 @@ window.CourseHub.features.resources = (() => {
             <a class="btn2 !px-2.5 !py-1.5" href="${detailPath}">${icon("description")} التفاصيل</a>
             <button class="btn2 !px-2.5 !py-1.5" onclick="App.shareFile('${resource.id}')">${icon("share")} مشاركة</button>
             ${resource.externalUrl ? `<a class="btn !px-2.5 !py-1.5" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Drive</a>` : `
-            <button class="btn2 !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}')">${icon("open_in_new")}فتح</button>
+            ${utils.fileExtension(fileName) === "pdf" ? `<a class="btn2 !px-2.5 !py-1.5" href="#file/${resource.id}${isRelated || resource.parentResourceId != null ? "/related" : ""}">${icon("open_in_new")}فتح</a>` :
+            `<button class="btn2 !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}')">${icon("open_in_new")}فتح</button>`}
             <button class="btn !px-2.5 !py-1.5" onclick="App.openFile('${resource.id}', true)">${icon("download")}تحميل</button>`}
             ${showManage ? `
               <a class="btn2 !px-2.5 !py-1.5" href="#file/${resource.id}/edit">${icon("edit")} تعديل</a>
@@ -526,6 +532,10 @@ window.CourseHub.features.resources = (() => {
       };
 
       if (!download) {
+        if (utils.fileExtension(resolvedName) === "pdf" || metadata.contentType?.includes("application/pdf")) {
+          location.hash = `file/${encodeURIComponent(id)}`;
+          return;
+        }
         utils.openFilePreview(blob, resolvedName, metadata);
         return;
       }

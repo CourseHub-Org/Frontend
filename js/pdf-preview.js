@@ -1,0 +1,107 @@
+/* Responsive PDF page rendering for the resource detail view. */
+window.CourseHub = window.CourseHub || {};
+
+window.CourseHub.pdfPreview = (() => {
+  let active = null;
+  let libraryPromise = null;
+  const asset = (path) => new URL(`vendor/pdfjs/${path}`, document.baseURI).href;
+
+  function library() {
+    if (!libraryPromise) {
+      libraryPromise = import(asset("legacy/build/pdf.mjs")).then((pdfjs) => {
+        pdfjs.GlobalWorkerOptions.workerSrc = asset("legacy/build/pdf.worker.mjs");
+        return pdfjs;
+      }).catch((error) => { libraryPromise = null; throw error; });
+    }
+    return libraryPromise;
+  }
+
+  function dispose() {
+    if (!active) return;
+    const viewer = active;
+    active = null;
+    viewer.closed = true;
+    viewer.observer?.disconnect();
+    clearTimeout(viewer.resizeTimer);
+    viewer.renderTask?.cancel();
+    if (viewer.loadingTask) viewer.loadingTask.destroy().catch(() => {});
+  }
+
+  async function mount(host, blob) {
+    dispose();
+    const viewer = { closed: false, page: 1, revision: 0 };
+    active = viewer;
+    host.className = "pdf-preview";
+    host.innerHTML = `
+      <div class="pdf-preview__toolbar" dir="rtl">
+        <button type="button" class="btn2" data-prev disabled>السابق</button>
+        <span data-page aria-live="polite">جارٍ تحميل PDF...</span>
+        <button type="button" class="btn2" data-next disabled>التالي</button>
+      </div>
+      <div class="pdf-preview__viewport" dir="ltr"></div>`;
+    const previous = host.querySelector("[data-prev]");
+    const next = host.querySelector("[data-next]");
+    const indicator = host.querySelector("[data-page]");
+    const viewport = host.querySelector(".pdf-preview__viewport");
+    let lastWidth = 0;
+
+    try {
+      const [pdfjs, bytes] = await Promise.all([library(), blob.arrayBuffer()]);
+      if (viewer.closed || !host.isConnected) return;
+      viewer.loadingTask = pdfjs.getDocument({ data: new Uint8Array(bytes),
+        cMapUrl: asset("cmaps/"), cMapPacked: true, standardFontDataUrl: asset("standard_fonts/") });
+      viewer.pdf = await viewer.loadingTask.promise;
+      if (viewer.closed || !host.isConnected) return;
+
+      async function renderPage() {
+        if (viewer.closed || !host.isConnected) return;
+        const revision = ++viewer.revision;
+        viewer.renderTask?.cancel();
+        previous.disabled = viewer.page <= 1;
+        next.disabled = viewer.page >= viewer.pdf.numPages;
+        indicator.textContent = `صفحة ${viewer.page} من ${viewer.pdf.numPages}`;
+        try {
+          const page = await viewer.pdf.getPage(viewer.page);
+          if (viewer.closed || revision !== viewer.revision) return;
+          const base = page.getViewport({ scale: 1 });
+          const width = Math.max(1, viewport.clientWidth);
+          lastWidth = width;
+          const view = page.getViewport({ scale: width / base.width });
+          const ratio = Math.min(window.devicePixelRatio || 1, 2, 4096 / Math.max(view.width, view.height));
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.max(1, Math.floor(view.width * ratio));
+          canvas.height = Math.max(1, Math.floor(view.height * ratio));
+          canvas.setAttribute("aria-label", `صفحة ${viewer.page}`);
+          viewer.renderTask = page.render({ canvasContext: canvas.getContext("2d"), viewport: view,
+            transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0] });
+          await viewer.renderTask.promise;
+          if (!viewer.closed && revision === viewer.revision && host.isConnected) viewport.replaceChildren(canvas);
+        } catch (error) {
+          if (error?.name !== "RenderingCancelledException" && !viewer.closed && revision === viewer.revision)
+            viewport.textContent = "تعذر عرض الصفحة. تقدر تحمّل الملف من الزر الموجود تحت.";
+        }
+      }
+
+      previous.onclick = () => { if (viewer.page > 1) { viewer.page--; renderPage(); } };
+      next.onclick = () => { if (viewer.page < viewer.pdf.numPages) { viewer.page++; renderPage(); } };
+      await renderPage();
+      if (viewer.closed) return;
+      if (typeof ResizeObserver !== "undefined") {
+        viewer.observer = new ResizeObserver(() => {
+          if (Math.abs(viewport.clientWidth - lastWidth) < 2) return;
+          clearTimeout(viewer.resizeTimer);
+          viewer.resizeTimer = setTimeout(renderPage, 150);
+        });
+        viewer.observer.observe(viewport);
+      }
+    } catch (_) {
+      if (!viewer.closed && host.isConnected) {
+        host.className = "text-mu";
+        host.textContent = "تعذر عرض PDF داخل الموقع. تقدر تحمّله من الزر الموجود تحت.";
+      }
+    }
+  }
+
+  window.addEventListener("hashchange", dispose);
+  return { mount, dispose };
+})();

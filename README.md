@@ -359,6 +359,8 @@ The credentials above come from the API docs example and only work if that accou
 
 ## Notes
 
+PDF previews render one page at a time using the locally bundled PDF.js 4.10.38 legacy build in `vendor/pdfjs`. The viewer adapts to the available width and keeps the resource download button available. PDF.js license files are included with the bundle.
+
 - Routing is hash-based (`#home`, `#subjects`, `#resources`, `#auth`, `#admin`, ...), so no server rewrite rules are needed.
 - Admin-only screens appear only when `/api/auth/me` returns `role: "Admin"`.
 - Search/filter inputs update results without losing keyboard focus.
