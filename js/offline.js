@@ -21,7 +21,9 @@ window.CourseHub.offline = (() => {
   async function save(id, button) {
     const { utils, api } = window.CourseHub;
     if (!local.hasOwner() || !window.CourseHub.store.getCurrentUser()) {
-      utils.toast("سجّل الدخول الأول عشان تحفظ ملفاتك أوفلاين.", "err");
+      if (window.confirm("سجّل الدخول الأول عشان تحفظ الملف. بعد الحفظ تقدر تفتحه من «ملفاتي أوفلاين» حتى لو سجلت خروج. تسجّل الدخول دلوقتي؟")) {
+        location.hash = "auth";
+      }
       return;
     }
     const owner = local.owner();
@@ -58,12 +60,13 @@ window.CourseHub.offline = (() => {
     const buttons = document.querySelectorAll("[data-offline-id]");
     if (!buttons.length) return;
     const owner = local.owner();
-    const keys = await local.keys().catch(() => []);
+    const keys = window.CourseHub.store.getCurrentUser() ? await local.keys().catch(() => []) : [];
     if (owner !== local.owner()) return;
     const saved = new Set(keys.map(key => String(key).slice(owner.length + 1)));
     buttons.forEach(button => {
       const exists = saved.has(button.dataset.offlineId);
-      button.textContent = exists ? "فتح المحفوظ أوفلاين" : "حفظ أوفلاين";
+      button.innerHTML = window.CourseHub.utils.icon(exists ? "bookmark" : "bookmark_add") +
+        (exists ? " فتح المحفوظ أوفلاين" : " حفظ أوفلاين");
     });
   }
   // Refresh an existing offline shell when the site is opened online.
