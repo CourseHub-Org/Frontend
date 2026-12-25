@@ -123,7 +123,7 @@ window.CourseHub.feedback = (() => {
   document.addEventListener("click", async event => {
     const like = event.target.closest("[data-card-like]");
     const review = event.target.closest("[data-card-review]");
-    if (review) { openReview(review.closest("[data-feedback-card]").dataset.feedbackCard); return; }
+    if (review) { openReview(review.dataset.cardReview); return; }
     if (!like) return;
     if (!store.getCurrentUser()?.id) {
       if (confirm("سجّل الدخول الأول عشان تعمل لايك. تسجّل دلوقتي؟")) location.hash = "auth";

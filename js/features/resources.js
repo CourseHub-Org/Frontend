@@ -396,7 +396,6 @@ window.CourseHub.features.resources = (() => {
             <div class="resource-card__tools" data-feedback-card="${e(resource.id)}">
               ${isOwner ? "" : `<button type="button" class="resource-icon-button card-feedback-like" data-card-like aria-pressed="false" title="لايك" aria-label="لايك">
                 ${icon("favorite")} <span class="sr-only" data-like-count>0</span></button>`}
-              <button type="button" class="resource-icon-button" data-card-review title="اكتب أو شوف الريفيوهات" aria-label="الريفيوهات">${icon("rate_review")}</button>
               ${showManage ? `<button class="resource-icon-button resource-icon-button--delete" title="حذف" aria-label="حذف" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">${icon("delete")}</button>
                 <a class="resource-icon-button" title="تعديل" aria-label="تعديل" href="#file/${resource.id}/edit">${icon("edit")}</a>` : ""}
               <button class="resource-icon-button" title="مشاركة" aria-label="مشاركة" onclick="App.shareFile('${resource.id}')">${icon("share")}</button>
@@ -409,6 +408,7 @@ window.CourseHub.features.resources = (() => {
             <div class="resource-card__primary">
               <a class="btn2" href="${detailPath}">${icon("open_in_new")} فتح</a>
               ${resource.externalUrl ? "" : `<button class="btn" onclick="App.openFile('${resource.id}', true)">${icon("download")} تحميل</button>`}
+              <button type="button" class="btn2" data-card-review="${e(resource.id)}" title="اكتب أو شوف الريفيوهات">${icon("rate_review")} ريفيو</button>
             </div>
           </div>
         </footer>
