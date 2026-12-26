@@ -158,25 +158,52 @@ window.CourseHub.features.resources = (() => {
       const related = isRelated ? [] : await api.listRelatedFiles(id);
       if (sequence !== fileSequence || !host.isConnected) return;
       const files = Array.isArray(related) ? related : [];
+      const fileMeta = [
+        resource.subject?.name,
+        resource.uploader?.fullName,
+        resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize),
+        (resource.uploadedAt || "").slice(0, 10),
+      ].filter(Boolean).join(" · ");
+
       host.className = "grid gap-4";
       host.innerHTML = `
-        <section class="card grid gap-3">
-          ${resource.parentResourceId ? `<a class="btn2" href="#file/${resource.parentResourceId}">الرجوع للملف الأصلي</a>` : ""}
-          <div class="flex flex-wrap justify-between gap-2"><h1 class="text-2xl font-bold">${e(resource.title)}</h1>
-          <button class="btn2" onclick="App.shareFile('${resource.id}')">${icon("share")} نسخ الرابط</button></div>
-          <p class="text-mu">${e(resource.subject?.name || "")} · ${e(resource.uploader?.fullName || "")}</p>
+        <section class="card file-hero-card grid gap-3">
+          ${resource.parentResourceId ? `<div><a class="btn2" href="#file/${resource.parentResourceId}">الرجوع للملف الأصلي</a></div>` : ""}
+          <div class="flex flex-wrap justify-between items-start gap-3">
+            <div>
+              <h1 class="text-2xl font-bold">${e(resource.title)}</h1>
+              <p class="text-mu mt-1">${e(fileMeta)}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button class="btn2" onclick="App.shareFile('${resource.id}')">${icon("share")} نسخ الرابط</button>
+              <button type="button" class="btn2" data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}"
+                onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("flag")} إبلاغ عن الملف</button>
+            </div>
+          </div>
           ${resource.description ? `<p>${e(resource.description)}</p>` : ""}
-          <div><button type="button" class="btn2" data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}"
-            onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("flag")} إبلاغ عن الملف</button></div>
           ${resource.externalUrl ? `<div class="text-mu">المحتوى متاح على Google Drive.</div>
-            <a class="btn" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Google Drive</a>` : `
-          <div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div>
-          <div class="flex flex-wrap gap-2"><button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل</button>
-          <button class="btn2" data-offline-id="${e(resource.id)}" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")} حفظ أوفلاين</button></div>`}
+            <div><a class="btn" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Google Drive</a></div>` : `
+          <div class="flex flex-wrap gap-2">
+            <button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل</button>
+            <button class="btn2" data-offline-id="${e(resource.id)}" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")} حفظ أوفلاين</button>
+          </div>`}
         </section>
+
+        ${resource.externalUrl ? "" : `
+        <section class="card file-viewer-card grid gap-3" aria-label="معاينة الملف">
+          <div class="file-viewer-card__header">
+            <h2 class="text-lg font-bold flex items-center gap-2">${icon("picture_as_pdf")} <span>معاينة الملف</span></h2>
+            <button type="button" class="btn2" id="file-preview-toggle" aria-expanded="true" aria-controls="file-preview">${icon("visibility_off")} إخفاء المعاينة</button>
+          </div>
+          <div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div>
+        </section>`}
+
+        <div class="file-community-grid">
+          <section id="resource-questions" class="card file-community-card">جارٍ تحميل الأسئلة...</section>
+          <section id="resource-feedback" class="card file-community-card" aria-label="اللايكات والتقييمات">جارٍ تحميل التقييمات...</section>
+        </div>
+
         ${resourceEditor(resource, mode)}
-        <section id="resource-questions" class="card grid gap-3">جارٍ تحميل الأسئلة...</section>
-        <section id="resource-feedback" class="card grid gap-3" aria-label="اللايكات والتقييمات">جارٍ تحميل التقييمات...</section>
         ${isRelated ? "" : `<section class="card grid gap-3"><h2 class="text-xl font-bold">Related Files · ملفات مرتبطة</h2>
           <p class="text-mu">حلول أو ملفات مكملة للملف ده.</p>
           ${files.length ? `<div class="grid sm:grid-cols-2 gap-3">${files.map(f => resourceCard(f, false, true)).join("")}</div>` : `<p class="text-mu">لسه مفيش ملفات مرتبطة.</p>`}
@@ -192,6 +219,15 @@ window.CourseHub.features.resources = (() => {
       window.CourseHub.feedback?.mount(host.querySelector("#resource-feedback"), resource.id);
       if (resource.externalUrl) return;
       const preview = document.getElementById("file-preview");
+      const previewToggle = document.getElementById("file-preview-toggle");
+      if (preview && previewToggle) {
+        previewToggle.onclick = () => {
+          const nextOpen = preview.hidden;
+          preview.hidden = !nextOpen;
+          previewToggle.setAttribute("aria-expanded", String(nextOpen));
+          previewToggle.innerHTML = `${icon(nextOpen ? "visibility_off" : "visibility")} ${nextOpen ? "إخفاء المعاينة" : "عرض المعاينة"}`;
+        };
+      }
       const ext = utils.fileExtension(resource.fileName);
       if (["html", "htm"].includes(ext)) {
         window.CourseHub.offline?.rememberViewed(resource).catch(() => {});
