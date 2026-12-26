@@ -1,6 +1,23 @@
 window.CourseHub = window.CourseHub || {};
 window.CourseHub.pwa = (() => {
   let installPrompt = null;
+  const openingStartedAt = performance.now();
+
+  function dismissOpening() {
+    const opening = document.getElementById("app-opening");
+    if (!opening || opening.dataset.dismissScheduled) return;
+    opening.dataset.dismissScheduled = "true";
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const minimumTime = reduceMotion ? 350 : 1250;
+    const wait = Math.max(0, minimumTime - (performance.now() - openingStartedAt));
+    window.setTimeout(() => {
+      opening.classList.add("is-leaving");
+      window.setTimeout(() => opening.remove(), reduceMotion ? 250 : 700);
+    }, wait);
+  }
+
+  window.addEventListener("DOMContentLoaded", dismissOpening, { once: true });
+  window.setTimeout(dismissOpening, 4500);
 
   function updateInstallButtons() {
     const installed = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
@@ -38,5 +55,5 @@ window.CourseHub.pwa = (() => {
     });
   }
 
-  return { updateInstallButtons };
+  return { updateInstallButtons, dismissOpening };
 })();

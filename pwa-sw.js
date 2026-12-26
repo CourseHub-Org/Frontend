@@ -1,4 +1,4 @@
-const CACHE = "coursehub-pwa-shell-v1";
+const CACHE = "coursehub-pwa-shell-v3";
 const base = new URL("./", self.location.href);
 const offlinePage = new URL("offline.html", base).href;
 
