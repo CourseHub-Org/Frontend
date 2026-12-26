@@ -64,6 +64,7 @@ window.CourseHub.errorMessages = (() => {
     if (/first two|last two|first 2|last 2/i.test(text)) return "أول رقمين في الكود الجامعي لازم يطابقوا آخر رقمين من سنة الالتحاق.";
     if (/start with an English letter/i.test(text)) return "كلمة المرور لازم تبدأ بحرف إنجليزي.";
     if (/letters and spaces only/i.test(text)) return "الاسم يقبل حروف ومسافات بس.";
+    if (/full name must contain letters, numbers and spaces/i.test(text)) return "اكتب اسمًا فيه حرف واحد على الأقل، وممكن تضيف أرقام ومسافات.";
     if (/gmail/i.test(text)) return "اكتب إيميل Gmail صحيح.";
     if (/email address|email format|valid email/i.test(text)) return "اكتب إيميل صحيح.";
     if (/specialization/i.test(text)) return "راجع اختيار التخصص حسب سنتك الدراسية.";
