@@ -70,7 +70,7 @@ window.CourseHub.features.admin = (() => {
         </div>
         <div class="border border-ov rounded-2xl p-4">
           <h3 class="font-bold mb-4">الزوار خلال آخر 14 يوم</h3>
-          <div class="flex items-end gap-2 min-h-40 overflow-x-auto pb-1" role="img" aria-label="رسم بياني لعدد الزوار يومياً">
+          <div class="flex items-end gap-2 min-h-40 overflow-x-auto pb-1" dir="ltr" role="img" aria-label="رسم بياني لعدد الزوار يومياً">
             ${(data.daily || []).map(day => `<div class="flex flex-col items-center justify-end gap-2 min-w-9 flex-1 h-36" title="${e(day.date)}: ${day.visitors} زائر، ${day.newVisitors} جديد"><span class="text-[10px] text-mu">${Number(day.visitors).toLocaleString("en-US")}</span><div class="w-full max-w-8 rounded-t-lg bg-p transition-all" style="height:${Math.max(4, Math.round((day.visitors / maxVisitors) * 92))}%"></div><span class="text-[10px] text-mu">${e(day.date.slice(5))}</span></div>`).join("")}
           </div>
         </div>
