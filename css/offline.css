@@ -240,6 +240,17 @@ html[data-theme="dark"] .offline-btn--icon {
   padding: 1.5rem 1rem 3rem;
 }
 
+.offline-breadcrumbs { margin: 0 0 1rem; color: var(--color-muted); font-size: .84rem; }
+.offline-breadcrumbs ol { display: flex; align-items: center; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.offline-breadcrumbs a { color: var(--color-primary); font-weight: 700; text-decoration: none; }
+.offline-breadcrumbs a:hover, .offline-breadcrumbs a:focus-visible { text-decoration: underline; }
+.offline-breadcrumbs__separator { color: var(--color-muted); }
+.offline-breadcrumbs [aria-current="page"] { color: var(--color-text); font-weight: 600; }
+
+@media (max-width: 520px) {
+  .offline-breadcrumbs { margin-bottom: .75rem; font-size: .76rem; }
+}
+
 .offline-hero {
   display: flex;
   flex-wrap: wrap;
