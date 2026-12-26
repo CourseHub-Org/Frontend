@@ -153,7 +153,6 @@ window.CourseHub.features.subjects = (() => {
             <h3 class="subject-card__title">${e(subject.name)}</h3>
             ${subject.code ? `<span class="subject-card__code mono" dir="ltr">${e(subject.code)}</span>` : ""}
           </div>
-          <p class="subject-card__desc">${e(subject.description || "لا يوجد وصف")}</p>
         </div>
         <div class="subject-card__footer">
           <span class="tag">${e(formatSubjectSpecializations(subject))}</span>
