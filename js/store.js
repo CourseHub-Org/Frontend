@@ -60,6 +60,7 @@ window.CourseHub.store = (() => {
     state.currentUser = user || null;
     // Remember the last account for local files even after sign-out.
     if (user?.id != null) window.CourseHubOfflineStore?.setOwner(user.id);
+    window.dispatchEvent(new Event("coursehub:accountchange"));
   }
 
   function setGuestMode(enabled) {

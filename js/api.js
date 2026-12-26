@@ -561,6 +561,18 @@ window.CourseHub.api = (() => {
     return request("/api/admin/cohort-admins");
   }
 
+  function listNotifications(page = 1, pageSize = 30) {
+    return request(`/api/notifications?page=${page}&pageSize=${pageSize}`);
+  }
+
+  function markNotificationRead(id) {
+    return request(`/api/notifications/${encodeURIComponent(id)}/read`, { method: "POST" });
+  }
+
+  function markAllNotificationsRead() {
+    return request("/api/notifications/read-all", { method: "POST" });
+  }
+
   function listAuditLogs({ page = 1, pageSize = 50, query = "" } = {}) {
     const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
     if (query.trim()) params.set("query", query.trim());
@@ -696,6 +708,9 @@ window.CourseHub.api = (() => {
     createCohortAdmin,
     listCohortAdmins,
     listAuditLogs,
+    listNotifications,
+    markNotificationRead,
+    markAllNotificationsRead,
     demoteCohortAdmin,
     promoteCohortAdminToSystemAdmin,
     demoteSystemAdminToCohortAdmin,
