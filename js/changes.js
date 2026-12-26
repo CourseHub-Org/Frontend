@@ -5,12 +5,13 @@ window.CourseHub.changes = (() => {
   const local = window.CourseHubOfflineStore;
   const kinds = { Upload: "رفع ملف", DriveLink: "نشر رابط Drive", Delete: "حذف ملف" };
   const statuses = { Pending: "مستني المراجعة", Processing: "بيتم مراجعته", Approved: "مقبول", Rejected: "مرفوض" };
+  const adminViews = { Pending: "\u0644\u0633\u0647 \u0645\u0627 \u0627\u062a\u0648\u0627\u0641\u0642\u0634 \u0639\u0644\u064a\u0647\u0627", Approved: "\u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0644\u064a \u0627\u062a\u0648\u0627\u0641\u0642 \u0639\u0644\u064a\u0647\u0627", Rejected: "\u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u0631\u0641\u0648\u0636\u0629" };
 
   function section(admin) {
     const id = admin ? "admin-resource-changes" : "my-resource-changes";
     queueMicrotask(() => {
       const host = document.getElementById(id);
-      if (host) load(host, admin, 1);
+      if (host) load(host, admin, 1, "Pending");
     });
     return `<section id="${id}" class="card grid gap-3">جارٍ تحميل الطلبات...</section>`;
   }
@@ -48,20 +49,26 @@ window.CourseHub.changes = (() => {
     utils.downloadBlob(await response.blob(), name || "file");
   }
 
-  async function load(host, admin, page) {
+  async function load(host, admin, page, status = "Pending") {
     try {
-      const data = await api.request(admin ? `/api/resource-changes?page=${page}&pageSize=25` : "/api/resource-changes/mine");
+      const data = await api.request(admin
+        ? `/api/resource-changes?page=${page}&pageSize=25&status=${encodeURIComponent(status)}`
+        : "/api/resource-changes/mine");
       const rows = admin ? data.items : data;
       if (!admin) await reconcile(rows).catch(() => {});
       if (!host.isConnected) return;
       host.innerHTML = `
         <h2 class="text-xl font-bold">${admin ? "طلبات مراجعة الملفات" : "طلباتي"}</h2>
-        <p class="text-mu">${admin ? "راجع طلبات الرفع والحذف قبل تنفيذها." : "تابع حالة طلبات رفع وحذف ملفاتك وأسباب الرفض هنا."}</p>
+        <p class="text-mu">${admin ? "راجع الطلبات حسب حالتها." : "تابع حالة طلبات رفع وحذف ملفاتك وأسباب الرفض هنا."}</p>
+        ${admin ? `<nav class="flex flex-wrap gap-2" aria-label="\u062d\u0627\u0644\u0629 \u0627\u0644\u0637\u0644\u0628\u0627\u062a">
+          ${Object.entries(adminViews).map(([key, label]) => `<button type="button" class="btn2 ${status === key ? "!bg-p !text-white" : ""}" data-status="${key}">${label}${status === key ? ` (${data.totalCount})` : ""}</button>`).join("")}
+        </nav>` : ""}
         ${rows.length ? rows.map(r => `
           <article class="feedback-entry grid gap-2">
             <div class="flex flex-wrap justify-between gap-2"><strong>${e(r.title)}</strong><span class="tag">${e(statuses[r.status] || r.status)}</span></div>
             <p class="text-mu">${e(kinds[r.kind] || r.kind)} · ${e(r.subject)} · ${e((r.createdAt || "").slice(0, 10))}</p>
-            ${admin ? `<p class="text-mu">صاحب الطلب · ${e(r.requester)}</p>` : ""}
+            ${admin ? `<p class="text-mu">\u0635\u0627\u062d\u0628 \u0627\u0644\u0637\u0644\u0628 \u00b7 ${r.requesterId ? `<a class="tag tag--uploader" href="#profile/${encodeURIComponent(r.requesterId)}">${e(r.requester)}</a>` : e(r.requester)}</p>` : ""}
+            ${admin && r.reviewedById ? `<p class="text-mu">${r.status === "Approved" ? "\u0648\u0627\u0641\u0642 \u0639\u0644\u0649 \u0627\u0644\u0637\u0644\u0628" : "\u0631\u0627\u062c\u0639 \u0627\u0644\u0637\u0644\u0628"} \u00b7 <a class="tag tag--uploader" href="#profile/${encodeURIComponent(r.reviewedById)}">${e(r.reviewedBy || "\u062d\u0633\u0627\u0628 \u0627\u0644\u0623\u062f\u0645\u0646")}</a></p>` : ""}
             ${r.rejectionReason ? `<p><strong>سبب الرفض</strong> · ${e(r.rejectionReason)}</p>` : ""}
             ${r.externalUrl ? `<a class="btn2" href="${e(r.externalUrl)}" target="_blank" rel="noopener noreferrer">فتح رابط Drive</a>` : ""}
             ${admin && r.fileName && r.status === "Pending" ? `<button class="btn2" data-file="${r.id}">تنزيل الملف للمراجعة</button>` : ""}
@@ -69,12 +76,14 @@ window.CourseHub.changes = (() => {
             ${admin && r.status === "Pending" ? `<div class="flex flex-wrap gap-2">
               <button class="btn" data-review="${r.id}" data-approve="true">موافقة</button>
               <button class="btn2 !text-er" data-review="${r.id}" data-approve="false">رفض بسبب</button></div>` : ""}
-          </article>`).join("") : `<p class="text-mu">مفيش طلبات لسه.</p>`}
+          </article>`).join("") : ""}
+        ${!rows.length ? `<p class="text-mu">${admin ? `\u0645\u0641\u064a\u0634 ${status === "Pending" ? "\u0637\u0644\u0628\u0627\u062a \u0645\u0639\u0644\u0642\u0629" : status === "Approved" ? "\u0637\u0644\u0628\u0627\u062a \u0645\u062a\u0648\u0627\u0641\u0642 \u0639\u0644\u064a\u0647\u0627" : "\u0637\u0644\u0628\u0627\u062a \u0645\u0631\u0641\u0648\u0636\u0629"} \u062f\u0644\u0648\u0642\u062a\u064a.` : "\u0645\u0641\u064a\u0634 \u0637\u0644\u0628\u0627\u062a \u0644\u0633\u0647."}</p>` : ""}
         ${admin && data.totalPages > 1 ? `<div class="flex justify-center gap-2">
           <button class="btn2" data-page="${page - 1}" ${page <= 1 ? "disabled" : ""}>السابق</button>
           <span>صفحة ${page} من ${data.totalPages}</span>
           <button class="btn2" data-page="${page + 1}" ${page >= data.totalPages ? "disabled" : ""}>التالي</button></div>` : ""}`;
-      host.querySelectorAll("[data-page]").forEach(b => b.onclick = () => load(host, admin, Number(b.dataset.page)));
+      host.querySelectorAll("[data-status]").forEach(b => b.onclick = () => load(host, admin, 1, b.dataset.status));
+      host.querySelectorAll("[data-page]").forEach(b => b.onclick = () => load(host, admin, Number(b.dataset.page), status));
       host.querySelectorAll("[data-file]").forEach(b => b.onclick = async () => {
         b.disabled = true;
         try { await download(b.dataset.file, rows.find(r => r.id === Number(b.dataset.file))?.fileName); }
@@ -95,7 +104,7 @@ window.CourseHub.changes = (() => {
           await api.request(`/api/resource-changes/${b.dataset.review}/review`, { method: "PUT", body: { approve, reason } });
           utils.toast(approve ? "اتقبل الطلب" : "اترفض الطلب", "ok");
           await window.CourseHub.data.loadResources().catch(() => {});
-          await load(host, admin, page);
+          await load(host, admin, 1, status);
         } catch (error) { utils.toast(error.message || "تعذر مراجعة الطلب", "err"); b.disabled = false; }
       });
     } catch (error) {
