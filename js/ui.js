@@ -103,6 +103,27 @@ window.CourseHub.ui = (() => {
       })
       .join("");
 
+    const mobileNavItems = [
+      ["home", "الرئيسية", "home"],
+      ["subjects", "المواد", "menu_book"],
+      ["resources", "الملفات", "folder_open"],
+      ["ai", "مساعد AI", "auto_awesome"],
+    ];
+    const mobileBottomNavHtml = mobileNavItems.map(([route, label, symbol]) => {
+      const active = route === activeRoute || (route === "resources" && activeRoute === "file") || (route === "subjects" && activeRoute === "subject");
+      return `<a class="mobile-bottom-nav__link${active ? " is-active" : ""}" href="#${route}" ${active ? 'aria-current="page"' : ""}>${icon(symbol)}<span>${label}</span></a>`;
+    }).join("");
+    const drawerRoot = document.getElementById("mobile-nav-root");
+    if (drawerRoot) drawerRoot.innerHTML = `<div class="site-nav-shell mobile-nav-drawer" onclick="if(event.target===this)CourseHub.ui.closeMobileNav()">
+      <button class="mobile-menu-close" type="button" onclick="CourseHub.ui.closeMobileNav()" aria-label="إغلاق القائمة">${icon("close")}</button>
+      <nav id="site-navigation" class="site-nav" aria-label="التنقل الرئيسي">
+        ${navHtml}
+        <button class="mobile-install-button" type="button" data-pwa-install hidden onclick="CourseHub.ui.closeMobileNav()">${icon("install_mobile")} تثبيت CourseHub</button>
+      </nav>
+    </div>`;
+    const bottomNavRoot = document.getElementById("mobile-bottom-nav");
+    if (bottomNavRoot) bottomNavRoot.innerHTML = mobileBottomNavHtml;
+
     const actions = store.isGuest()
       ? `
         <span class="text-xs font-semibold text-mu">وضع الضيف</span>
@@ -126,9 +147,8 @@ window.CourseHub.ui = (() => {
           <div class="text-[11px] text-mu">مكتبتك الدراسية</div>
         </div>
       </a>
-      <div class="site-nav-shell" onclick="if(event.target===this)CourseHub.ui.closeMobileNav()">
-        <button class="mobile-menu-close" type="button" onclick="CourseHub.ui.closeMobileNav()" aria-label="إغلاق القائمة">${icon("close")}</button>
-        <nav id="site-navigation" class="site-nav" aria-label="التنقل الرئيسي">${navHtml}</nav>
+      <div class="site-nav-shell desktop-site-nav">
+        <nav class="site-nav" aria-label="التنقل الرئيسي">${navHtml}</nav>
       </div>
       <div class="site-header__actions">
         <button class="btn2 theme-toggle header-icon-action" type="button" onclick="App.toggleTheme()"
@@ -166,7 +186,7 @@ window.CourseHub.ui = (() => {
   }
 
   function toggleMobileNav() {
-    const shell = document.querySelector(".site-nav-shell");
+    const shell = document.querySelector(".mobile-nav-drawer");
     const toggle = document.querySelector(".mobile-menu-toggle");
     if (!shell || !toggle) return;
     const isOpen = shell.classList.toggle("is-open");
@@ -176,7 +196,7 @@ window.CourseHub.ui = (() => {
   }
 
   function closeMobileNav() {
-    const shell = document.querySelector(".site-nav-shell");
+    const shell = document.querySelector(".mobile-nav-drawer");
     const toggle = document.querySelector(".mobile-menu-toggle");
     if (!shell || !toggle || !shell.classList.contains("is-open")) return;
     shell.classList.remove("is-open");

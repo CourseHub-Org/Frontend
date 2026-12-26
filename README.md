@@ -21,6 +21,10 @@ The app is an Arabic RTL, hash-based SPA. It uses the Tailwind CDN for utility c
 
 No build step is required.
 
+## Install CourseHub on a phone
+
+CourseHub is installable as a Progressive Web App (PWA), so Chrome opens it in an app-like standalone window without a separate APK build. Deploy it over HTTPS, open it in Chrome on Android, then choose **Install app** from the browser menu or use the CourseHub install button when Chrome offers it. The mobile layout also shows a bottom bar for Home, Subjects, Files, and the AI assistant.
+
 ---
 
 ## Run locally

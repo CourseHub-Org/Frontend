@@ -1,4 +1,8 @@
 [
+  "index.html",
+  "manifest.webmanifest",
+  "assets/pwa-icon-192.png",
+  "assets/pwa-icon-512.png",
   "offline.html",
   "css/offline.css",
   "js/offline-store.js",
