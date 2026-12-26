@@ -303,12 +303,22 @@ window.CourseHub.features.subjects = (() => {
         <p class="text-xs text-mu mt-1">اختر مادة لعرض ملفاتها</p>
       </div>
 
-      <div class="subjects-filters mb-5" role="group" aria-label="تصفية المواد الدراسية">
-        ${filterDropdownHtml("dept", "تخصصات", "كل التخصصات", specializations, filters.dept)}
-        ${filterDropdownHtml("year", "السنة الدراسية", "كل السنوات", years, filters.year)}
-        ${filterDropdownHtml("term", "الفصل الدراسي", "كل الفصول", terms, filters.term)}
-        ${subjectSearchDropdownHtml()}
-        ${hasActiveDropdownFilter ? `<button type="button" class="subject-filter__reset" onclick="App.resetSubjectFilters()">${icon("close")} مسح الفلاتر</button>` : ""}
+      <div class="filters-toolbar mb-5">
+        <div class="subjects-filters" role="group" aria-label="تصفية المواد الدراسية">
+          ${filterDropdownHtml("dept", "تخصصات", "كل التخصصات", specializations, filters.dept)}
+          ${filterDropdownHtml("year", "السنة الدراسية", "كل السنوات", years, filters.year)}
+          ${filterDropdownHtml("term", "الفصل الدراسي", "كل الفصول", terms, filters.term)}
+          ${subjectSearchDropdownHtml()}
+          ${hasActiveDropdownFilter ? `<button type="button" class="subject-filter__reset" onclick="App.resetSubjectFilters()">${icon("close")} مسح الفلاتر</button>` : ""}
+        </div>
+        <label class="page-search page-search--compact">
+          <span class="page-search__icon" aria-hidden="true">${icon("search")}</span>
+          <input class="page-search__input" type="search" autocomplete="off"
+            placeholder="ابحث باسم المادة أو كودها..."
+            aria-label="ابحث باسم المادة أو كودها"
+            value="${e(filters.query)}"
+            oninput="App.setSubjectFilter('query',this.value)">
+        </label>
       </div>
 
       <div id="subjects-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
