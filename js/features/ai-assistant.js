@@ -141,7 +141,11 @@ window.CourseHub.features.aiAssistant = (() => {
   }
 
   function renderMarkdown(value) {
-    const lines = String(value || "").replace(/\r\n?/g, "\n").split("\n");
+    const normalized = String(value || "")
+      .replace(/\r\n?/g, "\n")
+      .replace(/(^|\n)(---)[ \t]*(?=###\s)/g, "$1$2\n")
+      .replace(/(^|\n)(الإجابة الصحيحة|الإجابة|الشرح|الحل|ملاحظة)\s*:/gm, "$1**$2:**");
+    const lines = normalized.split("\n");
     const output = [];
     let index = 0;
     const isBlockStart = (line) => /^(#{1,3}\s|```|>\s?|[-*_]{3,}\s*$|\s*([-*+]\s+|\d+[.)]\s+))/.test(line);
