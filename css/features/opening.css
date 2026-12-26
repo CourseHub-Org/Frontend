@@ -9,7 +9,7 @@
   background: linear-gradient(132deg, #071b42 0%, #0759c7 47%, #078bdb 76%, #08aee2 100%);
   background-size: 220% 220%;
   animation: opening-color-shift 9s ease-in-out infinite alternate;
-  transition: opacity .65s ease, visibility .65s ease;
+  transition: opacity .35s ease, visibility .35s ease;
 }
 
 .app-opening::before,
@@ -66,7 +66,7 @@
   margin-bottom: .85rem;
   object-fit: contain;
   filter: drop-shadow(0 14px 28px rgba(0, 20, 60, .3));
-  animation: opening-logo-enter 1.05s cubic-bezier(.2, .78, .22, 1) both;
+  animation: opening-logo-enter .55s cubic-bezier(.2, .78, .22, 1) both;
 }
 
 .app-opening__brand {
@@ -76,14 +76,14 @@
   letter-spacing: .015em;
   line-height: 1.12;
   text-shadow: 0 4px 22px rgba(0, 24, 76, .24);
-  animation: opening-copy-enter .7s .16s ease-out both;
+  animation: opening-copy-enter .42s .08s ease-out both;
 }
 
 .app-opening__tagline {
   color: rgba(255, 255, 255, .82);
   font-size: clamp(.95rem, 3.8vw, 1.15rem);
   font-weight: 500;
-  animation: opening-copy-enter .7s .28s ease-out both;
+  animation: opening-copy-enter .42s .12s ease-out both;
 }
 
 .app-opening__loader {
@@ -93,7 +93,7 @@
   overflow: hidden;
   border-radius: 999px;
   background: rgba(255, 255, 255, .22);
-  animation: opening-copy-enter .7s .36s ease-out both;
+  animation: opening-copy-enter .42s .16s ease-out both;
 }
 
 .app-opening__loader span {
@@ -149,5 +149,5 @@
     animation: none;
   }
 
-  .app-opening { transition-duration: .2s; }
+  .app-opening { transition-duration: .1s; }
 }
