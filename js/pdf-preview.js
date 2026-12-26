@@ -121,6 +121,9 @@ window.CourseHub.pdfPreview = (() => {
           pageContainer.className = "pdf-preview__page";
           pageContainer.style.width = `${Math.round(view.width)}px`;
           pageContainer.style.height = `${Math.round(view.height)}px`;
+          // PDF.js TextLayer and AnnotationLayer size/position their elements
+          // through this variable; without it their text hitboxes drift away.
+          pageContainer.style.setProperty("--scale-factor", String(view.scale));
           const textLayerDiv = document.createElement("div");
           textLayerDiv.className = "textLayer pdf-preview__text-layer";
           const annotationLayerDiv = document.createElement("div");
