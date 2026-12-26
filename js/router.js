@@ -47,7 +47,11 @@ window.CourseHub.router = (() => {
       terms: () => features.terms.render(),
       auth: () => features.auth.render(),
       profile: () => features.profile.render(argument),
-      admin: () => features.admin.render(),
+      notifications: () => features.notifications.render(),
+      admin: () => {
+        if (argument === "changes") window.CourseHub.store.adminTab.set("changes");
+        return features.admin.render();
+      },
     };
 
     const renderView = routes[route] || (() => `

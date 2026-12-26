@@ -44,6 +44,7 @@
     router.init();
     try {
       await data.loadAllData();
+      features.notifications.start();
       utils.refresh();
     } catch (error) {
       utils.toast(error?.message || "تعذر تحميل البيانات من الخادم", "err");
