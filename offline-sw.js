@@ -1,12 +1,15 @@
-const CACHE = "coursehub-offline-shell-v6";
+const CACHE = "coursehub-offline-shell-v7";
 const base = new URL("./", self.location.href);
-const localUrl = path => new URL(path.split("/").map(encodeURIComponent).join("/"), base).href;
+const localUrl = path => new URL(path, base).href;
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
-    const response = await fetch(new URL("offline-assets.json", base), { cache: "no-store" });
-    if (!response.ok) throw new Error("Offline manifest unavailable");
-    const paths = await response.json();
+    const [offlineResponse, shellResponse] = await Promise.all([
+      fetch(new URL("offline-assets.json", base), { cache: "no-store" }),
+      fetch(new URL("pwa-shell-assets.json", base), { cache: "no-store" })
+    ]);
+    if (!offlineResponse.ok || !shellResponse.ok) throw new Error("Offline manifests unavailable");
+    const paths = [...new Set([...(await offlineResponse.json()), ...(await shellResponse.json())])];
     const cache = await caches.open(CACHE);
     for (let i = 0; i < paths.length; i += 12) {
       await cache.addAll(paths.slice(i, i + 12).map(path => new Request(localUrl(path), { cache: "reload" })));
@@ -28,8 +31,16 @@ self.addEventListener("fetch", event => {
   const request = event.request;
   if (request.method !== "GET" || !request.url.startsWith(base.href)) return;
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).catch(async () =>
-      (await caches.open(CACHE)).match(new URL("offline.html", base).href)));
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE);
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch (_) {
+        return (await cache.match(request)) || (await cache.match(base.href)) || (await cache.match(new URL("index.html", base).href)) || (await cache.match(new URL("offline.html", base).href)) || Response.error();
+      }
+    })());
     return;
   }
   event.respondWith((async () =>

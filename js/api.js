@@ -130,6 +130,42 @@ window.CourseHub.api = (() => {
     }
   }
 
+  function apiCacheKey(path, method) {
+    if (method !== "GET" || !window.CourseHubOfflineStore) return null;
+    const route = path.split("?")[0];
+    const publicRoute = route === "/health" || /^\/api\/(specializations|subjects|resources)(\/|$)/.test(route);
+    if (!accessToken && !publicRoute) return null;
+    const scope = accessToken ? window.CourseHubOfflineStore.owner() : "public";
+    return `${scope}:${url(path)}`;
+  }
+
+  async function readCachedApiResult(key, unwrap) {
+    if (!key) return { found: false };
+    try {
+      const cached = await window.CourseHubOfflineStore.getApiResponse(key);
+      if (!cached || cached.status < 200 || cached.status >= 300) return { found: false };
+      const payload = parseJsonSafe(cached.body);
+      if (!payload || payload.success === false) return { found: false };
+      return { found: true, value: !unwrap ? payload : payload?.data !== undefined ? payload.data : payload };
+    } catch (_) {
+      return { found: false };
+    }
+  }
+
+  async function saveApiResponse(key, response) {
+    if (!key || !response.ok) return;
+    try {
+      await window.CourseHubOfflineStore.putApiResponse({
+        key,
+        status: response.status,
+        body: await response.clone().text(),
+        savedAt: Date.now(),
+      });
+    } catch (_) {
+      // API calls still work online if local storage is unavailable or full.
+    }
+  }
+
   function parseContentDispositionFilename(header) {
     if (!header) return null;
     const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(header);
@@ -156,10 +192,13 @@ window.CourseHub.api = (() => {
     { method = "GET", body, omitAuth = false, retry = true, unwrap = true } = {}
   ) {
     const isPublicAuth = PUBLIC_AUTH_PATHS.has(path);
-    if (!omitAuth && !isPublicAuth && accessToken) {
+    const cacheKey = apiCacheKey(path, method);
+    if (!omitAuth && !isPublicAuth && accessToken && navigator.onLine !== false) {
       try {
         await refreshIfAccessTokenIsExpiring();
       } catch (refreshError) {
+        const cached = refreshError?.code === "network_error" ? await readCachedApiResult(cacheKey, unwrap) : null;
+        if (cached?.found) return cached.value;
         if (refreshError?.code === "session_expired") handleExpiredSession();
         throw refreshError;
       }
@@ -187,11 +226,15 @@ window.CourseHub.api = (() => {
               : undefined,
       });
     } catch (_) {
+      const cached = await readCachedApiResult(cacheKey, unwrap);
+      if (cached.found) return cached.value;
       const err = new Error("تعذر الاتصال بالخادم. تحقق من رابط الخادم واتصالك.");
       err.status = 0;
       err.code = "network_error";
       throw err;
     }
+
+    await saveApiResponse(cacheKey, response);
 
     // Only authenticated requests may refresh after a 401. Anonymous Guest reads stay anonymous.
     if (response.status === 401 && retry && !isPublicAuth && !omitAuth && accessToken) {
@@ -199,6 +242,8 @@ window.CourseHub.api = (() => {
         await refreshToken();
         return request(path, { method, body, omitAuth, retry: false, unwrap });
       } catch (refreshError) {
+        const cached = refreshError?.code === "network_error" ? await readCachedApiResult(cacheKey, unwrap) : null;
+        if (cached?.found) return cached.value;
         if (refreshError?.code === "session_expired") handleExpiredSession();
         throw refreshError;
       }

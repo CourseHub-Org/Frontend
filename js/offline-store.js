@@ -12,10 +12,14 @@
   }
   function database() {
     return new Promise((resolve, reject) => {
-      const request = indexedDB.open("coursehub-offline", 1);
+      const request = indexedDB.open("coursehub-offline", 2);
       request.onupgradeneeded = () => {
-        const files = request.result.createObjectStore("files", { keyPath: "key" });
-        files.createIndex("owner", "owner");
+        const db = request.result;
+        if (!db.objectStoreNames.contains("files")) {
+          const files = db.createObjectStore("files", { keyPath: "key" });
+          files.createIndex("owner", "owner");
+        }
+        if (!db.objectStoreNames.contains("responses")) db.createObjectStore("responses", { keyPath: "key" });
       };
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
@@ -31,6 +35,30 @@
       tx.onerror = tx.onabort = () => { db.close(); reject(tx.error || request.error); };
     });
   }
+  async function getApiResponse(key) {
+    const db = await database();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("responses", "readonly");
+      const request = tx.objectStore("responses").get(key);
+      tx.oncomplete = () => { db.close(); resolve(request.result || null); };
+      tx.onerror = tx.onabort = () => { db.close(); reject(tx.error || request.error); };
+    });
+  }
+  async function putApiResponse(response) {
+    const db = await database();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("responses", "readwrite");
+      const responses = tx.objectStore("responses");
+      responses.put(response);
+      const all = responses.getAll();
+      all.onsuccess = () => {
+        const oldest = (all.result || []).sort((left, right) => left.savedAt - right.savedAt);
+        oldest.slice(0, Math.max(0, oldest.length - 100)).forEach(item => responses.delete(item.key));
+      };
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = tx.onabort = () => { db.close(); reject(tx.error); };
+    });
+  }
   const key = id => owner() + ":" + String(id);
   window.CourseHubOfflineStore = {
     owner, setOwner, hasOwner,
@@ -39,5 +67,7 @@
     get: id => transact("readonly", files => files.get(key(id))),
     put: file => transact("readwrite", files => files.put({ ...file, owner: owner(), key: key(file.id) })),
     remove: id => transact("readwrite", files => files.delete(key(id))),
+    getApiResponse,
+    putApiResponse,
   };
 })();
