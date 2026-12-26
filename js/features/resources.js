@@ -481,6 +481,7 @@ window.CourseHub.features.resources = (() => {
         </div>
 
         <div class="resource-card__tags">
+          ${resource.parentResourceId ? `<span class="resource-card__relationship">${icon("link")} ملف مرتبط</span>` : ""}
           <span class="${categoryTagClass(resource.category)}">${e(categoryLabel(resource.category))}</span>
           ${academicYear ? `<span class="tag">${e(academicYear)}</span>` : ""}
         </div>
@@ -639,20 +640,57 @@ window.CourseHub.features.resources = (() => {
     const yearItems = config.YEARS.map((value) => ({ value, label: value }));
     const termItems = config.TERMS.map((value) => ({ value, label: value }));
     const categoryItems = config.CATEGORIES.map((item) => ({ value: item.value, label: item.label }));
-    const hasActive =
-      filters.dept !== "all" ||
-      filters.year !== "all" ||
-      filters.term !== "all" ||
-      filters.subjectId !== "all" ||
-      filters.category !== "all";
-
     return `
       ${resourceFilterDropdownHtml("dept", "تخصصات", "كل التخصصات", deptItems, filters.dept, "school")}
       ${resourceFilterDropdownHtml("year", "السنة الدراسية", "كل السنوات", yearItems, filters.year, "calendar_today")}
       ${resourceFilterDropdownHtml("term", "الفصل الدراسي", "كل الفصول", termItems, filters.term, "date_range")}
       ${resourceFilterDropdownHtml("category", "النوع", "كل الأنواع", categoryItems, filters.category, "category")}
-      ${hasActive ? `<button type="button" class="subject-filter__reset" onclick="App.resetResourceFilters()">${icon("close")} مسح الفلاتر</button>` : ""}
     `;
+  }
+
+  function localizedAcademicFilter(value) {
+    return String(value || "")
+      .replace(/^Year (\d+)$/, "السنة $1")
+      .replace(/^Semester (\d+)$/, "الفصل $1");
+  }
+
+  function renderActiveResourceFilters() {
+    const filters = store.resourceFilters;
+    const active = [];
+    const specializations = store.getUniqueSpecializations();
+    const selectedSpecialization = specializations.find((item) => String(item.id) === String(filters.dept));
+    const selectedSubject = store.getState().subjects.find((item) => String(item.id) === String(filters.subjectId));
+    const selectedCategory = config.CATEGORIES.find((item) => String(item.value) === String(filters.category));
+    const chip = (key, label, value) => `
+      <button type="button" class="resource-active-chip" aria-label="إزالة فلتر ${e(label)}" onclick="App.clearResourceFilter('${e(key)}')">
+        <span class="resource-active-chip__label">${e(label)}</span>
+        <strong>${e(value)}</strong>
+        <span class="resource-active-chip__remove" aria-hidden="true">${icon("close")}</span>
+      </button>`;
+
+    if (filters.dept !== "all") active.push(chip("dept", "التخصص", selectedSpecialization?.name || selectedSpecialization?.code || "التخصص"));
+    if (filters.year !== "all") active.push(chip("year", "السنة", localizedAcademicFilter(filters.year)));
+    if (filters.term !== "all") active.push(chip("term", "الفصل", localizedAcademicFilter(filters.term)));
+    if (filters.subjectId !== "all") active.push(chip("subjectId", "المادة", selectedSubject?.name || "المادة"));
+    if (filters.category !== "all") active.push(chip("category", "النوع", selectedCategory?.label || filters.category));
+    if (String(filters.query || "").trim()) active.push(chip("query", "بحث الملف", filters.query.trim()));
+
+    if (!active.length) return `<p class="resource-active-filters__hint">استخدم البحث أو الفلاتر للوصول لملفك بسرعة.</p>`;
+    return `<div class="resource-active-filters__chips">${active.join("")}
+      <button type="button" class="resource-active-filters__clear" onclick="App.resetResourceFilters()">مسح الكل</button>
+    </div>`;
+  }
+
+  function resourceEmptyStateHtml() {
+    const filters = store.resourceFilters;
+    const hasActive = Boolean(String(filters.query || "").trim()) || ["dept", "year", "term", "subjectId", "category"].some((key) => filters[key] !== "all");
+    return `
+      <section class="resource-empty-state card col-span-full" aria-live="polite">
+        <span class="resource-empty-state__icon" aria-hidden="true">${icon(hasActive ? "search_off" : "folder_open")}</span>
+        <h2>${hasActive ? "مفيش ملفات مطابقة" : "مفيش ملفات متاحة حاليًا"}</h2>
+        <p>${hasActive ? "جرّب تغيّر البحث أو شيل فلتر من الفلاتر المختارة." : "لما ملفات المواد تتضاف، هتلاقيها هنا."}</p>
+        ${hasActive ? `<button type="button" class="btn2" onclick="App.resetResourceFilters()">${icon("restart_alt")} عرض كل الملفات</button>` : ""}
+      </section>`;
   }
 
   function toggleResourceFilterMenu(key) {
@@ -729,34 +767,46 @@ window.CourseHub.features.resources = (() => {
     resourcePage = result.page;
 
     return `
-      <div class="mb-4">
-        <h1 class="text-2xl font-extrabold">مكتبة الملفات</h1>
-        <p id="resources-count" class="text-xs text-mu mt-1">${filtered.length} ملف متاح</p>
-      </div>
+      <div class="resource-library">
+        <header class="resource-library__header">
+          <div class="resource-library__intro">
+            <span class="resource-library__eyebrow">${icon("auto_stories")} CourseHub Library</span>
+            <h1>مكتبة الملفات</h1>
+            <p>كل اللي تحتاجه لمذاكرتك، مرتب وسهل تلاقيه.</p>
+          </div>
+          <div id="resources-count" class="resource-library__count" aria-live="polite">
+            <span class="resource-library__count-icon" aria-hidden="true">${icon("folder_open")}</span>
+            <span><strong>${filtered.length}</strong><small>ملف متاح</small></span>
+          </div>
+        </header>
 
-      <div class="filters-toolbar mb-5">
-        <div id="resources-filters" class="subjects-filters" role="group" aria-label="تصفية الملفات">
-          ${renderResourceFiltersBar()}
-        </div>
-        <div class="resource-search-stack">
-          ${resourceSubjectSearchHtml()}
-          <label class="page-search page-search--compact">
-            <span class="page-search__icon" aria-hidden="true">${icon("search")}</span>
-            <input class="page-search__input" type="search" autocomplete="off"
-              placeholder="ابحث باسم الملف..."
-              aria-label="ابحث باسم الملف"
-              value="${e(filters.query)}"
-              oninput="App.setResourceFilter('query',this.value)">
-          </label>
-        </div>
-      </div>
+        <section class="resource-explorer" aria-label="البحث والتصفية">
+          <div id="resources-filters" class="resource-explorer__filters subjects-filters" role="group" aria-label="تصفية الملفات">
+            ${renderResourceFiltersBar()}
+          </div>
+          <div class="resource-search-stack" role="group" aria-label="البحث عن الملفات">
+            <label class="resource-search-field-label" for="resource-subject-search">البحث بالمادة</label>
+            ${resourceSubjectSearchHtml()}
+            <label class="resource-search-field-label" for="resource-title-search">البحث باسم الملف</label>
+            <label class="page-search page-search--compact resource-search-field">
+              <span class="page-search__icon" aria-hidden="true">${icon("search")}</span>
+              <input id="resource-title-search" class="page-search__input" type="search" autocomplete="off"
+                placeholder="مثال: ملخص المحاضرة..."
+                aria-label="ابحث باسم الملف"
+                value="${e(filters.query)}"
+                oninput="App.setResourceFilter('query',this.value)">
+            </label>
+          </div>
+        </section>
 
-      <div id="resources-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        ${filtered.length
-          ? result.items.map((resource) => resourceCard(resource, true)).join("")
-          : `<div class="card text-center text-mu py-12 col-span-full">لا توجد ملفات مطابقة.</div>`}
+        <section class="resource-results" aria-label="نتائج الملفات">
+          <div id="resources-active-filters" class="resource-active-filters">${renderActiveResourceFilters()}</div>
+          <div id="resources-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            ${filtered.length ? result.items.map((resource) => resourceCard(resource, true)).join("") : resourceEmptyStateHtml()}
+          </div>
+          <div id="resources-pagination">${ui.paginationHtml(result.page, result.totalPages, "setResourcePage")}</div>
+        </section>
       </div>
-      <div id="resources-pagination">${ui.paginationHtml(result.page, result.totalPages, "setResourcePage")}</div>
     `;
   }
 
@@ -767,9 +817,11 @@ window.CourseHub.features.resources = (() => {
     const grid = document.getElementById("resources-grid");
     if (grid) grid.innerHTML = result.items.length
       ? result.items.map(resource => resourceCard(resource, true)).join("")
-      : `<div class="card text-center text-mu py-12 col-span-full">لا توجد ملفات مطابقة.</div>`;
+      : resourceEmptyStateHtml();
     const counter = document.getElementById("resources-count");
-    if (counter) counter.textContent = `${filtered.length} ملف متاح`;
+    if (counter) counter.innerHTML = `<span class="resource-library__count-icon" aria-hidden="true">${icon("folder_open")}</span><span><strong>${filtered.length}</strong><small>ملف متاح</small></span>`;
+    const activeFilters = document.getElementById("resources-active-filters");
+    if (activeFilters) activeFilters.innerHTML = renderActiveResourceFilters();
     const nav = document.getElementById("resources-pagination");
     if (nav) nav.innerHTML = ui.paginationHtml(result.page, result.totalPages, "setResourcePage");
     window.CourseHub.offline?.updateButtons();
@@ -798,6 +850,17 @@ window.CourseHub.features.resources = (() => {
       }
     }
 
+  }
+
+  function clearResourceFilter(key) {
+    const value = key === "query" ? "" : "all";
+    if (key === "query") {
+      const input = document.getElementById("resource-title-search");
+      if (input) input.value = "";
+      setResourceFilter(key, value);
+      return;
+    }
+    selectResourceFilter(key, value);
   }
 
   async function runLiveSearch() {
@@ -892,6 +955,7 @@ window.CourseHub.features.resources = (() => {
     resourceCard,
     actions: {
       setResourceFilter,
+      clearResourceFilter,
       toggleResourceFilterMenu,
       openResourceSubjectSearch,
       selectResourceFilter,
