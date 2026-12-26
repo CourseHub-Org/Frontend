@@ -21,6 +21,7 @@ window.CourseHub.pdfPreview = (() => {
     const viewer = active;
     active = null;
     viewer.closed = true;
+    if (viewer.selectPageText) document.removeEventListener("keydown", viewer.selectPageText);
     viewer.observer?.disconnect();
     clearTimeout(viewer.resizeTimer);
     viewer.renderTask?.cancel();
@@ -126,6 +127,7 @@ window.CourseHub.pdfPreview = (() => {
           pageContainer.style.setProperty("--scale-factor", String(view.scale));
           const textLayerDiv = document.createElement("div");
           textLayerDiv.className = "textLayer pdf-preview__text-layer";
+          viewer.textLayerDiv = textLayerDiv;
           const annotationLayerDiv = document.createElement("div");
           annotationLayerDiv.className = "annotationLayer pdf-preview__annotation-layer";
           pageContainer.append(canvas, textLayerDiv, annotationLayerDiv);
@@ -209,6 +211,17 @@ window.CourseHub.pdfPreview = (() => {
       pageNumber.oninput = () => pageNumber.setCustomValidity("");
       await renderPage();
       if (viewer.closed) return;
+      viewer.selectPageText = (event) => {
+        if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "a") return;
+        const selection = window.getSelection();
+        if (!selection?.anchorNode || !host.contains(selection.anchorNode)) return;
+        event.preventDefault();
+        const range = document.createRange();
+        range.selectNodeContents(viewer.textLayerDiv);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      };
+      document.addEventListener("keydown", viewer.selectPageText);
       if (typeof ResizeObserver !== "undefined") {
         viewer.observer = new ResizeObserver(() => {
           if (Math.abs(viewport.clientWidth - lastWidth) < 2) return;
