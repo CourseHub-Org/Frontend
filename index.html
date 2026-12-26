@@ -66,7 +66,6 @@
   <!-- Split styles: base -> layout -> shared components -> features -> utilities -->
   <link rel="stylesheet" href="css/base.css?v=mobile-pwa-fix-2" />
   <link rel="stylesheet" href="css/layout.css?v=mobile-pwa-nav-2" />
-  <link rel="stylesheet" href="css/features/opening.css?v=coursehub-opening-2" />
 
   <!-- Shared components -->
   <link rel="stylesheet" href="css/components/cards.css?v=coursehub-brand-2" />
@@ -107,15 +106,6 @@
   <script src="https://accounts.google.com/gsi/client" async defer onload="window.CourseHub?.features?.googleAuth?.renderButton()"></script>
 </head>
 <body>
-  <div id="app-opening" class="app-opening" role="status" aria-label="جاري فتح CourseHub">
-    <div class="app-opening__mesh" aria-hidden="true"></div>
-    <div class="app-opening__content">
-      <img class="app-opening__logo" src="assets/coursehub-logo-mark.png" alt="" width="512" height="512" />
-      <div class="app-opening__brand">CourseHub</div>
-      <div class="app-opening__tagline">مكتبتك الدراسية</div>
-      <div class="app-opening__loader" aria-hidden="true"><span></span></div>
-    </div>
-  </div>
   <div class="winter-snow" aria-hidden="true"></div>
   <!-- ==================== HEADER ==================== -->
   <header class="site-header">
@@ -157,7 +147,7 @@
   <script src="js/offline-store.js?v=account-2"></script>
   <script src="js/store.js?v=last-account-3"></script>
   <script src="js/offline.js?v=tooltip-1"></script>
-  <script src="js/pwa.js?v=pwa-opening-2"></script>
+  <script src="js/pwa.js?v=pwa-install-3"></script>
   <script src="js/ui.js?v=mobile-pwa-nav-1"></script>
   <script src="js/data.js?v=pagination-12-1"></script>
 
