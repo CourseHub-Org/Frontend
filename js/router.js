@@ -24,6 +24,59 @@ window.CourseHub.router = (() => {
     return parseHash().route;
   }
 
+  function breadcrumbItems(route, argument, mode) {
+    const store = window.CourseHub.store;
+    const root = { label: "CourseHub", href: "#home" };
+    const simplePages = {
+      subjects: "المواد",
+      resources: "الملفات",
+      tools: "أدوات الطلاب",
+      leaderboard: "ترتيب الطلاب",
+      upload: "رفع ملف",
+      contact: "تواصل معانا",
+      about: "فريق CourseHub",
+      terms: "الشروط",
+      privacy: "الخصوصية",
+      auth: store.authTab.get() === "register" ? "إنشاء حساب" : "تسجيل الدخول",
+      profile: argument ? "الملف الشخصي" : "ملفي الشخصي",
+      notifications: "الإشعارات",
+    };
+    if (route === "home") return [];
+    if (route === "subject") return [root, { label: "المواد", href: "#subjects" }, { label: store.getSubjectName(argument) }];
+    if (route === "file") {
+      const resource = store.getState().resources.find(item => String(item.id) === String(argument));
+      const items = [root, { label: "الملفات", href: "#resources" }, { label: resource?.title || "تفاصيل الملف" }];
+      if (mode === "related") items.push({ label: "ملفات مرتبطة" });
+      return items;
+    }
+    if (route === "admin") {
+      if (argument === "changes") return [root, { label: "لوحة الأدمن", href: "#admin" }, { label: "طلبات الملفات" }];
+      const tabs = {
+        res: "الملفات",
+        reports: "بلاغات الملفات",
+        students: "طلاب الدفعة",
+        cohortPeers: "أدمنز دفعتي",
+        cohortAdmin: "أدمنز الدفعات",
+        spec: "التخصصات",
+        sub: "المواد",
+        audit: "سجل التغييرات",
+        upload: "رفع ملف",
+      };
+      return [root, { label: "لوحة الأدمن", href: "#admin" }, { label: tabs[store.adminTab.get()] || "الملفات" }];
+    }
+    return [root, { label: simplePages[route] || "صفحة غير موجودة" }];
+  }
+
+  function renderBreadcrumbs(route, argument, mode) {
+    const items = breadcrumbItems(route, argument, mode);
+    if (!items.length) return "";
+    return `<nav class="site-breadcrumbs" aria-label="مسار التنقل في CourseHub"><ol>${items.map((item, index) => `
+      ${index ? '<li class="site-breadcrumbs__separator" aria-hidden="true">‹</li>' : ""}
+      <li>${item.href && index < items.length - 1
+        ? `<a href="${item.href}">${utils.escapeHtml(item.label)}</a>`
+        : `<span aria-current="page">${utils.escapeHtml(item.label)}</span>`}</li>`).join("")}</ol></nav>`;
+  }
+
   function render() {
     const renderedHash = location.hash;
     const { route, argument, mode } = parseHash();
@@ -65,7 +118,7 @@ window.CourseHub.router = (() => {
       </div>
     `);
 
-    appElement.innerHTML = renderView();
+    appElement.innerHTML = `${renderBreadcrumbs(route, argument, mode)}${renderView()}`;
     lastRenderedHash = renderedHash;
     window.CourseHub.offline?.updateButtons();
     window.scrollTo({ top: 0, behavior: "instant" });
