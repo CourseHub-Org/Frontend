@@ -45,7 +45,7 @@
   "js/features/home.js?v=home-seasonal-cleanup-1",
   "js/features/login.js?v=password-visibility-1",
   "js/features/register.js?v=register-level-specialization-1",
-  "js/features/google-auth.js?v=google-button-clean-2",
+  "js/features/google-auth.js?v=google-button-stable-3",
   "js/features/auth.js?v=offline-account-2",
   "js/pdf-preview.js?v=pdf-preview-scale-1",
   "js/feedback.js?v=file-layout-1",
