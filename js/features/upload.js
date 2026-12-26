@@ -158,7 +158,7 @@ window.CourseHub.features.upload = (() => {
       : "";
 
     return `
-      <div class="max-w-2xl mx-auto">
+      <div class="upload-page max-w-2xl mx-auto">
         <h1 class="text-2xl font-extrabold mb-1">رفع ملف جديد</h1>
         <p id="file-accept-note" class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML أو صور JPG وPNG وWEBP. الحد الأقصى للملف 3 ميجابايت، ولكل حساب مساحة رفع إجمالية 50 ميجابايت.</p>
 
@@ -204,7 +204,7 @@ window.CourseHub.features.upload = (() => {
         <button class="upload-source-choice" type="button" data-upload-source-choice="drive" aria-pressed="false" onclick="App.toggleUploadSource(this)">${icon("add_to_drive")} رابط Google Drive</button>
       </div>
       <label class="upload-source-panel" data-upload-file>
-        <span class="upload-source-file-copy">${icon("cloud_upload")}<span data-upload-file-name>اضغط لاختيار ملف (PDF, HTML, PNG, JPG, WEBP)</span></span>
+        <span class="upload-source-file-copy">${icon("cloud_upload")}<span class="upload-source-file-copy__text"><span data-upload-file-name>اختار ملف من جهازك</span><small class="upload-source-file-hint">PDF · HTML · JPG · PNG · WEBP</small></span></span>
         <span class="upload-file-button">اختيار ملف</span>
         <input name="file" type="file" accept=".pdf,.html,.htm,.jpg,.jpeg,.png,.webp" required onchange="App.updateUploadFileName(this)">
       </label>
@@ -247,7 +247,7 @@ window.CourseHub.features.upload = (() => {
 
   function updateUploadFileName(input) {
     const name = input.form.querySelector("[data-upload-file-name]");
-    if (name) name.textContent = input.files?.[0]?.name || "اضغط لاختيار ملف (PDF, HTML, PNG, JPG, WEBP)";
+    if (name) name.textContent = input.files?.[0]?.name || "اختار ملف من جهازك";
   }
 
   function toggleUploadVisibility(select) {
