@@ -27,6 +27,57 @@ window.CourseHub.features.admin = (() => {
   let auditLogsError = "";
   let auditLogsQuery = "";
   let auditLogsPage = 1;
+  let analyticsData = null;
+  let analyticsLoading = false;
+  let analyticsError = "";
+
+  async function loadAnalytics() {
+    if (analyticsLoading) return;
+    analyticsLoading = true;
+    analyticsError = "";
+    try {
+      analyticsData = await api.getAdminAnalytics(14);
+    } catch (error) {
+      analyticsError = error.message || "تعذر تحميل الإحصائيات";
+    } finally {
+      analyticsLoading = false;
+      utils.refresh();
+    }
+  }
+
+  function renderAnalytics() {
+    if (!analyticsData && !analyticsLoading && !analyticsError) loadAnalytics();
+    if (analyticsLoading && !analyticsData) return `<section class="card text-center py-10 text-mu">جارٍ تحميل إحصائيات الموقع…</section>`;
+    if (analyticsError && !analyticsData) return `<section class="card text-center py-8 text-er">${e(analyticsError)} <button class="btn2 mr-2" onclick="App.reloadAnalytics()">إعادة المحاولة</button></section>`;
+
+    const data = analyticsData || { daily: [] };
+    const cards = [
+      ["زوار النهارده", data.visitors ?? 0, "👥"],
+      ["زوار جدد النهارده", data.daily?.at(-1)?.newVisitors ?? 0, "✨"],
+      ["مشاهدات الصفحات", data.daily?.at(-1)?.pageViews ?? 0, "📄"],
+      ["حسابات اتسجلت النهارده", data.daily?.at(-1)?.registrations ?? 0, "🆕"],
+      ["تسجيلات دخول ناجحة النهارده", data.daily?.at(-1)?.signIns ?? 0, "🔐"],
+    ];
+    const maxVisitors = Math.max(1, ...(data.daily || []).map(day => day.visitors || 0));
+    return `
+      <section class="card p-4 sm:p-6">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div><h2 class="text-xl font-extrabold">إحصائيات الموقع</h2><p class="text-sm text-mu mt-1">الزوار بيتحسبوا كمتصفحات فريدة، من غير تسجيل أسماء أو إيميلات.</p></div>
+          <button class="btn2" onclick="App.reloadAnalytics()">تحديث الأرقام</button>
+        </div>
+        ${analyticsError ? `<p class="text-er text-sm mb-3">${e(analyticsError)}</p>` : ""}
+        <div class="grid grid-cols-2 xl:grid-cols-5 gap-3 mb-6">
+          ${cards.map(([label, value, emoji]) => `<article class="bg-lo border border-ov rounded-2xl p-4"><div class="flex justify-between items-center gap-2"><span class="text-sm text-mu">${label}</span><span aria-hidden="true">${emoji}</span></div><strong class="block text-2xl mt-2 text-p">${Number(value).toLocaleString("ar-EG")}</strong></article>`).join("")}
+        </div>
+        <div class="border border-ov rounded-2xl p-4">
+          <h3 class="font-bold mb-4">الزوار خلال آخر 14 يوم</h3>
+          <div class="flex items-end gap-2 min-h-40 overflow-x-auto pb-1" role="img" aria-label="رسم بياني لعدد الزوار يومياً">
+            ${(data.daily || []).map(day => `<div class="flex flex-col items-center justify-end gap-2 min-w-9 flex-1 h-36" title="${e(day.date)}: ${day.visitors} زائر، ${day.newVisitors} جديد"><span class="text-[10px] text-mu">${Number(day.visitors).toLocaleString("ar-EG")}</span><div class="w-full max-w-8 rounded-t-lg bg-p transition-all" style="height:${Math.max(4, Math.round((day.visitors / maxVisitors) * 92))}%"></div><span class="text-[10px] text-mu">${e(day.date.slice(5))}</span></div>`).join("")}
+          </div>
+        </div>
+        <p class="text-xs text-mu mt-4">المعرّف عشوائي ومحفوظ على جهاز الزائر. مسح بيانات المتصفح قد يظهره كزائر جديد.</p>
+      </section>`;
+  }
   let editingResourceId = null;
 
   async function loadAuditLogs({ page = auditLogsPage, query = auditLogsQuery } = {}) {
@@ -431,7 +482,7 @@ window.CourseHub.features.admin = (() => {
     const systemAdmin = store.isSystemAdmin();
     const allowedTabs = cohortAdmin
       ? ["res", "students", "cohortPeers", "upload", "reports", "changes"]
-      : ["res", "sub", "spec", "students", "cohortAdmin", "upload", "reports", "changes", ...(systemAdmin ? ["audit"] : [])];
+      : ["res", "sub", "spec", "students", "cohortAdmin", "upload", "reports", "changes", ...(systemAdmin ? ["audit", "analytics"] : [])];
     let tab = store.adminTab.get();
     if (!allowedTabs.includes(tab)) {
       tab = "res";
@@ -455,9 +506,10 @@ window.CourseHub.features.admin = (() => {
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "spec" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('spec')">التخصصات (${state.specializations.length})</button>
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "cohortAdmin" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('cohortAdmin')">أدمنز الدفعات</button>` : ""}
           ${systemAdmin ? `<button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "audit" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('audit')">سجل التغييرات</button>` : ""}
+          ${systemAdmin ? `<button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "analytics" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('analytics')">إحصائيات الموقع</button>` : ""}
           <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "upload" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('upload')">رفع ملف جديد</button>
         </div>
-        ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "audit" ? renderAuditLogs() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : tab === "upload" ? window.CourseHub.features.upload.render() : renderResources()}
+        ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "analytics" ? renderAnalytics() : tab === "audit" ? renderAuditLogs() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : tab === "upload" ? window.CourseHub.features.upload.render() : renderResources()}
       </div>
     `;
   }
@@ -465,6 +517,12 @@ window.CourseHub.features.admin = (() => {
   function setAdminTab(tab) {
     store.adminTab.set(tab);
     utils.refresh();
+  }
+
+  function reloadAnalytics() {
+    analyticsData = null;
+    analyticsError = "";
+    loadAnalytics();
   }
 
   function retryManagedStudents() {
@@ -853,6 +911,7 @@ window.CourseHub.features.admin = (() => {
     actions: {
       setAdminTab,
       loadAuditLogs,
+      reloadAnalytics,
       searchAuditLogs,
       confirmDelete,
       submitSpecialization,

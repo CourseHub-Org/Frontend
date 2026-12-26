@@ -624,6 +624,14 @@ window.CourseHub.api = (() => {
     return request(`/api/admin/audit-logs?${params.toString()}`);
   }
 
+  function trackVisit(visitorId) {
+    return request("/api/analytics/visit", { method: "POST", body: { visitorId }, omitAuth: true, unwrap: false });
+  }
+
+  function getAdminAnalytics(days = 14) {
+    return request(`/api/admin/analytics?days=${encodeURIComponent(days)}`);
+  }
+
   function demoteCohortAdmin(id) {
     requireAdminSession();
     return request(`/api/admin/cohort-admins/${encodeURIComponent(id)}/demote`, { method: "POST" });
@@ -753,6 +761,8 @@ window.CourseHub.api = (() => {
     createCohortAdmin,
     listCohortAdmins,
     listAuditLogs,
+    trackVisit,
+    getAdminAnalytics,
     listNotifications,
     markNotificationRead,
     markAllNotificationsRead,
