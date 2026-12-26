@@ -28,19 +28,19 @@ window.CourseHub.features.resources = (() => {
     if (!openResourceFilterMenu) return;
     const prevKey = openResourceFilterMenu;
     openResourceFilterMenu = null;
-    document.querySelectorAll("#resources-filters .subject-filter").forEach((wrap) => {
+    document.querySelectorAll(".subject-filter[data-filter-menu]").forEach((wrap) => {
       const key = wrap.getAttribute("data-filter-menu");
       const trigger = wrap.querySelector(".subject-filter__trigger");
       const menu = wrap.querySelector(".subject-filter__menu");
       wrap.classList.remove("is-open", "is-align-end");
       if (trigger) trigger.setAttribute("aria-expanded", "false");
       if (menu) menu.hidden = true;
-      if (restoreFocus && key === prevKey) trigger?.focus();
+      if (restoreFocus && key === prevKey) (trigger || wrap.querySelector("#resource-subject-search"))?.focus();
     });
   }
 
   document.addEventListener("click", (event) => {
-    if (openResourceFilterMenu && !event.target.closest?.("#resources-filters .subject-filter")) {
+    if (openResourceFilterMenu && !event.target.closest?.(".subject-filter[data-filter-menu]")) {
       closeResourceFilterMenus();
     }
   });
@@ -594,39 +594,33 @@ window.CourseHub.features.resources = (() => {
     }).join("");
   }
 
-  function resourceSubjectDropdownHtml() {
+  function resourceSubjectSearchHtml() {
     const state = store.getState();
     const currentId = String(store.resourceFilters.subjectId || "all");
     const selectedSubject = currentId === "all"
       ? null
       : state.subjects.find((subject) => String(subject.id) === currentId);
-    const isFiltered = Boolean(selectedSubject) || currentId !== "all";
-    const badge = selectedSubject ? (selectedSubject.code || selectedSubject.name) : "";
     const isOpen = openResourceFilterMenu === "subjectId";
     const menuId = "resource-filter-menu-subjectId";
 
     return `
-      <div class="subject-filter ${isOpen ? "is-open" : ""}" data-filter-menu="subjectId">
-        <button type="button"
-          class="subject-filter__trigger ${isFiltered ? "is-active" : ""}"
-          aria-expanded="${isOpen ? "true" : "false"}"
-          aria-haspopup="listbox"
-          aria-controls="${menuId}"
-          onclick="App.toggleResourceFilterMenu('subjectId')">
-          <span class="subject-filter__label"><span class="subject-filter__icon" aria-hidden="true">${icon("menu_book")}</span>المادة${isFiltered && badge ? `<span class="subject-filter__selected">${e(badge)}</span>` : ""}</span>
-          <span class="subject-filter__chevron" aria-hidden="true">${icon("expand_more")}</span>
-        </button>
+      <div class="subject-filter resource-subject-search ${isOpen ? "is-open" : ""}" data-filter-menu="subjectId">
+        <label class="page-search page-search--compact resource-subject-search__field">
+          <span class="page-search__icon" aria-hidden="true">${icon("menu_book")}</span>
+          <input id="resource-subject-search"
+            class="page-search__input"
+            type="search"
+            autocomplete="off"
+            aria-label="ابحث باسم المادة أو كودها"
+            aria-haspopup="listbox"
+            aria-expanded="${isOpen ? "true" : "false"}"
+            aria-controls="${menuId}"
+            placeholder="ابحث باسم المادة..."
+            value="${e(selectedSubject?.name || "")}"
+            onfocus="App.openResourceSubjectSearch()"
+            oninput="App.filterResourceSubjectMenu(this.value)">
+        </label>
         <div id="${menuId}" class="subject-filter__menu subject-filter__menu--searchable" role="listbox" aria-label="المادة" ${isOpen ? "" : "hidden"}>
-          <div class="subject-filter__search-wrap">
-            <input id="resource-subject-search"
-              type="search"
-              class="subject-filter__search"
-              autocomplete="off"
-              placeholder="ابحث باسم المادة أو كودها..."
-              value="${e(resourceSubjectSearchQuery)}"
-              oninput="App.filterResourceSubjectMenu(this.value)"
-              onclick="event.stopPropagation()">
-          </div>
           <div id="resource-filter-subject-options" class="subject-filter__options">
             ${resourceSubjectDropdownOptionsHtml(resourceSubjectSearchQuery)}
           </div>
@@ -656,7 +650,6 @@ window.CourseHub.features.resources = (() => {
       ${resourceFilterDropdownHtml("dept", "تخصصات", "كل التخصصات", deptItems, filters.dept, "school")}
       ${resourceFilterDropdownHtml("year", "السنة الدراسية", "كل السنوات", yearItems, filters.year, "calendar_today")}
       ${resourceFilterDropdownHtml("term", "الفصل الدراسي", "كل الفصول", termItems, filters.term, "date_range")}
-      ${resourceSubjectDropdownHtml()}
       ${resourceFilterDropdownHtml("category", "النوع", "كل الأنواع", categoryItems, filters.category, "category")}
       ${hasActive ? `<button type="button" class="subject-filter__reset" onclick="App.resetResourceFilters()">${icon("close")} مسح الفلاتر</button>` : ""}
     `;
@@ -665,13 +658,15 @@ window.CourseHub.features.resources = (() => {
   function toggleResourceFilterMenu(key) {
     const nextOpen = openResourceFilterMenu === key ? null : key;
     openResourceFilterMenu = nextOpen;
-    document.querySelectorAll("#resources-filters .subject-filter").forEach((wrap) => {
+    document.querySelectorAll(".subject-filter[data-filter-menu]").forEach((wrap) => {
       const isCurrent = wrap.getAttribute("data-filter-menu") === nextOpen;
       const trigger = wrap.querySelector(".subject-filter__trigger");
+      const subjectInput = wrap.querySelector("#resource-subject-search");
       const menu = wrap.querySelector(".subject-filter__menu");
       wrap.classList.toggle("is-open", isCurrent);
       wrap.classList.remove("is-align-end");
       if (trigger) trigger.setAttribute("aria-expanded", String(isCurrent));
+      if (subjectInput) subjectInput.setAttribute("aria-expanded", String(isCurrent));
       if (menu) {
         menu.hidden = !isCurrent;
         menu.style.left = "";
@@ -691,10 +686,6 @@ window.CourseHub.features.resources = (() => {
           if (desiredLeft < edgeGap) desiredLeft = edgeGap;
           menu.style.right = "auto";
           menu.style.left = `${Math.round(desiredLeft - wrapRect.left)}px`;
-          if (key === "subjectId") {
-            const input = menu.querySelector("#resource-subject-search");
-            queueMicrotask(() => input?.focus());
-          }
         }
       }
     });
@@ -706,10 +697,27 @@ window.CourseHub.features.resources = (() => {
     if (list) list.innerHTML = resourceSubjectDropdownOptionsHtml(resourceSubjectSearchQuery);
   }
 
+  function openResourceSubjectSearch() {
+    if (openResourceFilterMenu !== "subjectId") toggleResourceFilterMenu("subjectId");
+  }
+
   function selectResourceFilter(key, value) {
     openResourceFilterMenu = null;
     if (key === "subjectId") resourceSubjectSearchQuery = "";
     setResourceFilter(key, value);
+    if (key === "subjectId") {
+      const selected = value === "all" ? null : store.getState().subjects.find((subject) => String(subject.id) === String(value));
+      const input = document.getElementById("resource-subject-search");
+      const list = document.getElementById("resource-filter-subject-options");
+      const menu = document.getElementById("resource-filter-menu-subjectId");
+      if (input) {
+        input.value = selected?.name || "";
+        input.setAttribute("aria-expanded", "false");
+      }
+      if (list) list.innerHTML = resourceSubjectDropdownOptionsHtml("");
+      if (menu) menu.hidden = true;
+      document.querySelector('.resource-subject-search[data-filter-menu="subjectId"]')?.classList.remove("is-open");
+    }
     const bar = document.getElementById("resources-filters");
     if (bar) bar.innerHTML = renderResourceFiltersBar();
   }
@@ -730,14 +738,17 @@ window.CourseHub.features.resources = (() => {
         <div id="resources-filters" class="subjects-filters" role="group" aria-label="تصفية الملفات">
           ${renderResourceFiltersBar()}
         </div>
-        <label class="page-search page-search--compact">
-          <span class="page-search__icon" aria-hidden="true">${icon("search")}</span>
-          <input class="page-search__input" type="search" autocomplete="off"
-            placeholder="ابحث باسم الملف..."
-            aria-label="ابحث باسم الملف"
-            value="${e(filters.query)}"
-            oninput="App.setResourceFilter('query',this.value)">
-        </label>
+        <div class="resource-search-stack">
+          ${resourceSubjectSearchHtml()}
+          <label class="page-search page-search--compact">
+            <span class="page-search__icon" aria-hidden="true">${icon("search")}</span>
+            <input class="page-search__input" type="search" autocomplete="off"
+              placeholder="ابحث باسم الملف..."
+              aria-label="ابحث باسم الملف"
+              value="${e(filters.query)}"
+              oninput="App.setResourceFilter('query',this.value)">
+          </label>
+        </div>
       </div>
 
       <div id="resources-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -882,6 +893,7 @@ window.CourseHub.features.resources = (() => {
     actions: {
       setResourceFilter,
       toggleResourceFilterMenu,
+      openResourceSubjectSearch,
       selectResourceFilter,
       filterResourceSubjectMenu,
       setResourcePage,
