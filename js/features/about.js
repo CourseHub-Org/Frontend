@@ -41,13 +41,13 @@ window.CourseHub.features.about = (() => {
       <section class="about-page" dir="ltr" aria-labelledby="about-title">
         <header class="about-heading">
           <div class="about-brand">
-            <span class="about-brand__logo"><img src="assets/coursehub-logo.webp?v=brand-3" alt="BleEye logo" width="58" height="58"></span>
-            <span>BleEye</span>
+            <span class="about-brand__logo"><img src="assets/coursehub-logo.webp?v=brand-3" alt="CourseHub logo" width="58" height="58"></span>
+            <span>CourseHub</span>
           </div>
           <h1 id="about-title">Meet the Team</h1>
-          <p>Meet the BleEye team behind CourseHub.</p>
+          <p>Meet the CourseHub team behind the platform.</p>
         </header>
-        <div class="about-contact" aria-label="BleEye contact links">
+        <div class="about-contact" aria-label="CourseHub contact links">
           ${links.map(({ label, value, href, icon }) => `
             <a class="about-contact__link about-contact__link--${icon}" href="${href}" ${href.startsWith("https:") ? 'target="_blank" rel="noopener noreferrer"' : ""} aria-label="${label}: ${value}">
               <span class="about-contact__icon">${linkIcon(icon)}</span>
@@ -57,10 +57,10 @@ window.CourseHub.features.about = (() => {
         </div>
         <section class="about-cohort" dir="rtl" aria-label="خلفية الفريق">
           <span class="about-cohort__icon">${linkIcon("school")}</span>
-          <p>إحنا فريق BleEye، وكلنا من <strong>دفعة 2023</strong> بكلية الحاسبات والمعلومات في <strong>جامعة 6 أكتوبر</strong>.</p>
+          <p>إحنا فريق CourseHub، وكلنا من <strong>دفعة 2023</strong> بكلية الحاسبات والمعلومات في <strong>جامعة 6 أكتوبر</strong>.</p>
         </section>
         <div class="about-team-heading"><h2>Our Team</h2><span>8 members</span></div>
-        <ul class="about-team" aria-label="BleEye team members">
+        <ul class="about-team" aria-label="CourseHub team members">
           ${members.map(({ name, role, gender, linkedin }, index) => `
             <li class="about-member${role ? " about-member--leader" : ""}${index === members.length - 1 ? " about-member--last" : ""}">
               <span class="about-member__icon${role ? " about-member__icon--leader" : ""}">${linkIcon(role ? "leader" : gender === "female" ? "memberFemale" : "member")}</span>
