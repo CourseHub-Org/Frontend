@@ -3,49 +3,143 @@
   const list = document.getElementById("offline-list");
   const view = document.getElementById("offline-view");
   const status = document.getElementById("offline-status");
+  const themeToggle = document.getElementById("offline-theme-toggle");
   let objectUrl = null;
+  let activeId = null;
+
+  const ICONS = {
+    sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
+    moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+    open: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+    download: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>',
+    close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    folder: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>',
+    lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+  };
+
+  function syncThemeButton() {
+    if (!themeToggle) return;
+    const isDark = document.documentElement.dataset.theme === "dark";
+    themeToggle.innerHTML = isDark ? ICONS.sun : ICONS.moon;
+    themeToggle.setAttribute("aria-pressed", String(isDark));
+    themeToggle.setAttribute("aria-label", isDark ? "التبديل إلى الوضع الفاتح" : "التبديل إلى الوضع الداكن");
+    themeToggle.title = isDark ? "الوضع الفاتح" : "الوضع الداكن";
+  }
+
+  if (themeToggle) {
+    syncThemeButton();
+    themeToggle.onclick = () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      document.documentElement.style.colorScheme = next;
+      try { localStorage.setItem("coursehub_theme", next); } catch (_) {}
+      syncThemeButton();
+    };
+  }
+
   window.addEventListener("storage", event => {
     if (event.key === "coursehub_offline_owner" || event.key === null) location.reload();
   });
+
+  function formatExtension(fileName) {
+    const ext = String(fileName || "").split(".").pop()?.trim().toUpperCase();
+    return ext && ext.length <= 5 ? ext : "FILE";
+  }
+
+  function formatSize(bytes) {
+    const num = Number(bytes);
+    if (!Number.isFinite(num) || num <= 0) return "";
+    if (num < 1024 * 1024) return `${Math.max(1, Math.round(num / 1024))} KB`;
+    return `${(num / (1024 * 1024)).toFixed(1)} MB`;
+  }
+
+  function renderEmpty({ icon, title, text, ctaHref, ctaText }) {
+    const box = document.createElement("div");
+    box.className = "offline-empty";
+    box.innerHTML = `<span class="offline-empty__icon">${icon}</span><h2></h2><p></p>`;
+    box.querySelector("h2").textContent = title;
+    box.querySelector("p").textContent = text;
+    if (ctaHref && ctaText) {
+      const cta = document.createElement("a");
+      cta.className = "offline-btn offline-btn--primary";
+      cta.href = ctaHref;
+      cta.textContent = ctaText;
+      box.append(cta);
+    }
+    list.replaceChildren(box);
+  }
+
   if (!store.hasOwner()) {
-    status.textContent = "لسه مفيش حساب اتسجل على الجهاز ده. سجّل الدخول بالنت أول مرة، وبعدها احفظ ملفاتك أوفلاين.";
-    const login = document.createElement("a");
-    login.href = "index.html#auth";
-    login.textContent = "تسجيل الدخول";
-    status.after(login);
+    status.textContent = "لم يتم تسجيل الدخول بعد";
+    renderEmpty({
+      icon: ICONS.lock,
+      title: "لا يوجد حساب محفوظ على هذا الجهاز",
+      text: "سجّل الدخول بالإنترنت أول مرة، وبعدها احفظ ملفاتك عشان تفتحها هنا في أي وقت بدون نت.",
+      ctaHref: "index.html#auth",
+      ctaText: "تسجيل الدخول",
+    });
     return;
   }
+
   function closeView() {
     window.CourseHub.pdfPreview.dispose();
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = null;
+    activeId = null;
     view.replaceChildren();
     view.hidden = true;
+    document.querySelectorAll(".offline-card.is-selected").forEach(el => el.classList.remove("is-selected"));
   }
-  function button(label, handler) {
+
+  function button(label, className, iconSvg, handler) {
     const el = document.createElement("button");
     el.type = "button";
-    el.textContent = label;
+    el.className = className;
+    el.innerHTML = `${iconSvg}<span></span>`;
+    el.querySelector("span").textContent = label;
     el.onclick = handler;
     return el;
   }
+
   async function open(id) {
     const file = await store.get(id);
     if (!file) return;
     closeView();
+    activeId = String(file.id);
     view.hidden = false;
+
+    const header = document.createElement("div");
+    header.className = "offline-view__header";
+
+    const info = document.createElement("div");
     const title = document.createElement("h2");
+    title.className = "offline-view__title";
     title.textContent = file.title;
+    const meta = document.createElement("p");
+    meta.className = "offline-view__meta";
+    meta.textContent = [file.subject, formatExtension(file.fileName), formatSize(file.blob?.size)].filter(Boolean).join(" · ");
+    info.append(title, meta);
+
     const actions = document.createElement("div");
     actions.className = "offline-actions";
     const download = document.createElement("a");
+    download.className = "offline-btn offline-btn--primary";
     objectUrl = URL.createObjectURL(file.blob);
     download.href = objectUrl;
     download.download = file.fileName;
-    download.textContent = "تحميل نسخة";
-    actions.append(button("إغلاق المعاينة", closeView), download);
+    download.innerHTML = `${ICONS.download}<span>تحميل نسخة</span>`;
+    actions.append(download, button("إغلاق المعاينة", "offline-btn offline-btn--secondary", ICONS.close, closeView));
+    header.append(info, actions);
+
     const preview = document.createElement("div");
-    view.append(title, actions, preview);
+    preview.className = "offline-view__body";
+    view.append(header, preview);
+
+    document.querySelectorAll(".offline-card").forEach(card => {
+      card.classList.toggle("is-selected", card.dataset.offlineCardId === activeId);
+    });
+
     if (/\.pdf$/i.test(file.fileName)) {
       await window.CourseHub.pdfPreview.mount(preview, file.blob);
     } else if (/\.(jpg|jpeg|png|webp)$/i.test(file.fileName)) {
@@ -54,31 +148,74 @@
       image.alt = file.title;
       preview.append(image);
     } else {
-      preview.textContent = "الملف متاح للتحميل من النسخة المحفوظة.";
+      const note = document.createElement("p");
+      note.className = "offline-card__subject";
+      note.textContent = "المعاينة غير متاحة لهذا النوع، تقدر تحمّل النسخة المحفوظة من الزر بالأعلى.";
+      preview.append(note);
     }
-    view.scrollIntoView({ block: "start" });
+    view.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+
   async function render() {
     const files = await store.list();
     list.replaceChildren();
-    status.textContent = files.length ? `${files.length} ملف محفوظ لآخر حساب استخدم الجهاز` : "آخر حساب استخدم الجهاز لسه مفيش له ملفات محفوظة أوفلاين. افتح مكتبة الملفات واحفظ ملف لما النت يكون شغال.";
+    status.textContent = files.length ? `${files.length} ملف محفوظ أوفلاين` : "لا توجد ملفات محفوظة";
+
+    if (!files.length) {
+      renderEmpty({
+        icon: ICONS.folder,
+        title: "لسه مفيش ملفات محفوظة أوفلاين",
+        text: "افتح مكتبة الملفات لما النت يكون شغال واضغط «حفظ أوفلاين» على أي ملف عشان يظهر هنا.",
+        ctaHref: "index.html#resources",
+        ctaText: "تصفح مكتبة الملفات",
+      });
+      return;
+    }
+
     files.sort((a, b) => b.savedAt.localeCompare(a.savedAt)).forEach(file => {
       const card = document.createElement("article");
       card.className = "offline-card";
+      card.dataset.offlineCardId = String(file.id);
+      if (activeId === String(file.id)) card.classList.add("is-selected");
+
+      const top = document.createElement("div");
+      top.className = "offline-card__top";
+
+      const heading = document.createElement("div");
       const title = document.createElement("h2");
+      title.className = "offline-card__title";
       title.textContent = file.title;
       const subject = document.createElement("p");
-      subject.textContent = file.subject;
+      subject.className = "offline-card__subject";
+      subject.textContent = file.subject || "ملف محفوظ";
+      heading.append(title, subject);
+
+      const badge = document.createElement("span");
+      badge.className = "offline-card__format";
+      badge.textContent = formatExtension(file.fileName);
+      top.append(heading, badge);
+
+      const meta = document.createElement("div");
+      meta.className = "offline-card__meta";
+      const sizeText = formatSize(file.blob?.size);
+      const dateText = file.savedAt ? String(file.savedAt).slice(0, 10) : "";
+      meta.textContent = [sizeText, dateText].filter(Boolean).join(" · ") || "محفوظ على الجهاز";
+
       const actions = document.createElement("div");
-      actions.className = "offline-actions";
-      actions.append(button("فتح", () => open(file.id).catch(showError)), button("حذف من الجهاز", async () => {
-        if (!confirm("تمسح النسخة المحفوظة على الجهاز؟")) return;
-        try { closeView(); await store.remove(file.id); await render(); } catch (error) { showError(error); }
-      }));
-      card.append(title, subject, actions);
+      actions.className = "offline-card__actions";
+      actions.append(
+        button("فتح", "offline-btn offline-btn--primary", ICONS.open, () => open(file.id).catch(showError)),
+        button("حذف", "offline-btn offline-btn--danger", ICONS.trash, async () => {
+          if (!confirm("تمسح النسخة المحفوظة على الجهاز؟")) return;
+          try { closeView(); await store.remove(file.id); await render(); } catch (error) { showError(error); }
+        })
+      );
+
+      card.append(top, meta, actions);
       list.append(card);
     });
   }
+
   function showError() { status.textContent = "تعذر الوصول للملفات المحفوظة في المتصفح."; }
   render().then(() => {
     if (location.hash.length > 1) return open(decodeURIComponent(location.hash.slice(1)));
