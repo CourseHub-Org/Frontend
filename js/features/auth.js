@@ -31,7 +31,9 @@ window.CourseHub.features.auth = (() => {
         ${isRegister ? features.register.render() : features.login.render()}
         <div class="auth-social">
           <div class="auth-social-divider"><span>أو</span></div>
-          <div id="google-signin-button" class="google-signin-button" dir="ltr" hidden></div>
+          <div class="google-signin-shell">
+            <div id="google-signin-button" class="google-signin-button" dir="ltr" hidden></div>
+          </div>
           <p id="google-signin-config-note" class="text-xs text-mu text-center" hidden>تسجيل Google غير مفعّل بعد.</p>
         </div>
       </div>
