@@ -54,7 +54,6 @@ window.CourseHub.features.admin = (() => {
     const cards = [
       ["زوار النهارده", data.visitors ?? 0, "👥"],
       ["زوار جدد النهارده", data.daily?.at(-1)?.newVisitors ?? 0, "✨"],
-      ["مشاهدات الصفحات", data.daily?.at(-1)?.pageViews ?? 0, "📄"],
       ["حسابات اتسجلت النهارده", data.daily?.at(-1)?.registrations ?? 0, "🆕"],
       ["تسجيلات دخول ناجحة النهارده", data.daily?.at(-1)?.signIns ?? 0, "🔐"],
     ];
