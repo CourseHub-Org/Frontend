@@ -32,18 +32,24 @@ window.CourseHub.features.googleAuth = (() => {
 
     host.hidden = false;
     if (setupNote) setupNote.hidden = true;
-    host.innerHTML = "";
     const isRegister = window.CourseHub.store.authTab.get() === "register";
     const isDark = document.documentElement.dataset.theme === "dark";
+    const width = Math.min(400, Math.max(220, Math.floor(host.clientWidth || 360)));
+    const buttonConfig = `${clientId}|${isRegister ? "register" : "login"}|${isDark ? "dark" : "light"}|${width}`;
+    if (host.dataset.googleButtonConfig === buttonConfig && host.childElementCount) return;
+
+    host.innerHTML = "";
     window.google.accounts.id.renderButton(host, {
       type: "standard",
       theme: isDark ? "filled_black" : "outline",
       size: "large",
       text: isRegister ? "signup_with" : "signin_with",
       shape: "pill",
+      logo_alignment: "left",
       locale: "ar",
-      width: Math.max(220, Math.floor(host.getBoundingClientRect().width || 360)),
+      width,
     });
+    host.dataset.googleButtonConfig = buttonConfig;
   }
 
   async function handleCredential(response) {
