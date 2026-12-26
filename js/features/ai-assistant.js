@@ -10,10 +10,11 @@ window.CourseHub.features.aiAssistant = (() => {
   const maxFileBytes = 10 * 1024 * 1024;
   const allowedExtensions = new Set(["pdf", "docx", "jpg", "jpeg", "png", "webp"]);
   const promptPresets = [
-    { label: "🧹 نظّم ونظّف المحتوى", prompt: "استخرج محتوى الملف ونظّمه بعناوين ونقاط واضحة، وصحّح أخطاء التنسيق أو الكتابة الواضحة من غير ما تغيّر المعنى. اعرض النسخة المنظّمة هنا." },
-    { label: "📘 اشرحلي المحتوى", prompt: "اشرح محتوى الملف بالعربي المصري بطريقة بسيطة، ووضّح أهم الأفكار والمصطلحات بمثال لو ينفع." },
-    { label: "📝 حلّ الامتحان", prompt: "حلّ كل الأسئلة الموجودة في الملف بالترتيب، واشرح خطوات الحل بوضوح. لو في سؤال أو جزء مش مقروء، وضّح ده وما تفترضش محتوى ناقص." },
-    { label: "❓ اعمل أسئلة مراجعة", prompt: "اعمل أسئلة مراجعة متنوعة من محتوى الملف، تشمل اختيار من متعدد وصح وغلط وأسئلة قصيرة، وحط الإجابات النموذجية في الآخر." },
+    { label: "📚 لخّص الملف", actionType: "Summarize", prompt: "لخّص أهم الأفكار والنقاط الموجودة في الملف." },
+    { label: "🧹 نظّم ونظّف المحتوى", actionType: "Organize", prompt: "استخرج محتوى الملف ونظّمه بعناوين ونقاط واضحة، وصحّح أخطاء التنسيق أو الكتابة الواضحة من غير ما تغيّر المعنى. اعرض النسخة المنظّمة هنا." },
+    { label: "📘 اشرحلي المحتوى", actionType: "Explain", prompt: "اشرح محتوى الملف بالعربي المصري بطريقة بسيطة، ووضّح أهم الأفكار والمصطلحات بمثال لو ينفع." },
+    { label: "📝 حلّ أسئلة الملف", actionType: "SolveQuestions", prompt: "حلّ الأسئلة الموجودة في الملف بالترتيب، واشرح خطوات الحل بوضوح. لو في سؤال أو جزء مش مقروء، وضّح ده وما تفترضش محتوى ناقص." },
+    { label: "❓ اعمل أسئلة مراجعة", actionType: "ReviewQuestions", prompt: "اعمل أسئلة مراجعة متنوعة من محتوى الملف، تشمل اختيار من متعدد وصح وغلط وأسئلة قصيرة، وحط الإجابات النموذجية في الآخر." },
   ];
 
   function render() {
@@ -70,10 +71,11 @@ window.CourseHub.features.aiAssistant = (() => {
           <small class="ai-model-hint">اختار الموديل المناسب؛ الإتاحة وحدود الاستخدام بتختلف حسب مشروع Gemini المرتبط بالسيرفر.</small>
 
           <label class="ai-label" for="ai-prompt">عايز المساعد يعمل إيه في الملف؟</label>
+          <input type="hidden" name="actionType" value="Custom">
           <div class="ai-presets" role="group" aria-label="اختار طلب جاهز">
             ${promptPresets.map(({ label }, index) => `<button class="ai-preset" type="button" onclick="App.useAiPrompt(${index})">${label}</button>`).join("")}
           </div>
-          <textarea class="input ai-prompt" id="ai-prompt" name="prompt" rows="4" minlength="3" maxlength="2000" required placeholder="مثال: لخّصلي أهم الأفكار، اشرح السؤال ده خطوة بخطوة، أو اعمل أسئلة مراجعة بالإجابات."></textarea>
+          <textarea class="input ai-prompt" id="ai-prompt" name="prompt" rows="4" maxlength="500" placeholder="اختياري: وضّح طلبك في حدود الملف، أو اختار طلب جاهز فوق."></textarea>
 
           <button class="btn ai-submit" type="submit">${icon("auto_awesome")} حلّل الملف</button>
 
@@ -111,10 +113,12 @@ window.CourseHub.features.aiAssistant = (() => {
   }
 
   function useAiPrompt(index) {
-    const prompt = promptPresets[index]?.prompt;
+    const preset = promptPresets[index];
+    const prompt = preset?.prompt;
     const field = document.querySelector("[data-ai-form] [name='prompt']");
     if (!prompt || !field) return;
     field.value = prompt;
+    field.form.elements.actionType.value = preset.actionType;
     field.focus();
   }
 
@@ -133,8 +137,7 @@ window.CourseHub.features.aiAssistant = (() => {
       return token;
     };
 
-    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label, url) =>
-      protect(`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`));
+    html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label) => protect(label));
     html = html.replace(/`([^`]+)`/g, (_, code) => protect(`<code dir="ltr">${code}</code>`));
     html = html.replace(/\*\*(.+?)\*\*|__(.+?)__/g, (_, stars, underscores) => `<strong>${stars || underscores}</strong>`);
     html = html.replace(/(^|\s)\*([^*\n]+)\*(?=\s|$)/g, "$1<em>$2</em>");
@@ -219,6 +222,7 @@ window.CourseHub.features.aiAssistant = (() => {
     event.preventDefault();
     const form = event.currentTarget;
     const file = form.elements.file.files?.[0];
+    const prompt = form.elements.prompt.value.trim();
     const extension = file?.name.split(".").pop()?.toLowerCase();
     const button = form.querySelector('button[type="submit"]');
     const resultPanel = form.querySelector("[data-ai-result]");
@@ -231,6 +235,14 @@ window.CourseHub.features.aiAssistant = (() => {
       utils.toast("الحد الأقصى لحجم الملف 10 ميجابايت.", "err");
       return;
     }
+    if (prompt.length > 500) {
+      utils.toast("الطلب طويل؛ خليه 500 حرف أو أقل.", "err");
+      return;
+    }
+    if (form.elements.actionType.value === "Custom" && !prompt) {
+      utils.toast("اختار طلب جاهز أو اكتب طلبك عن الملف.", "err");
+      return;
+    }
 
     resultPanel.hidden = true;
     utils.setLoading(button, true, "المساعد بيحلل الملف...");
@@ -238,7 +250,10 @@ window.CourseHub.features.aiAssistant = (() => {
       const result = await api.analyzeAiFile(new FormData(form));
       const answer = form.querySelector("[data-ai-answer]");
       answer.dataset.raw = result.answer || "مفيش نتيجة متاحة.";
-      answer.innerHTML = renderMarkdown(answer.dataset.raw);
+      const rendered = renderMarkdown(answer.dataset.raw);
+      answer.innerHTML = window.DOMPurify
+        ? window.DOMPurify.sanitize(rendered, { ALLOWED_TAGS: ["p", "h3", "h4", "h5", "strong", "em", "code", "pre", "hr", "ul", "ol", "li", "blockquote"], ALLOWED_ATTR: ["class", "dir"] })
+        : rendered;
       form.querySelector("[data-ai-model]").textContent = result.model || "";
       resultPanel.hidden = false;
     } catch (error) {
