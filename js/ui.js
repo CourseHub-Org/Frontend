@@ -99,7 +99,7 @@ window.CourseHub.ui = (() => {
           (route === "resources" && activeRoute === "file") ||
           (route === "subjects" && activeRoute === "subject");
         const href = route === "offline" ? "offline.html" : "#" + route;
-        return `<a href="${href}" class="nav-link${active ? " is-active" : ""}" ${active ? 'aria-current="page"' : ""}>${icon(symbol)}<span>${label}</span></a>`;
+        return `<a href="${href}" class="nav-link${active ? " is-active" : ""}" ${active ? 'aria-current="page"' : ""} onclick="CourseHub.ui.closeMobileNav()">${icon(symbol)}<span>${label}</span></a>`;
       })
       .join("");
 
@@ -126,16 +126,9 @@ window.CourseHub.ui = (() => {
           <div class="text-[11px] text-mu">مكتبتك الدراسية</div>
         </div>
       </a>
-      <div class="site-nav-shell">
-        <nav class="site-nav" aria-label="التنقل الرئيسي">${navHtml}</nav>
-        <button class="site-nav-scroll-button site-nav-scroll-button--start" type="button"
-          onclick="CourseHub.ui.scrollNav('right')" aria-label="تحريك شريط الأقسام ناحية اليمين" title="أقسام ناحية اليمين">
-          ${icon("chevron_right")}
-        </button>
-        <button class="site-nav-scroll-button site-nav-scroll-button--end" type="button"
-          onclick="CourseHub.ui.scrollNav('left')" aria-label="تحريك شريط الأقسام ناحية الشمال" title="أقسام ناحية الشمال">
-          ${icon("chevron_left")}
-        </button>
+      <div class="site-nav-shell" onclick="if(event.target===this)CourseHub.ui.closeMobileNav()">
+        <button class="mobile-menu-close" type="button" onclick="CourseHub.ui.closeMobileNav()" aria-label="إغلاق القائمة">${icon("close")}</button>
+        <nav id="site-navigation" class="site-nav" aria-label="التنقل الرئيسي">${navHtml}</nav>
       </div>
       <div class="site-header__actions">
         <button class="btn2 theme-toggle header-icon-action" type="button" onclick="App.toggleTheme()"
@@ -144,6 +137,10 @@ window.CourseHub.ui = (() => {
           ${icon(darkModeOn ? "light_mode" : "dark_mode")}
         </button>
         ${actions}
+        <button class="btn2 mobile-menu-toggle" type="button" onclick="CourseHub.ui.toggleMobileNav()"
+          aria-expanded="false" aria-controls="site-navigation" aria-label="فتح القائمة الجانبية" title="القائمة">
+          ${icon("menu")}
+        </button>
       </div>
     `;
   }
@@ -164,6 +161,30 @@ window.CourseHub.ui = (() => {
     const target = candidates[0]?.link;
     if (target) target.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
   }
+
+  function toggleMobileNav() {
+    const shell = document.querySelector(".site-nav-shell");
+    const toggle = document.querySelector(".mobile-menu-toggle");
+    if (!shell || !toggle) return;
+    const isOpen = shell.classList.toggle("is-open");
+    toggle.setAttribute("aria-expanded", String(isOpen));
+    toggle.setAttribute("aria-label", isOpen ? "إغلاق القائمة الجانبية" : "فتح القائمة الجانبية");
+    document.body.classList.toggle("mobile-nav-open", isOpen);
+  }
+
+  function closeMobileNav() {
+    const shell = document.querySelector(".site-nav-shell");
+    const toggle = document.querySelector(".mobile-menu-toggle");
+    if (!shell || !toggle || !shell.classList.contains("is-open")) return;
+    shell.classList.remove("is-open");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-label", "فتح القائمة الجانبية");
+    document.body.classList.remove("mobile-nav-open");
+  }
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeMobileNav();
+  });
 
   function paginate(items, requestedPage, size = 12) {
     const totalPages = Math.max(1, Math.ceil(items.length / size));
@@ -219,5 +240,5 @@ window.CourseHub.ui = (() => {
       </section>`;
   }
 
-  return { optionsHtml, field, passwordInput, pillsHtml, header, scrollNav, paginate, paginationHtml, pdfToolsHtml };
+  return { optionsHtml, field, passwordInput, pillsHtml, header, scrollNav, toggleMobileNav, closeMobileNav, paginate, paginationHtml, pdfToolsHtml };
 })();
