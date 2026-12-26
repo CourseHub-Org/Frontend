@@ -40,7 +40,7 @@ window.CourseHub.personalFiles = (() => {
               </div>
             </form>
           </details>`}
-          <button type="button" class="btn2 !text-er" data-remove-personal="${e(file.id)}">حذف النسخة الشخصية</button>
+          <button type="button" class="btn2 btn2--danger" data-remove-personal="${e(file.id)}">حذف النسخة الشخصية</button>
         </article>`;
       }).join("") : `<p class="text-mu">لسه مفيش ملفات شخصية على المتصفح ده.</p>`;
       list.querySelectorAll("[data-personal-form]").forEach(form => form.onsubmit = event => submit(event, form, host));

@@ -135,12 +135,12 @@ window.CourseHub.ui = (() => {
     const actions = store.isGuest()
       ? `
         <span class="text-xs font-semibold text-mu">وضع الضيف</span>
-        <button class="btn2 !py-1.5" onclick="App.logout()" aria-label="إنهاء وضع الضيف">إنهاء المعاينة</button>
+        <button class="btn2 btn2--danger !py-1.5" onclick="App.logout()" aria-label="إنهاء وضع الضيف">إنهاء المعاينة</button>
       `
       : user
         ? `
           <a href="#profile" class="btn2 header-icon-action" aria-label="ملفي الشخصي" title="ملفي الشخصي">${icon("person")}</a>
-          <button class="btn2 header-icon-action" onclick="App.logout()" aria-label="تسجيل الخروج" title="تسجيل الخروج">${icon("logout")}</button>
+          <button class="btn2 header-icon-action header-icon-action--danger" onclick="App.logout()" aria-label="تسجيل الخروج" title="تسجيل الخروج">${icon("logout")}</button>
         `
         : `<a href="#auth" class="btn !py-1.5" aria-label="تسجيل الدخول" title="تسجيل الدخول">${icon("login")}<span>تسجيل الدخول</span></a>`;
     const darkModeOn = document.documentElement.dataset.theme === "dark";

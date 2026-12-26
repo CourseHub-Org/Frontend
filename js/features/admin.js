@@ -124,7 +124,7 @@ window.CourseHub.features.admin = (() => {
                 <td>${sp.isActive === false ? `<span class="text-er">Inactive</span>` : `<span class="text-ok">Active</span>`}</td>
                 <td class="py-2"><div class="admin-row-actions">
                   <button class="btn2 !px-2 !py-1" onclick="App.editSpecialization('${sp.id}')">تعديل</button>
-                  <button class="btn2 !px-2 !py-1 !text-er" onclick="App.confirmDelete('specialization','${sp.id}',this)">حذف</button>
+                  <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.confirmDelete('specialization','${sp.id}',this)">حذف</button>
                 </div></td>
               </tr>`).join("")}
           </tbody></table>
@@ -177,7 +177,7 @@ window.CourseHub.features.admin = (() => {
                   <td>${e(store.subjectYear(subject))} / ${e(store.subjectTerm(subject))}</td>
                   <td class="py-2"><div class="admin-row-actions">
                     <button class="btn2 !px-2 !py-1" onclick="App.editSubject('${subject.id}')">تعديل</button>
-                    <button class="btn2 !px-2 !py-1 !text-er" onclick="App.confirmDelete('subject','${subject.id}',this)">حذف</button>
+                    <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.confirmDelete('subject','${subject.id}',this)">حذف</button>
                   </div></td>
                 </tr>`;
             }).join("")}
@@ -228,7 +228,7 @@ window.CourseHub.features.admin = (() => {
               <td class="py-2"><div class="admin-row-actions">
                 <button class="btn2 !px-2 !py-1" onclick="App.openFile('${resource.id}')">فتح</button>
                 <button class="btn2 !px-2 !py-1" onclick="App.editResourceMetadata('${resource.id}')">تعديل البيانات</button>
-                <button class="btn2 !px-2 !py-1 !text-er" onclick="App.confirmDelete('resource','${resource.id}',this)">حذف</button>
+                <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.confirmDelete('resource','${resource.id}',this)">حذف</button>
               </div></td>
             </tr>${editingResourceId === String(resource.id) ? renderResourceEditor(resource) : ""}`).join("")}
         </tbody></table>
@@ -277,10 +277,10 @@ window.CourseHub.features.admin = (() => {
               <span class="mono student-files-cell">${e(student.uploadedFileCount)}</span>
               <span class="student-status-cell">${student.isBanned ? "محظور" : student.isActive ? "نشط" : "موقوف"}</span>
               <span class="student-action-cell">
-                ${store.isSystemAdmin() ? `<button class="btn2 !px-2 !py-1 ${student.isBanned ? "!text-ok" : "!text-er"}" onclick="App.setManagedStudentBan('${e(student.id)}',${!student.isBanned},this)">${student.isBanned ? "رفع الحظر" : student.hasKnownIp ? "حظر الحساب وIP" : "حظر الحساب"}</button>` : ""}
-                <button class="btn2 !px-2 !py-1 ${student.isActive ? "!text-er" : "!text-ok"}" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${student.isActive ? "إيقاف" : "تفعيل"}</button>
+                ${store.isSystemAdmin() ? `<button class="btn2 !px-2 !py-1 ${student.isBanned ? "btn2--success" : "btn2--danger"}" onclick="App.setManagedStudentBan('${e(student.id)}',${!student.isBanned},this)">${student.isBanned ? "رفع الحظر" : student.hasKnownIp ? "حظر الحساب وIP" : "حظر الحساب"}</button>` : ""}
+                <button class="btn2 !px-2 !py-1 ${student.isActive ? "btn2--danger" : "btn2--success"}" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${student.isActive ? "إيقاف" : "تفعيل"}</button>
                 ${!store.isCohortAdmin() ? `<button class="btn2 !px-2 !py-1" onclick="App.promoteStudentToCohortAdmin('${e(student.studentCode)}',this)">ترقية</button>
-                <button class="btn2 !px-2 !py-1 !text-er" onclick="App.deleteManagedStudent('${e(student.id)}',this)">حذف نهائي</button>` : ""}
+                <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.deleteManagedStudent('${e(student.id)}',this)">حذف نهائي</button>` : ""}
               </span>
             </div>`).join("")}
           <p id="admin-student-search-empty" class="text-center text-mu py-5" hidden>لا يوجد طالب بهذا الكود.</p>
@@ -367,9 +367,9 @@ window.CourseHub.features.admin = (() => {
                 </div>
                 ${isCurrentUser ? `<p class="text-xs text-mu mt-3">لا يمكنك تغيير صلاحيات حسابك من هنا.</p>` : `<div class="mt-3 flex flex-wrap gap-2">
                   ${isSuperAdmin
-                    ? `<button class="btn2 !px-2 !py-1" type="button" onclick="App.demoteSystemAdminToCohortAdmin('${e(admin.id)}',this)">إرجاع لـ Cohort Admin</button>`
+                    ? `<button class="btn2 btn2--danger !px-2 !py-1" type="button" onclick="App.demoteSystemAdminToCohortAdmin('${e(admin.id)}',this)">إرجاع لـ Cohort Admin</button>`
                     : `<button class="btn2 !px-2 !py-1" type="button" onclick="App.promoteCohortAdminToSystemAdmin('${e(admin.id)}',this)">ترقية لـ Super Admin</button>
-                       <button class="btn2 !px-2 !py-1 !text-er" type="button" onclick="App.demoteCohortAdmin('${e(admin.id)}',this)">إزالة ترقية الأدمن</button>`}
+                       <button class="btn2 btn2--danger !px-2 !py-1" type="button" onclick="App.demoteCohortAdmin('${e(admin.id)}',this)">إزالة ترقية الأدمن</button>`}
                 </div>`}
               </article>`;
             }).join("")}

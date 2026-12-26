@@ -75,7 +75,7 @@ window.CourseHub.changes = (() => {
             ${r.resourceId && r.kind !== "Delete" && r.status === "Approved" ? `<a class="btn2" href="#file/${r.resourceId}">فتح الملف</a>` : ""}
             ${admin && r.status === "Pending" ? `<div class="flex flex-wrap gap-2">
               <button class="btn" data-review="${r.id}" data-approve="true">موافقة</button>
-              <button class="btn2 !text-er" data-review="${r.id}" data-approve="false">رفض بسبب</button></div>` : ""}
+              <button class="btn2 btn2--danger" data-review="${r.id}" data-approve="false">رفض بسبب</button></div>` : ""}
           </article>`).join("") : ""}
         ${!rows.length ? `<p class="text-mu">${admin ? `\u0645\u0641\u064a\u0634 ${status === "Pending" ? "\u0637\u0644\u0628\u0627\u062a \u0645\u0639\u0644\u0642\u0629" : status === "Approved" ? "\u0637\u0644\u0628\u0627\u062a \u0645\u062a\u0648\u0627\u0641\u0642 \u0639\u0644\u064a\u0647\u0627" : "\u0637\u0644\u0628\u0627\u062a \u0645\u0631\u0641\u0648\u0636\u0629"} \u062f\u0644\u0648\u0642\u062a\u064a.` : "\u0645\u0641\u064a\u0634 \u0637\u0644\u0628\u0627\u062a \u0644\u0633\u0647."}</p>` : ""}
         ${admin && data.totalPages > 1 ? `<div class="flex justify-center gap-2">

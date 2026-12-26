@@ -180,7 +180,7 @@ window.CourseHub.features.profile = (() => {
     const studentStatus = adminViewingStudent
       ? `<section class="profile-account-status card" aria-label="حالة حساب الطالب">
           <div><h2 class="font-bold text-p">حالة الحساب</h2><p class="text-sm ${managedStudent.isActive ? "text-ok" : "text-er"} mt-1">${managedStudent.isActive ? "الحساب نشط" : "الحساب محظور"}</p></div>
-          <button class="${managedStudent.isActive ? "btn2 !text-er" : "btn"}" type="button"
+          <button class="${managedStudent.isActive ? "btn2 btn2--danger" : "btn2 btn2--success"}" type="button"
             onclick="App.setStudentProfileActive('${e(managedStudent.id)}',${!managedStudent.isActive})">
             ${managedStudent.isActive ? "إيقاف الحساب" : "تفعيل الحساب"}
           </button>

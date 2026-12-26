@@ -133,7 +133,7 @@ window.CourseHub.features.resources = (() => {
           <p class="text-mu">اتأكد إن المشاركة متاحة لأي شخص لديه الرابط.</p>` : ""}
         <button class="btn" type="submit">حفظ التعديلات</button>
       </form></details>
-      <button class="btn2 !text-er" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">حذف الملف</button>`;
+      <button class="btn2 btn2--danger" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">حذف الملف</button>`;
   }
 
   async function saveOwnResource(event, id) {

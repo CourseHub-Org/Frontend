@@ -41,7 +41,7 @@ window.CourseHub.feedback = (() => {
           <label>أضف تعليقك وتقييمك <textarea class="input" name="review" maxlength="1000" rows="3" placeholder="اكتب رأيك أو تعليقك في الملف">${e(mine.review || "")}</textarea></label>
           <div class="flex flex-wrap gap-2">
             <button class="btn" type="submit">حفظ التقييم</button>
-            ${data.mine ? `<button type="button" class="btn2" data-remove>مسح تقييمي</button>` : ""}
+            ${data.mine ? `<button type="button" class="btn2 btn2--danger" data-remove>مسح تقييمي</button>` : ""}
           </div>
         </form>` : `<p><a class="btn2" href="#auth">سجّل الدخول عشان تقيّم أو تعمل لايك</a></p>`}
 
