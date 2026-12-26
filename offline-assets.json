@@ -3,7 +3,6 @@
   "manifest.webmanifest",
   "assets/pwa-icon-192.png",
   "assets/pwa-icon-512.png",
-  "assets/pwa-icon.svg",
   "offline.html",
   "css/offline.css",
   "js/offline-store.js",

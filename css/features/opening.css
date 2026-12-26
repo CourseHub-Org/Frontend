@@ -1,0 +1,153 @@
+.app-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(132deg, #071b42 0%, #0759c7 47%, #078bdb 76%, #08aee2 100%);
+  background-size: 220% 220%;
+  animation: opening-color-shift 9s ease-in-out infinite alternate;
+  transition: opacity .65s ease, visibility .65s ease;
+}
+
+.app-opening::before,
+.app-opening::after {
+  position: absolute;
+  content: "";
+  width: min(76vw, 34rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  filter: blur(74px);
+  opacity: .35;
+  pointer-events: none;
+}
+
+.app-opening::before {
+  top: -35%;
+  inset-inline-start: -24%;
+  background: #39cfff;
+  animation: opening-orbit-a 10s ease-in-out infinite alternate;
+}
+
+.app-opening::after {
+  bottom: -42%;
+  inset-inline-end: -22%;
+  background: #6f6bff;
+  animation: opening-orbit-b 12s ease-in-out infinite alternate;
+}
+
+.app-opening__mesh {
+  position: absolute;
+  inset: 0;
+  opacity: .12;
+  background-image: linear-gradient(rgba(255, 255, 255, .3) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, .3) 1px, transparent 1px);
+  background-size: 42px 42px;
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 75%);
+  pointer-events: none;
+}
+
+.app-opening__content {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: .45rem;
+  padding: 2rem;
+  text-align: center;
+}
+
+.app-opening__logo {
+  display: block;
+  width: clamp(9.5rem, 34vw, 13rem);
+  height: auto;
+  margin-bottom: .85rem;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 28px rgba(0, 20, 60, .3));
+  animation: opening-logo-enter 1.05s cubic-bezier(.2, .78, .22, 1) both;
+}
+
+.app-opening__brand {
+  font-family: "Cairo", "IBM Plex Sans Arabic", sans-serif;
+  font-size: clamp(2rem, 8vw, 3.15rem);
+  font-weight: 800;
+  letter-spacing: .015em;
+  line-height: 1.12;
+  text-shadow: 0 4px 22px rgba(0, 24, 76, .24);
+  animation: opening-copy-enter .7s .16s ease-out both;
+}
+
+.app-opening__tagline {
+  color: rgba(255, 255, 255, .82);
+  font-size: clamp(.95rem, 3.8vw, 1.15rem);
+  font-weight: 500;
+  animation: opening-copy-enter .7s .28s ease-out both;
+}
+
+.app-opening__loader {
+  width: 4.5rem;
+  height: 3px;
+  margin-top: 1.2rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .22);
+  animation: opening-copy-enter .7s .36s ease-out both;
+}
+
+.app-opening__loader span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: #fff;
+  animation: opening-loader 1s ease-in-out infinite;
+}
+
+.app-opening.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
+
+@keyframes opening-color-shift {
+  from { background-position: 0% 45%; }
+  to { background-position: 100% 55%; }
+}
+
+@keyframes opening-orbit-a {
+  from { transform: translate3d(0, 0, 0) scale(.92); }
+  to { transform: translate3d(12vw, 9vh, 0) scale(1.12); }
+}
+
+@keyframes opening-orbit-b {
+  from { transform: translate3d(0, 0, 0) scale(1.08); }
+  to { transform: translate3d(-10vw, -8vh, 0) scale(.9); }
+}
+
+@keyframes opening-logo-enter {
+  from { opacity: 0; transform: translateY(24px) scale(.78) rotate(-5deg); }
+  to { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+}
+
+@keyframes opening-copy-enter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes opening-loader {
+  from { transform: translateX(-145%); }
+  to { transform: translateX(245%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-opening,
+  .app-opening::before,
+  .app-opening::after,
+  .app-opening__logo,
+  .app-opening__brand,
+  .app-opening__tagline,
+  .app-opening__loader,
+  .app-opening__loader span {
+    animation: none;
+  }
+
+  .app-opening { transition-duration: .2s; }
+}

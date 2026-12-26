@@ -9,7 +9,6 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" type="image/webp" href="assets/coursehub-logo.webp?v=brand-3" />
   <link rel="icon" type="image/png" sizes="192x192" href="assets/pwa-icon-192.png" />
-  <link rel="icon" type="image/svg+xml" href="assets/pwa-icon.svg" />
   <link rel="apple-touch-icon" href="assets/pwa-icon-192.png" />
   <script>
     try {
@@ -67,6 +66,7 @@
   <!-- Split styles: base -> layout -> shared components -> features -> utilities -->
   <link rel="stylesheet" href="css/base.css?v=mobile-pwa-fix-2" />
   <link rel="stylesheet" href="css/layout.css?v=mobile-pwa-nav-2" />
+  <link rel="stylesheet" href="css/features/opening.css?v=coursehub-opening-1" />
 
   <!-- Shared components -->
   <link rel="stylesheet" href="css/components/cards.css?v=coursehub-brand-2" />
@@ -107,6 +107,15 @@
   <script src="https://accounts.google.com/gsi/client" async defer onload="window.CourseHub?.features?.googleAuth?.renderButton()"></script>
 </head>
 <body>
+  <div id="app-opening" class="app-opening" role="status" aria-label="جاري فتح CourseHub">
+    <div class="app-opening__mesh" aria-hidden="true"></div>
+    <div class="app-opening__content">
+      <img class="app-opening__logo" src="assets/pwa-icon-512.png" alt="" width="512" height="512" />
+      <div class="app-opening__brand">CourseHub</div>
+      <div class="app-opening__tagline">مكتبتك الدراسية</div>
+      <div class="app-opening__loader" aria-hidden="true"><span></span></div>
+    </div>
+  </div>
   <div class="winter-snow" aria-hidden="true"></div>
   <!-- ==================== HEADER ==================== -->
   <header class="site-header">
