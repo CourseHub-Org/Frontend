@@ -27,7 +27,7 @@ window.CourseHub.personalFiles = (() => {
         return `<article class="feedback-entry grid gap-3">
           <strong>${e(file.title)}</strong><span class="text-mu">${e(file.fileName)} · على الجهاز ده</span>
           ${file.pendingRequestId ? `<p class="text-mu">طلب النشر مستني مراجعة الأدمن. تابع حالته من طلباتي.</p>` : file.publishedId ? `<a class="btn2" href="#file/${e(file.publishedId)}">فتح النسخة المنشورة</a>` : `
-          <details><summary class="btn2">تعديل أو نشر للكل</summary>
+          <details><summary class="btn2 btn2--edit">تعديل أو نشر للكل</summary>
             <form class="grid gap-3 mt-3" data-personal-form data-id="${e(file.id)}">
               <label>العنوان <input class="input" name="title" required maxlength="55" value="${e(file.title)}"></label>
               <label>المادة <select class="input" name="subjectId" required>${subjects}</select></label>
@@ -35,7 +35,7 @@ window.CourseHub.personalFiles = (() => {
               <label>السنة الدراسية <input class="input" type="number" name="academicYear" min="2000" max="${new Date().getFullYear() + 1}" required value="${e(file.academicYear || new Date().getFullYear())}"></label>
               <label>وصف <textarea class="input" name="description" maxlength="1000">${e(file.description || "")}</textarea></label>
               <div class="flex flex-wrap gap-2">
-                <button class="btn2" type="submit" name="intent" value="save">حفظ التعديلات</button>
+                <button class="btn2 btn2--success" type="submit" name="intent" value="save">حفظ التعديلات</button>
                 <button class="btn" type="submit" name="intent" value="publish">نشر للكل</button>
               </div>
             </form>

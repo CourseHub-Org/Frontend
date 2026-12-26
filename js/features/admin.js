@@ -173,7 +173,7 @@ window.CourseHub.features.admin = (() => {
                 <td class="mono">${e(sp.code)}</td>
                 <td>${sp.isActive === false ? `<span class="text-er">Inactive</span>` : `<span class="text-ok">Active</span>`}</td>
                 <td class="py-2"><div class="admin-row-actions">
-                  <button class="btn2 !px-2 !py-1" onclick="App.editSpecialization('${sp.id}')">تعديل</button>
+                  <button class="btn2 btn2--edit !px-2 !py-1" onclick="App.editSpecialization('${sp.id}')">تعديل</button>
                   <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.confirmDelete('specialization','${sp.id}',this)">حذف</button>
                 </div></td>
               </tr>`).join("")}
@@ -226,7 +226,7 @@ window.CourseHub.features.admin = (() => {
                   <td>${e(sp?.code || "—")}</td>
                   <td>${e(store.subjectYear(subject))} / ${e(store.subjectTerm(subject))}</td>
                   <td class="py-2"><div class="admin-row-actions">
-                    <button class="btn2 !px-2 !py-1" onclick="App.editSubject('${subject.id}')">تعديل</button>
+                    <button class="btn2 btn2--edit !px-2 !py-1" onclick="App.editSubject('${subject.id}')">تعديل</button>
                     <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.confirmDelete('subject','${subject.id}',this)">حذف</button>
                   </div></td>
                 </tr>`;
@@ -277,7 +277,7 @@ window.CourseHub.features.admin = (() => {
               <td class="mono">${utils.formatFileSize(resource.fileSize)}</td>
               <td class="py-2"><div class="admin-row-actions">
                 <button class="btn2 !px-2 !py-1" onclick="App.openFile('${resource.id}')">فتح</button>
-                <button class="btn2 !px-2 !py-1" onclick="App.editResourceMetadata('${resource.id}')">تعديل البيانات</button>
+                <button class="btn2 btn2--edit !px-2 !py-1" onclick="App.editResourceMetadata('${resource.id}')">تعديل البيانات</button>
                 <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.confirmDelete('resource','${resource.id}',this)">حذف</button>
               </div></td>
             </tr>${editingResourceId === String(resource.id) ? renderResourceEditor(resource) : ""}`).join("")}
@@ -701,7 +701,7 @@ window.CourseHub.features.admin = (() => {
       ${ui.field("المادة", `<select class="input" name="subjectId" required>${subjects}</select>`)}
       ${ui.field("السنة الدراسية", `<input class="input" type="number" name="academicYear" min="2000" max="${academicYearMax}" step="1" inputmode="numeric" value="${e(utils.formatAcademicYear(resource.academicYear))}">`)}
       <div class="md:col-span-2">${ui.field("الوصف", `<textarea class="input" name="description" rows="2" maxlength="1000">${e(resource.description || "")}</textarea>`)}</div>
-      <div class="md:col-span-2 flex gap-2"><button class="btn2" type="submit">حفظ التعديلات</button><button class="btn2" type="button" onclick="App.cancelResourceMetadataEdit()">إلغاء</button></div>
+      <div class="md:col-span-2 flex gap-2"><button class="btn2 btn2--success" type="submit">حفظ التعديلات</button><button class="btn2" type="button" onclick="App.cancelResourceMetadataEdit()">إلغاء</button></div>
     </form></td></tr>`;
   }
 

@@ -212,14 +212,14 @@ html[data-theme="dark"] .offline-btn--secondary {
 }
 
 .offline-btn--danger {
-  background: transparent;
-  color: var(--color-error);
-  border-color: var(--color-outline);
+  background: #c62828;
+  color: #fff;
+  border-color: #c62828;
 }
 
 .offline-btn--danger:hover {
-  background: rgba(198, 40, 40, 0.08);
-  border-color: var(--color-error);
+  background: #a61f1f;
+  border-color: #a61f1f;
 }
 
 .offline-btn--icon {
