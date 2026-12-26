@@ -349,11 +349,23 @@ window.CourseHub.features.subjects = (() => {
       if (trigger) trigger.setAttribute("aria-expanded", String(isCurrent));
       if (menu) {
         menu.hidden = !isCurrent;
+        menu.style.left = "";
+        menu.style.right = "";
+        menu.style.insetInlineStart = "";
+        menu.style.insetInlineEnd = "";
         if (isCurrent) {
-          const rect = menu.getBoundingClientRect();
-          if (rect.left < 12 || rect.right > window.innerWidth - 12) {
-            wrap.classList.add("is-align-end");
+          const viewportW = document.documentElement.clientWidth || window.innerWidth;
+          const edgeGap = 12;
+          const wrapRect = wrap.getBoundingClientRect();
+          const menuWidth = menu.offsetWidth;
+          let desiredLeft = wrapRect.right - menuWidth;
+          if (desiredLeft < edgeGap) desiredLeft = wrapRect.left;
+          if (desiredLeft + menuWidth > viewportW - edgeGap) {
+            desiredLeft = viewportW - menuWidth - edgeGap;
           }
+          if (desiredLeft < edgeGap) desiredLeft = edgeGap;
+          menu.style.right = "auto";
+          menu.style.left = `${Math.round(desiredLeft - wrapRect.left)}px`;
         }
       }
     });

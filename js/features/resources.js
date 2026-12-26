@@ -21,8 +21,41 @@ window.CourseHub.features.resources = (() => {
   let resourceSubjectMatches = [];
   let previewUrl = null;
   let fileSequence = 0;
+  let openResourceFilterMenu = null;
+  let resourceSubjectSearchQuery = "";
+
+  function closeResourceFilterMenus(restoreFocus = false) {
+    if (!openResourceFilterMenu) return;
+    const prevKey = openResourceFilterMenu;
+    openResourceFilterMenu = null;
+    document.querySelectorAll("#resources-filters .subject-filter").forEach((wrap) => {
+      const key = wrap.getAttribute("data-filter-menu");
+      const trigger = wrap.querySelector(".subject-filter__trigger");
+      const menu = wrap.querySelector(".subject-filter__menu");
+      wrap.classList.remove("is-open", "is-align-end");
+      if (trigger) trigger.setAttribute("aria-expanded", "false");
+      if (menu) menu.hidden = true;
+      if (restoreFocus && key === prevKey) trigger?.focus();
+    });
+  }
+
+  document.addEventListener("click", (event) => {
+    if (openResourceFilterMenu && !event.target.closest?.("#resources-filters .subject-filter")) {
+      closeResourceFilterMenus();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && openResourceFilterMenu) {
+      event.preventDefault();
+      closeResourceFilterMenus(true);
+    }
+  });
+
   window.addEventListener("hashchange", () => {
     fileSequence++;
+    openResourceFilterMenu = null;
+    resourceSubjectSearchQuery = "";
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = null;
   });
@@ -436,36 +469,214 @@ window.CourseHub.features.resources = (() => {
     `;
   }
 
-  function render() {
+  function resourceFilterDropdownHtml(key, label, allLabel, options, currentValue) {
+    const items = [{ value: "all", label: allLabel }, ...options];
+    const selected = items.find((item) => String(item.value) === String(currentValue)) || items[0];
+    const isFiltered = String(currentValue) !== "all";
+    const isOpen = openResourceFilterMenu === key;
+    const menuId = `resource-filter-menu-${key}`;
+
+    return `
+      <div class="subject-filter ${isOpen ? "is-open" : ""}" data-filter-menu="${e(key)}">
+        <button type="button"
+          class="subject-filter__trigger ${isFiltered ? "is-active" : ""}"
+          aria-expanded="${isOpen ? "true" : "false"}"
+          aria-haspopup="listbox"
+          aria-controls="${menuId}"
+          onclick="App.toggleResourceFilterMenu('${e(key)}')">
+          <span class="subject-filter__label">${e(label)}${isFiltered ? `<span class="subject-filter__selected">${e(selected.badge || selected.label)}</span>` : ""}</span>
+          <span class="subject-filter__chevron" aria-hidden="true">${icon("expand_more")}</span>
+        </button>
+        <div id="${menuId}" class="subject-filter__menu" role="listbox" aria-label="${e(label)}" ${isOpen ? "" : "hidden"}>
+          ${items.map((item) => {
+            const active = String(currentValue) === String(item.value);
+            return `
+              <button type="button"
+                class="subject-filter__option ${active ? "is-active" : ""}"
+                role="option"
+                aria-selected="${active ? "true" : "false"}"
+                onclick="App.selectResourceFilter('${e(key)}','${e(item.value)}')">
+                <span class="subject-filter__option-text">
+                  <span class="subject-filter__option-label">${e(item.label)}</span>
+                  ${item.subtitle ? `<span class="subject-filter__option-sub">${e(item.subtitle)}</span>` : ""}
+                </span>
+                ${active ? `<span class="subject-filter__check" aria-hidden="true">${icon("check")}</span>` : ""}
+              </button>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  }
+
+  function resourceSubjectDropdownOptionsHtml(query = "") {
+    const subjects = store.getState().subjects || [];
+    const currentId = String(store.resourceFilters.subjectId || "all");
+    const matches = query.trim()
+      ? smartSearch(query, subjects, (subject) => [subject.name, subject.code || ""])
+      : [...subjects].sort((a, b) => String(a.name).localeCompare(String(b.name), "ar"));
+
+    const allActive = currentId === "all";
+    const allButton = `
+      <button type="button"
+        class="subject-filter__option ${allActive ? "is-active" : ""}"
+        role="option"
+        aria-selected="${allActive ? "true" : "false"}"
+        onclick="App.selectResourceFilter('subjectId','all')">
+        <span class="subject-filter__option-text">
+          <span class="subject-filter__option-label">كل المواد</span>
+        </span>
+        ${allActive ? `<span class="subject-filter__check" aria-hidden="true">${icon("check")}</span>` : ""}
+      </button>
+    `;
+
+    if (!matches.length && query.trim()) {
+      return `${allButton}<div class="subject-filter__empty">لا توجد مادة مطابقة</div>`;
+    }
+
+    return allButton + matches.map((subject) => {
+      const active = String(subject.id) === currentId;
+      return `
+        <button type="button"
+          class="subject-filter__option ${active ? "is-active" : ""}"
+          role="option"
+          aria-selected="${active ? "true" : "false"}"
+          onclick="App.selectResourceFilter('subjectId','${e(subject.id)}')">
+          <span class="subject-filter__option-text">
+            <span class="subject-filter__option-label">${e(subject.name)}</span>
+            ${subject.code ? `<span class="subject-filter__option-sub">${e(subject.code)}</span>` : ""}
+          </span>
+          ${active ? `<span class="subject-filter__check" aria-hidden="true">${icon("check")}</span>` : ""}
+        </button>
+      `;
+    }).join("");
+  }
+
+  function resourceSubjectDropdownHtml() {
     const state = store.getState();
+    const currentId = String(store.resourceFilters.subjectId || "all");
+    const selectedSubject = currentId === "all"
+      ? null
+      : state.subjects.find((subject) => String(subject.id) === currentId);
+    const isFiltered = Boolean(selectedSubject) || currentId !== "all";
+    const badge = selectedSubject ? (selectedSubject.code || selectedSubject.name) : "";
+    const isOpen = openResourceFilterMenu === "subjectId";
+    const menuId = "resource-filter-menu-subjectId";
+
+    return `
+      <div class="subject-filter ${isOpen ? "is-open" : ""}" data-filter-menu="subjectId">
+        <button type="button"
+          class="subject-filter__trigger ${isFiltered ? "is-active" : ""}"
+          aria-expanded="${isOpen ? "true" : "false"}"
+          aria-haspopup="listbox"
+          aria-controls="${menuId}"
+          onclick="App.toggleResourceFilterMenu('subjectId')">
+          <span class="subject-filter__label">المادة${isFiltered && badge ? `<span class="subject-filter__selected">${e(badge)}</span>` : ""}</span>
+          <span class="subject-filter__chevron" aria-hidden="true">${icon("expand_more")}</span>
+        </button>
+        <div id="${menuId}" class="subject-filter__menu subject-filter__menu--searchable" role="listbox" aria-label="المادة" ${isOpen ? "" : "hidden"}>
+          <div class="subject-filter__search-wrap">
+            <input id="resource-subject-search"
+              type="search"
+              class="subject-filter__search"
+              autocomplete="off"
+              placeholder="ابحث باسم المادة أو كودها..."
+              value="${e(resourceSubjectSearchQuery)}"
+              oninput="App.filterResourceSubjectMenu(this.value)"
+              onclick="event.stopPropagation()">
+          </div>
+          <div id="resource-filter-subject-options" class="subject-filter__options">
+            ${resourceSubjectDropdownOptionsHtml(resourceSubjectSearchQuery)}
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderResourceFiltersBar() {
+    const filters = store.resourceFilters;
+    const deptItems = store.getUniqueSpecializations().map((sp) => ({
+      value: sp.id,
+      label: sp.code,
+      subtitle: sp.name && sp.name !== sp.code ? sp.name : "",
+    }));
+    const yearItems = config.YEARS.map((value) => ({ value, label: value }));
+    const termItems = config.TERMS.map((value) => ({ value, label: value }));
+    const categoryItems = config.CATEGORIES.map((item) => ({ value: item.value, label: item.label }));
+    const hasActive =
+      filters.dept !== "all" ||
+      filters.year !== "all" ||
+      filters.term !== "all" ||
+      filters.subjectId !== "all" ||
+      filters.category !== "all";
+
+    return `
+      ${resourceFilterDropdownHtml("dept", "تخصصات", "كل التخصصات", deptItems, filters.dept)}
+      ${resourceFilterDropdownHtml("year", "السنة الدراسية", "كل السنوات", yearItems, filters.year)}
+      ${resourceFilterDropdownHtml("term", "الفصل الدراسي", "كل الفصول", termItems, filters.term)}
+      ${resourceSubjectDropdownHtml()}
+      ${resourceFilterDropdownHtml("category", "النوع", "كل الأنواع", categoryItems, filters.category)}
+      ${hasActive ? `<button type="button" class="subject-filter__reset" onclick="App.resetResourceFilters()">${icon("close")} مسح الفلاتر</button>` : ""}
+    `;
+  }
+
+  function toggleResourceFilterMenu(key) {
+    const nextOpen = openResourceFilterMenu === key ? null : key;
+    openResourceFilterMenu = nextOpen;
+    document.querySelectorAll("#resources-filters .subject-filter").forEach((wrap) => {
+      const isCurrent = wrap.getAttribute("data-filter-menu") === nextOpen;
+      const trigger = wrap.querySelector(".subject-filter__trigger");
+      const menu = wrap.querySelector(".subject-filter__menu");
+      wrap.classList.toggle("is-open", isCurrent);
+      wrap.classList.remove("is-align-end");
+      if (trigger) trigger.setAttribute("aria-expanded", String(isCurrent));
+      if (menu) {
+        menu.hidden = !isCurrent;
+        menu.style.left = "";
+        menu.style.right = "";
+        menu.style.insetInlineStart = "";
+        menu.style.insetInlineEnd = "";
+        if (isCurrent) {
+          const viewportW = document.documentElement.clientWidth || window.innerWidth;
+          const edgeGap = 12;
+          const wrapRect = wrap.getBoundingClientRect();
+          const menuWidth = menu.offsetWidth;
+          let desiredLeft = wrapRect.right - menuWidth;
+          if (desiredLeft < edgeGap) desiredLeft = wrapRect.left;
+          if (desiredLeft + menuWidth > viewportW - edgeGap) {
+            desiredLeft = viewportW - menuWidth - edgeGap;
+          }
+          if (desiredLeft < edgeGap) desiredLeft = edgeGap;
+          menu.style.right = "auto";
+          menu.style.left = `${Math.round(desiredLeft - wrapRect.left)}px`;
+          if (key === "subjectId") {
+            const input = menu.querySelector("#resource-subject-search");
+            queueMicrotask(() => input?.focus());
+          }
+        }
+      }
+    });
+  }
+
+  function filterResourceSubjectMenu(query) {
+    resourceSubjectSearchQuery = String(query ?? "");
+    const list = document.getElementById("resource-filter-subject-options");
+    if (list) list.innerHTML = resourceSubjectDropdownOptionsHtml(resourceSubjectSearchQuery);
+  }
+
+  function selectResourceFilter(key, value) {
+    openResourceFilterMenu = null;
+    if (key === "subjectId") resourceSubjectSearchQuery = "";
+    setResourceFilter(key, value);
+    const bar = document.getElementById("resources-filters");
+    if (bar) bar.innerHTML = renderResourceFiltersBar();
+  }
+
+  function render() {
     const filters = store.resourceFilters;
     const filtered = store.getFilteredResources(searchResults ?? undefined);
     const result = ui.paginate(filtered, resourcePage);
     resourcePage = result.page;
-
-    const deptOptions = ui.optionsHtml(
-      [{ value: "all", label: "كل التخصصات" }, ...store.getUniqueSpecializations().map((sp) => ({ value: sp.id, label: sp.code }))],
-      filters.dept
-    );
-    const yearOptions = ui.optionsHtml(
-      ["all", ...config.YEARS].map((value) => ({ value, label: value === "all" ? "كل السنوات" : value })),
-      filters.year
-    );
-    const termOptions = ui.optionsHtml(
-      ["all", ...config.TERMS].map((value) => ({ value, label: value === "all" ? "كل الفصول" : value })),
-      filters.term
-    );
-    const selectedSubject = filters.subjectId === "all"
-      ? null
-      : state.subjects.find((subject) => String(subject.id) === String(filters.subjectId));
-    const subjectFilterValue = selectedSubject
-      ? `${selectedSubject.code ? selectedSubject.code + " · " : ""}${selectedSubject.name}`
-      : "";
-    const subjectFilterPlaceholder = selectedSubject ? "ابحث عن مادة أخرى..." : "كل المواد — ابحث باسم المادة";
-    const categoryOptions = ui.optionsHtml(
-      [{ value: "all", label: "كل الأنواع" }, ...config.CATEGORIES],
-      filters.category
-    );
 
     return `
       <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
@@ -479,20 +690,8 @@ window.CourseHub.features.resources = (() => {
         </div>
       </div>
 
-      <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-5">
-        ${ui.field("التخصص", `<select class="input" onchange="App.setResourceFilter('dept',this.value)">${deptOptions}</select>`)}
-        ${ui.field("السنة", `<select class="input" onchange="App.setResourceFilter('year',this.value)">${yearOptions}</select>`)}
-        ${ui.field("الفصل", `<select class="input" onchange="App.setResourceFilter('term',this.value)">${termOptions}</select>`)}
-        ${ui.field("المادة", `
-          <div class="resource-subject-picker">
-            <input id="resource-subject-search" class="input" type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" autocomplete="off"
-              value="${e(subjectFilterValue)}" placeholder="${subjectFilterPlaceholder}"
-              oninput="App.suggestResourceSubject(this,this.value)" onfocus="App.suggestResourceSubject(this,this.value)"
-              onkeydown="if(event.key==='Escape'){this.closest('.resource-subject-picker').querySelector('.smart-list').hidden=true;this.setAttribute('aria-expanded','false')}">
-            <button type="button" class="smart-toggle" aria-label="عرض المواد" onclick="App.toggleResourceSubjectOptions()">${icon("expand_more")}</button>
-            <ul class="smart-list" role="listbox" hidden></ul>
-          </div>`)}
-        ${ui.field("النوع", `<select class="input" onchange="App.setResourceFilter('category',this.value)">${categoryOptions}</select>`)}
+      <div id="resources-filters" class="subjects-filters mb-5" role="group" aria-label="تصفية الملفات">
+        ${renderResourceFiltersBar()}
       </div>
 
       <div id="resources-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -582,6 +781,8 @@ window.CourseHub.features.resources = (() => {
     searchSequence += 1;
     resourcePage = 1;
     searchResults = null;
+    openResourceFilterMenu = null;
+    resourceSubjectSearchQuery = "";
     store.resetResourceFilters();
     utils.refresh();
     try {
@@ -634,6 +835,9 @@ window.CourseHub.features.resources = (() => {
     resourceCard,
     actions: {
       setResourceFilter,
+      toggleResourceFilterMenu,
+      selectResourceFilter,
+      filterResourceSubjectMenu,
       setResourcePage,
       resetResourceFilters,
       openFile,

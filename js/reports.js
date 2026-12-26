@@ -24,11 +24,7 @@ window.CourseHub.reports = (() => {
       <form class="grid gap-3">
         <h2 class="text-xl font-bold">إبلاغ عن ملف</h2>
         <p class="text-mu">${e(title)}</p>
-        <label>سبب البلاغ <select class="input" name="reason" required>
-          <option value="">اختار السبب</option>
-          ${Object.entries(reasons).map(([value, label]) => `<option value="${value}">${label}</option>`).join("")}
-        </select></label>
-        <label>تفاصيل البلاغ <textarea class="input" name="details" required maxlength="1000" rows="4" placeholder="اشرح المشكلة عشان الأدمن يقدر يراجعها"></textarea></label>
+        <label>سبب البلاغ <textarea class="input" name="details" required maxlength="1000" rows="4" placeholder="اكتب سبب البلاغ والمشكلة عشان الأدمن يقدر يراجعها"></textarea></label>
         <div class="flex flex-wrap gap-2">
           <button class="btn" type="submit">${icon("flag")} إرسال البلاغ</button>
           <button class="btn2" type="button" data-close>إلغاء</button>
@@ -46,7 +42,7 @@ window.CourseHub.reports = (() => {
       utils.setLoading(button, true, "جارٍ الإرسال...");
       try {
         await api.request(`/api/resources/${encodeURIComponent(id)}/reports`, {
-          method: "POST", body: { reason: form.elements.reason.value, details }
+          method: "POST", body: { reason: "Other", details }
         });
         dialog.close();
         utils.toast("البلاغ وصل للأدمنز", "ok");
@@ -78,8 +74,8 @@ window.CourseHub.reports = (() => {
               <a class="font-bold text-p" href="#file/${r.resourceId}">${e(r.resourceTitle)}</a>
               <span class="tag">${e(statuses[r.status] || r.status)}</span>
             </div>
-            <p><strong>السبب</strong> · ${e(reasons[r.reason] || r.reason)}</p>
-            <p class="feedback-review"><strong>التفاصيل</strong> · ${e(r.details)}</p>
+            ${r.reason && r.reason !== "Other" ? `<p><strong>السبب</strong> · ${e(reasons[r.reason] || r.reason)}</p>` : ""}
+            <p class="feedback-review"><strong>${r.reason && r.reason !== "Other" ? "التفاصيل" : "سبب البلاغ"}</strong> · ${e(r.details)}</p>
             <p class="text-mu">المبلّغ · ${e(r.reporter)} · ${e((r.createdAt || "").slice(0, 10))}</p>
             <div class="flex flex-wrap gap-2">
               ${["Accepted", "Dismissed", "Pending"].filter(s => s !== r.status).map(s =>
