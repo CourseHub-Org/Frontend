@@ -160,7 +160,7 @@ window.CourseHub.features.upload = (() => {
     return `
       <div class="max-w-2xl mx-auto">
         <h1 class="text-2xl font-extrabold mb-1">رفع ملف جديد</h1>
-        <p class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML أو صور JPG وPNG وWEBP. الحد الأقصى للملف 3 ميجابايت، ولكل حساب مساحة رفع إجمالية 50 ميجابايت.</p>
+        <p id="file-accept-note" class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML أو صور JPG وPNG وWEBP. الحد الأقصى للملف 3 ميجابايت، ولكل حساب مساحة رفع إجمالية 50 ميجابايت.</p>
 
         <form class="upload-form card grid" onsubmit="App.submitUpload(event)">
           <section class="upload-source-step" aria-labelledby="upload-source-title">
@@ -172,20 +172,22 @@ window.CourseHub.features.upload = (() => {
             ${ui.field("عنوان الملف", `<input class="input" name="title" required maxlength="55" placeholder="مثال: ملخص الفصل الأول"><p class="upload-hint mt-1">الحد الأقصى للعنوان 55 حرفًا.</p>`)}
             ${ui.field("مكان الملف", `<select class="input" name="visibility" onchange="App.toggleUploadVisibility(this)">
               <option value="public">نشر للكل</option>
-              <option value="local">ليّ بس على الجهاز ده</option>
+              <option value="local">ملف شخصي (محفوظ في المتصفح)</option>
             </select><p class="upload-hint mt-2">الملف الشخصي هيتحفظ في المتصفح ده بس ومش هيتنشر. أي حد بيستخدم نفس المتصفح يقدر يشوف ملفات آخر حساب محفوظ.</p>`)}
           </div>
 
-          <div class="upload-details-fields">
+          <div class="upload-metadata-grid">
             ${ui.field(
               "اسم المادة (بحث ذكي)",
               `${smartInput({ kind: "subject", name: "subjectSearch", placeholder: "ابدأ بكتابة اسم المادة أو كودها…", required: true, value: preselectedLabel })}
                <input type="hidden" name="subjectId" value="${e(preselected ? preselected.id : "")}">`
             )}
-            ${ui.field("النوع", `<select class="input" name="category" data-upload-category required>${categoryOptions}</select>`)}
-            ${ui.field("السنة الدراسية", `<input class="input" type="number" name="academicYear" required min="2000" max="${academicYearMax}" step="1" inputmode="numeric" placeholder="مثال: 2026">`)}
+            <div class="upload-details-fields">
+              ${ui.field("النوع", `<select class="input" name="category" data-upload-category required>${categoryOptions}</select>`)}
+              ${ui.field("السنة الدراسية", `<input class="input" type="number" name="academicYear" required min="2000" max="${academicYearMax}" step="1" inputmode="numeric" placeholder="مثال: 2026">`)}
+            </div>
           </div>
-          ${ui.field("وصف (اختياري)", `<textarea class="input" name="description" rows="3" maxlength="1000" placeholder="وصف مختصر للملف"></textarea>`)}
+          ${ui.field("وصف (اختياري)", `<textarea class="input" name="description" rows="2" maxlength="1000" placeholder="وصف مختصر للملف"></textarea>`)}
           <button class="btn justify-center" type="submit">${icon("upload")} حفظ المحتوى</button>
         </form>
       </div>
@@ -201,9 +203,13 @@ window.CourseHub.features.upload = (() => {
         <button class="upload-source-choice is-active" type="button" data-upload-source-choice="file" aria-pressed="true" onclick="App.toggleUploadSource(this)">${icon("upload_file")} رفع ملف من الجهاز</button>
         <button class="upload-source-choice" type="button" data-upload-source-choice="drive" aria-pressed="false" onclick="App.toggleUploadSource(this)">${icon("add_to_drive")} رابط Google Drive</button>
       </div>
-      <label class="upload-source-panel" data-upload-file>${icon("cloud_upload")}<span>اضغط لاختيار ملف (PDF, HTML, PNG, JPG, WEBP)</span><input class="input" name="file" type="file" accept=".pdf,.html,.htm,.jpg,.jpeg,.png,.webp" required></label>
+      <label class="upload-source-panel" data-upload-file>
+        <span class="upload-source-file-copy">${icon("cloud_upload")}<span data-upload-file-name>اضغط لاختيار ملف (PDF, HTML, PNG, JPG, WEBP)</span></span>
+        <span class="upload-file-button">اختيار ملف</span>
+        <input name="file" type="file" accept=".pdf,.html,.htm,.jpg,.jpeg,.png,.webp" required onchange="App.updateUploadFileName(this)">
+      </label>
       <div data-upload-drive hidden>
-        <label>رابط Google Drive <input class="input" name="driveUrl" type="url" placeholder="https://drive.google.com/..." disabled></label>
+        <label>رابط Google Drive <input class="input" name="driveUrl" type="url" dir="ltr" placeholder="https://drive.google.com/..." disabled></label>
         <p class="upload-hint mt-2">اتأكد إن إعداد المشاركة في Google Drive هو Anyone with the link عشان باقي الطلبة يقدروا يفتحوا الرابط.</p>
       </div>`;
   }
@@ -220,25 +226,35 @@ window.CourseHub.features.upload = (() => {
       button.setAttribute("aria-pressed", String(active));
     });
     const category = form.querySelector("[data-upload-category]");
-    const materialOption = category.querySelector('option[value="Material"]');
-    if (drive && !materialOption) {
-      category.add(new Option("ماتيريال", "Material"));
-    } else if (!drive && materialOption) {
-      if (category.value === "Material") category.value = "";
-      materialOption.remove();
+    if (category) {
+      const materialOption = category.querySelector('option[value="Material"]');
+      if (drive && !materialOption) {
+        category.add(new Option("ماتيريال", "Material"));
+      } else if (!drive && materialOption) {
+        if (category.value === "Material") category.value = "";
+        materialOption.remove();
+      }
     }
     form.querySelector("[data-upload-file]").hidden = drive;
     form.querySelector("[data-upload-drive]").hidden = !drive;
+    const fileAcceptNote = form.querySelector("#file-accept-note");
+    if (fileAcceptNote) fileAcceptNote.hidden = drive;
     form.elements.file.required = !drive;
     form.elements.file.disabled = drive;
     form.elements.driveUrl.required = drive;
     form.elements.driveUrl.disabled = !drive;
   }
 
+  function updateUploadFileName(input) {
+    const name = input.form.querySelector("[data-upload-file-name]");
+    if (name) name.textContent = input.files?.[0]?.name || "اضغط لاختيار ملف (PDF, HTML, PNG, JPG, WEBP)";
+  }
+
   function toggleUploadVisibility(select) {
     const source = select.form.elements.sourceType;
     const localOnly = select.value === "local";
     source.querySelector('option[value="drive"]').disabled = localOnly;
+    select.form.querySelector('[data-upload-source-choice="drive"]').disabled = localOnly;
     if (localOnly && source.value === "drive") {
       source.value = "file";
       toggleUploadSource(source);
@@ -468,6 +484,6 @@ window.CourseHub.features.upload = (() => {
   return {
     render,
     sourceFields,
-    actions: { submitUpload, toggleUploadSource, toggleUploadVisibility },
+    actions: { submitUpload, toggleUploadSource, toggleUploadVisibility, updateUploadFileName },
   };
 })();
