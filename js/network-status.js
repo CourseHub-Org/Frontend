@@ -6,7 +6,7 @@
   function showOffline() {
     clearTimeout(hideTimer);
     banner.classList.remove("network-status--online");
-    banner.innerHTML = '<span class="network-status__dot" aria-hidden="true"></span><span>أنت غير متصل بالإنترنت. الملفات المحفوظة تفضل متاحة.</span><a href="offline.html">فتح ملفاتي أوفلاين</a>';
+    banner.innerHTML = '<span class="i network-status__icon" aria-hidden="true">wifi_off</span><span>أنت غير متصل بالإنترنت</span><a href="offline.html">ملفاتي أوفلاين</a>';
     banner.hidden = false;
     banner.dataset.wasOffline = "true";
   }

@@ -35,21 +35,29 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: .6rem;
-  padding: .55rem 1rem;
-  border-bottom: 1px solid rgba(255, 255, 255, .16);
+  gap: .55rem;
+  width: fit-content;
+  max-width: calc(100% - 1.25rem);
+  margin: .55rem auto 0;
+  padding: .48rem .9rem;
+  border: 1px solid rgba(255, 255, 255, .18);
+  border-radius: 999px;
   background: linear-gradient(100deg, #a91f2a, #c62828 58%, #a91f2a);
   color: #fff;
-  font-size: .8rem;
+  font-size: .76rem;
   font-weight: 650;
   text-align: center;
   box-shadow: 0 6px 18px rgba(110, 20, 30, .15);
 }
 
 .network-status[hidden] { display: none; }
-.network-status__dot { width: .48rem; height: .48rem; flex: 0 0 auto; border-radius: 50%; background: #ffd1a1; box-shadow: 0 0 0 .2rem rgba(255, 209, 161, .16); }
-.network-status a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.network-status__icon { font-size: 1rem; }
+.network-status a { color: #fff; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 .network-status--online { background: linear-gradient(100deg, #147447, #168553 58%, #147447); }
+
+@media (max-width: 520px) {
+  .network-status { gap: .4rem; padding: .42rem .72rem; font-size: .7rem; }
+}
 
 @media (min-width: 768px) {
   .site-header__inner {
