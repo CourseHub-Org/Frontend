@@ -34,12 +34,13 @@ window.CourseHub.features.googleAuth = (() => {
     if (setupNote) setupNote.hidden = true;
     host.innerHTML = "";
     const isRegister = window.CourseHub.store.authTab.get() === "register";
+    const isDark = document.documentElement.dataset.theme === "dark";
     window.google.accounts.id.renderButton(host, {
       type: "standard",
-      theme: "outline",
+      theme: isDark ? "filled_black" : "outline",
       size: "large",
       text: isRegister ? "signup_with" : "signin_with",
-      shape: "rectangular",
+      shape: "pill",
       locale: "ar",
       width: Math.max(220, Math.floor(host.getBoundingClientRect().width || 360)),
     });
