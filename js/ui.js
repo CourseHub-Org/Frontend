@@ -126,7 +126,17 @@ window.CourseHub.ui = (() => {
           <div class="text-[11px] text-mu">مكتبتك الدراسية</div>
         </div>
       </a>
-      <nav class="site-nav" aria-label="التنقل الرئيسي">${navHtml}</nav>
+      <div class="site-nav-shell">
+        <nav class="site-nav" aria-label="التنقل الرئيسي">${navHtml}</nav>
+        <button class="site-nav-scroll-button site-nav-scroll-button--start" type="button"
+          onclick="CourseHub.ui.scrollNav('right')" aria-label="تحريك شريط الأقسام ناحية اليمين" title="أقسام ناحية اليمين">
+          ${icon("chevron_right")}
+        </button>
+        <button class="site-nav-scroll-button site-nav-scroll-button--end" type="button"
+          onclick="CourseHub.ui.scrollNav('left')" aria-label="تحريك شريط الأقسام ناحية الشمال" title="أقسام ناحية الشمال">
+          ${icon("chevron_left")}
+        </button>
+      </div>
       <div class="site-header__actions">
         <button class="btn2 theme-toggle header-icon-action" type="button" onclick="App.toggleTheme()"
           aria-pressed="${darkModeOn}" aria-label="${darkModeOn ? "التبديل إلى الوضع الفاتح" : "التبديل إلى الوضع الداكن"}"
@@ -136,6 +146,23 @@ window.CourseHub.ui = (() => {
         ${actions}
       </div>
     `;
+  }
+
+  function scrollNav(direction) {
+    const nav = document.querySelector(".site-nav");
+    if (!nav) return;
+
+    const navRect = nav.getBoundingClientRect();
+    const links = [...nav.querySelectorAll(".nav-link")];
+    const candidates = links
+      .map((link) => ({ link, rect: link.getBoundingClientRect() }))
+      .filter(({ rect }) => direction === "left"
+        ? rect.left < navRect.left + 28
+        : rect.right > navRect.right - 28)
+      .sort((a, b) => direction === "left" ? b.rect.right - a.rect.right : a.rect.left - b.rect.left);
+
+    const target = candidates[0]?.link;
+    if (target) target.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
   }
 
   function paginate(items, requestedPage, size = 12) {
@@ -192,5 +219,5 @@ window.CourseHub.ui = (() => {
       </section>`;
   }
 
-  return { optionsHtml, field, passwordInput, pillsHtml, header, paginate, paginationHtml, pdfToolsHtml };
+  return { optionsHtml, field, passwordInput, pillsHtml, header, scrollNav, paginate, paginationHtml, pdfToolsHtml };
 })();
