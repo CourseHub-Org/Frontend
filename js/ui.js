@@ -113,12 +113,21 @@ window.CourseHub.ui = (() => {
       return `<a class="mobile-bottom-nav__link${active ? " is-active" : ""}" href="#${route}" ${active ? 'aria-current="page"' : ""}>${icon(symbol)}<span>${label}</span></a>`;
     }).join("");
     const drawerRoot = document.getElementById("mobile-nav-root");
-    if (drawerRoot) drawerRoot.innerHTML = `<div class="site-nav-shell mobile-nav-drawer" onclick="if(event.target===this)CourseHub.ui.closeMobileNav()">
-      <button class="mobile-menu-close" type="button" onclick="CourseHub.ui.closeMobileNav()" aria-label="إغلاق القائمة">${icon("close")}</button>
-      <nav id="site-navigation" class="site-nav" aria-label="التنقل الرئيسي">
-        ${navHtml}
-        <button class="mobile-install-button" type="button" data-pwa-install hidden onclick="CourseHub.ui.closeMobileNav()">${icon("install_mobile")} تثبيت CourseHub</button>
-      </nav>
+    if (drawerRoot) drawerRoot.innerHTML = `<div class="site-nav-shell mobile-nav-drawer" role="dialog" aria-modal="true" aria-label="قائمة CourseHub" onclick="if(event.target===this)CourseHub.ui.closeMobileNav()">
+      <aside class="mobile-nav-panel">
+        <div class="mobile-menu-head">
+          <a class="mobile-menu-brand" href="#home" onclick="CourseHub.ui.closeMobileNav()">
+            <span class="mobile-menu-brand__logo"><img src="assets/coursehub-logo.webp?v=brand-3" alt="" width="40" height="40"></span>
+            <span><strong>CourseHub</strong><small>مكتبتك الدراسية</small></span>
+          </a>
+          <button class="mobile-menu-close" type="button" onclick="CourseHub.ui.closeMobileNav()" aria-label="إغلاق القائمة">${icon("close")}</button>
+        </div>
+        <nav id="site-navigation" class="site-nav" aria-label="التنقل الرئيسي">
+          <span class="mobile-nav-section-label">استكشف المنصة</span>
+          ${navHtml}
+          <button class="mobile-install-button" type="button" data-pwa-install hidden onclick="CourseHub.ui.closeMobileNav()">${icon("install_mobile")} تثبيت CourseHub</button>
+        </nav>
+      </aside>
     </div>`;
     const bottomNavRoot = document.getElementById("mobile-bottom-nav");
     if (bottomNavRoot) bottomNavRoot.innerHTML = mobileBottomNavHtml;
@@ -193,6 +202,7 @@ window.CourseHub.ui = (() => {
     toggle.setAttribute("aria-expanded", String(isOpen));
     toggle.setAttribute("aria-label", isOpen ? "إغلاق القائمة الجانبية" : "فتح القائمة الجانبية");
     document.body.classList.toggle("mobile-nav-open", isOpen);
+    if (isOpen) shell.querySelector(".mobile-menu-close")?.focus({ preventScroll: true });
   }
 
   function closeMobileNav() {
@@ -203,6 +213,7 @@ window.CourseHub.ui = (() => {
     toggle.setAttribute("aria-expanded", "false");
     toggle.setAttribute("aria-label", "فتح القائمة الجانبية");
     document.body.classList.remove("mobile-nav-open");
+    toggle.focus({ preventScroll: true });
   }
 
   document.addEventListener("keydown", (event) => {
