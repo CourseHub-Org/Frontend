@@ -12,6 +12,7 @@ window.CourseHub = window.CourseHub || {};
 window.CourseHub.router = (() => {
   const ui = window.CourseHub.ui;
   const utils = window.CourseHub.utils;
+  let lastRenderedHash = null;
 
   function parseHash() {
     const raw = location.hash.replace(/^#/, "");
@@ -24,6 +25,7 @@ window.CourseHub.router = (() => {
   }
 
   function render() {
+    const renderedHash = location.hash;
     const { route, argument, mode } = parseHash();
     const appElement = document.getElementById("app");
     const headerElement = document.getElementById("header-content");
@@ -50,7 +52,7 @@ window.CourseHub.router = (() => {
       profile: () => features.profile.render(argument),
       notifications: () => features.notifications.render(),
       admin: () => {
-        if (argument === "changes") window.CourseHub.store.adminTab.set("changes");
+        if (argument === "changes" && renderedHash !== lastRenderedHash) window.CourseHub.store.adminTab.set("changes");
         return features.admin.render();
       },
     };
@@ -64,6 +66,7 @@ window.CourseHub.router = (() => {
     `);
 
     appElement.innerHTML = renderView();
+    lastRenderedHash = renderedHash;
     window.CourseHub.offline?.updateButtons();
     window.scrollTo({ top: 0, behavior: "instant" });
   }
