@@ -1,4 +1,97 @@
 /* Admin dashboard tables */
+.admin-tabs {
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+  width: 100%;
+  max-width: 100%;
+  margin-bottom: 1.25rem;
+  padding: .45rem;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  border: 1px solid var(--color-outline);
+  border-radius: 1rem;
+  background: var(--color-surface-light);
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-outline) transparent;
+}
+
+.admin-tab {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: .48rem;
+  min-height: 2.8rem;
+  padding: .55rem .85rem;
+  border: 1px solid transparent;
+  border-radius: .78rem;
+  color: var(--color-muted);
+  font-size: .86rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .2s ease, background .2s ease, border-color .2s ease, transform .2s ease, box-shadow .2s ease;
+  animation: admin-tab-enter .32s both;
+  animation-delay: calc(var(--tab-index, 0) * 24ms);
+}
+
+.admin-tab:hover {
+  transform: translateY(-1px);
+  border-color: var(--color-outline);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.admin-tab:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-primary) 30%, transparent);
+  outline-offset: 2px;
+}
+
+.admin-tab--active {
+  border-color: color-mix(in srgb, var(--color-primary) 24%, transparent);
+  background: linear-gradient(135deg, var(--color-primary), var(--color-primary-hover));
+  color: #fff;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--color-primary) 25%, transparent);
+  animation: admin-tab-select .28s ease-out both;
+}
+
+.admin-tab--active:hover { color: #fff; }
+.admin-tab__icon { display: inline-grid; width: 1.25rem; place-items: center; }
+.admin-tab__icon .i { font-size: 1.15rem; line-height: 1; }
+.admin-tab__label { line-height: 1.25; }
+.admin-tab__count {
+  min-width: 1.45rem;
+  padding: .12rem .35rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font-size: .72rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  text-align: center;
+}
+.admin-tab--active .admin-tab__count { background: rgb(255 255 255 / 20%); }
+
+@keyframes admin-tab-enter {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes admin-tab-select {
+  from { transform: scale(.96); }
+  to { transform: scale(1); }
+}
+
+@media (max-width: 640px) {
+  .admin-tabs { gap: .3rem; margin-inline: -.2rem; padding: .35rem; border-radius: .85rem; }
+  .admin-tab { min-height: 2.6rem; gap: .38rem; padding: .48rem .7rem; font-size: .8rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-tab { animation: none; transition: none; }
+}
+
 .admin-table {
   width: 100%;
   font-size: 0.875rem;
