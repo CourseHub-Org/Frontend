@@ -636,11 +636,6 @@
     font-size: 0.78rem;
   }
 
-  .site-footer .winter-toggle {
-    padding: 0.36rem 0.72rem;
-    font-size: 0.72rem;
-    white-space: nowrap;
-  }
 }
 
 @media (min-width: 768px) {
