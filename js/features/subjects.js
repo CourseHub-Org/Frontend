@@ -18,6 +18,38 @@ window.CourseHub.features.subjects = (() => {
   let subjectFileCategoryFor = null;
   let subjectPage = 1;
   let subjectFilesPage = 1;
+  let openFilterMenu = null;
+
+  function closeFilterMenus(restoreFocus = false) {
+    if (!openFilterMenu) return;
+    const prevKey = openFilterMenu;
+    openFilterMenu = null;
+    document.querySelectorAll(".subject-filter").forEach((wrap) => {
+      const key = wrap.getAttribute("data-filter-menu");
+      const trigger = wrap.querySelector(".subject-filter__trigger");
+      const menu = wrap.querySelector(".subject-filter__menu");
+      if (trigger) trigger.setAttribute("aria-expanded", "false");
+      if (menu) menu.hidden = true;
+      wrap.classList.remove("is-open");
+      if (restoreFocus && key === prevKey) trigger?.focus();
+    });
+  }
+
+  document.addEventListener("click", (event) => {
+    if (openFilterMenu && !event.target.closest(".subject-filter")) {
+      closeFilterMenus();
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && openFilterMenu) {
+      closeFilterMenus(true);
+    }
+  });
+
+  window.addEventListener("hashchange", () => {
+    openFilterMenu = null;
+  });
 
   function normalizeSearch(value) {
     return String(value ?? "")
@@ -64,14 +96,19 @@ window.CourseHub.features.subjects = (() => {
 
   function filteredSubjects() {
     const query = normalizeSearch(store.subjectFilters.query);
-    const dept = store.subjectFilters.dept;
+    const { dept, year, term } = store.subjectFilters;
+    const hasLinkFilter = (dept !== "all" && dept !== "rem") || year !== "all" || term !== "all";
     return store.getState().subjects
       .filter((subject) => {
         const links = Array.isArray(subject.specializations) ? subject.specializations : [];
-        const matchesDept = dept === "all" || (dept === "rem"
-          ? subject.isActive === false
-          : links.some((link) => String(link.specializationId) === String(dept)));
-        return matchesDept && (!query || relevance(query, subject) <= 0.34);
+        const matchesInactive = dept !== "rem" || subject.isActive === false;
+        const matchesAcademic = !hasLinkFilter || links.some((link) => {
+          const matchesDept = dept === "all" || dept === "rem" || String(link.specializationId) === String(dept);
+          const matchesYear = year === "all" || `Year ${link.level}` === year;
+          const matchesTerm = term === "all" || `Semester ${link.semester}` === term;
+          return matchesDept && matchesYear && matchesTerm;
+        });
+        return matchesInactive && matchesAcademic && (!query || relevance(query, subject) <= 0.34);
       })
       .sort((a, b) => relevance(query, a) - relevance(query, b));
   }
@@ -112,14 +149,59 @@ window.CourseHub.features.subjects = (() => {
     `;
   }
 
+  function filterDropdownHtml(key, label, allLabel, options, currentValue) {
+    const items = [{ value: "all", label: allLabel }, ...options];
+    const selected = items.find((item) => String(item.value) === String(currentValue)) || items[0];
+    const isFiltered = String(currentValue) !== "all";
+    const isOpen = openFilterMenu === key;
+    const menuId = `subject-filter-menu-${key}`;
+
+    return `
+      <div class="subject-filter ${isOpen ? "is-open" : ""}" data-filter-menu="${e(key)}">
+        <button type="button"
+          class="subject-filter__trigger ${isFiltered ? "is-active" : ""}"
+          aria-expanded="${isOpen ? "true" : "false"}"
+          aria-haspopup="listbox"
+          aria-controls="${menuId}"
+          onclick="App.toggleSubjectFilterMenu('${e(key)}')">
+          <span class="subject-filter__label">${e(label)}${isFiltered ? `<span class="subject-filter__selected">${e(selected.label)}</span>` : ""}</span>
+          <span class="subject-filter__chevron" aria-hidden="true">${icon("expand_more")}</span>
+        </button>
+        <div id="${menuId}" class="subject-filter__menu" role="listbox" aria-label="${e(label)}" ${isOpen ? "" : "hidden"}>
+          ${items.map((item) => {
+            const active = String(currentValue) === String(item.value);
+            return `
+              <button type="button"
+                class="subject-filter__option ${active ? "is-active" : ""}"
+                role="option"
+                aria-selected="${active ? "true" : "false"}"
+                onclick="App.selectSubjectFilter('${e(key)}','${e(item.value)}')">
+                <span class="subject-filter__option-text">
+                  <span class="subject-filter__option-label">${e(item.label)}</span>
+                  ${item.subtitle ? `<span class="subject-filter__option-sub">${e(item.subtitle)}</span>` : ""}
+                </span>
+                ${active ? `<span class="subject-filter__check" aria-hidden="true">${icon("check")}</span>` : ""}
+              </button>
+            `;
+          }).join("")}
+        </div>
+      </div>
+    `;
+  }
+
   function render() {
     const filtered = filteredSubjects();
     const result = ui.paginate(filtered, subjectPage);
     subjectPage = result.page;
+    const filters = store.subjectFilters;
     const specializations = store.getUniqueSpecializations().map((sp) => ({
       value: sp.id,
       label: sp.code,
+      subtitle: sp.name && sp.name !== sp.code ? sp.name : "",
     }));
+    const years = config.YEARS.map((value) => ({ value, label: value }));
+    const terms = config.TERMS.map((value) => ({ value, label: value }));
+    const hasActiveDropdownFilter = filters.dept !== "all" || filters.year !== "all" || filters.term !== "all";
 
     return `
       <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
@@ -127,12 +209,15 @@ window.CourseHub.features.subjects = (() => {
           <h1 class="text-2xl font-extrabold">المواد الدراسية</h1>
           <p class="text-xs text-mu mt-1">اختر مادة لعرض ملفاتها</p>
         </div>
-        <input class="input !w-64" type="search" autocomplete="off" placeholder="ابحث باسم المادة أو كودها..." value="${e(store.subjectFilters.query)}"
+        <input class="input !w-64" type="search" autocomplete="off" placeholder="ابحث باسم المادة أو كودها..." value="${e(filters.query)}"
           oninput="App.setSubjectFilter('query',this.value)">
       </div>
 
-      <div class="flex flex-wrap gap-1.5 mb-5">
-        ${ui.pillsHtml(specializations, store.subjectFilters.dept, "App.setSubjectFilter", "كل التخصصات", "dept")}
+      <div class="subjects-filters mb-5" role="group" aria-label="تصفية المواد الدراسية">
+        ${filterDropdownHtml("dept", "تخصصات", "كل التخصصات", specializations, filters.dept)}
+        ${filterDropdownHtml("year", "السنة الدراسية", "كل السنوات", years, filters.year)}
+        ${filterDropdownHtml("term", "الفصل الدراسي", "كل الفصول", terms, filters.term)}
+        ${hasActiveDropdownFilter ? `<button type="button" class="subject-filter__reset" onclick="App.resetSubjectFilters()">${icon("close")} مسح الفلاتر</button>` : ""}
       </div>
 
       <div id="subjects-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -252,6 +337,40 @@ window.CourseHub.features.subjects = (() => {
     });
   }
 
+  function toggleSubjectFilterMenu(key) {
+    const nextOpen = openFilterMenu === key ? null : key;
+    openFilterMenu = nextOpen;
+    document.querySelectorAll(".subject-filter").forEach((wrap) => {
+      const isCurrent = wrap.getAttribute("data-filter-menu") === nextOpen;
+      const trigger = wrap.querySelector(".subject-filter__trigger");
+      const menu = wrap.querySelector(".subject-filter__menu");
+      wrap.classList.toggle("is-open", isCurrent);
+      wrap.classList.remove("is-align-end");
+      if (trigger) trigger.setAttribute("aria-expanded", String(isCurrent));
+      if (menu) {
+        menu.hidden = !isCurrent;
+        if (isCurrent) {
+          const rect = menu.getBoundingClientRect();
+          if (rect.left < 12 || rect.right > window.innerWidth - 12) {
+            wrap.classList.add("is-align-end");
+          }
+        }
+      }
+    });
+  }
+
+  function selectSubjectFilter(key, value) {
+    openFilterMenu = null;
+    setSubjectFilter(key, value);
+  }
+
+  function resetSubjectFilters() {
+    openFilterMenu = null;
+    store.resetSubjectFilters();
+    subjectPage = 1;
+    utils.refresh();
+  }
+
   function setSubjectFilter(key, value) {
     store.subjectFilters[key] = value;
     subjectPage = 1;
@@ -297,6 +416,15 @@ window.CourseHub.features.subjects = (() => {
     render,
     renderDetail,
     subjectCard,
-    actions: { setSubjectFilter, openSubject, setSubjectFileCategory, setSubjectPage, setSubjectFilesPage },
+    actions: {
+      setSubjectFilter,
+      toggleSubjectFilterMenu,
+      selectSubjectFilter,
+      resetSubjectFilters,
+      openSubject,
+      setSubjectFileCategory,
+      setSubjectPage,
+      setSubjectFilesPage,
+    },
   };
 })();
