@@ -106,12 +106,14 @@ window.CourseHub.errorMessages = (() => {
     browserErrors.add(input);
     input.setCustomValidity(message);
   }, true);
-  document.addEventListener("input", (event) => {
+  function clearBrowserError(event) {
     if (browserErrors.has(event.target)) {
       event.target.setCustomValidity("");
       browserErrors.delete(event.target);
     }
-  }, true);
+  }
+  document.addEventListener("input", clearBrowserError, true);
+  document.addEventListener("change", clearBrowserError, true);
 
   return { responseMessage, localMessage };
 })();
