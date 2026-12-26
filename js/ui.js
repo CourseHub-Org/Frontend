@@ -85,7 +85,6 @@ window.CourseHub.ui = (() => {
       ["subjects", "المواد", "menu_book"],
       ["resources", "الملفات", "folder_open"],
       ["tools", "أدوات الطلاب", "construction"],
-      ["ai", "مساعد AI", "auto_awesome"],
       ["leaderboard", "ترتيب الطلاب", "leaderboard"],
       ["upload", "رفع ملف", "upload_file"],
       ...(store.isAdmin() ? [["admin", "لوحة الأدمن", "admin_panel_settings"]] : []),
@@ -107,7 +106,6 @@ window.CourseHub.ui = (() => {
       ["home", "الرئيسية", "home"],
       ["subjects", "المواد", "menu_book"],
       ["resources", "الملفات", "folder_open"],
-      ["ai", "مساعد AI", "auto_awesome"],
     ];
     const mobileBottomNavHtml = mobileNavItems.map(([route, label, symbol]) => {
       const active = route === activeRoute || (route === "resources" && activeRoute === "file") || (route === "subjects" && activeRoute === "subject");
