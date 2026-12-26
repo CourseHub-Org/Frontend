@@ -113,13 +113,52 @@ window.CourseHub.pdfPreview = (() => {
           canvas.width = Math.max(1, Math.floor(view.width * ratio));
           canvas.height = Math.max(1, Math.floor(view.height * ratio));
           canvas.style.width = `${Math.round(view.width)}px`;
+          canvas.style.height = `${Math.round(view.height)}px`;
           canvas.setAttribute("aria-label", `صفحة ${viewer.page}`);
           viewer.renderTask = page.render({ canvasContext: canvas.getContext("2d"), viewport: view,
             transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0] });
-          await viewer.renderTask.promise;
+          const pageContainer = document.createElement("div");
+          pageContainer.className = "pdf-preview__page";
+          pageContainer.style.width = `${Math.round(view.width)}px`;
+          pageContainer.style.height = `${Math.round(view.height)}px`;
+          const textLayerDiv = document.createElement("div");
+          textLayerDiv.className = "textLayer pdf-preview__text-layer";
+          const annotationLayerDiv = document.createElement("div");
+          annotationLayerDiv.className = "annotationLayer pdf-preview__annotation-layer";
+          pageContainer.append(canvas, textLayerDiv, annotationLayerDiv);
+          const textLayer = new pdfjs.TextLayer({
+            textContentSource: page.streamTextContent({ includeMarkedContent: true }),
+            container: textLayerDiv,
+            viewport: view,
+          });
+          const annotationLayer = new pdfjs.AnnotationLayer({ div: annotationLayerDiv, page, viewport: view });
+          const linkService = {
+            addLinkAttributes(link, rawUrl, newWindow) {
+              try {
+                const url = new URL(rawUrl, window.location.href);
+                if (!["http:", "https:", "mailto:"].includes(url.protocol)) return;
+                link.href = url.href;
+                if (newWindow || url.protocol !== "mailto:") link.target = "_blank";
+                link.rel = "noopener noreferrer nofollow";
+              } catch (_) { /* Ignore malformed or unsafe links embedded in a PDF. */ }
+            },
+            getDestinationHash: () => "#",
+            getAnchorUrl: () => "#",
+            navigateTo: () => {},
+            isInPresentationMode: false,
+            externalLinkEnabled: true,
+            externalLinkTarget: 2,
+            externalLinkRel: "noopener noreferrer nofollow",
+          };
+          const annotations = await page.getAnnotations({ intent: "display" });
+          await Promise.all([
+            viewer.renderTask.promise,
+            textLayer.render(),
+            annotationLayer.render({ annotations, linkService, renderForms: false }),
+          ]);
           if (!viewer.closed && revision === viewer.revision && host.isConnected) {
             viewport.classList.remove("is-loading");
-            viewport.replaceChildren(canvas);
+            viewport.replaceChildren(pageContainer);
           }
         } catch (error) {
           if (error?.name !== "RenderingCancelledException" && !viewer.closed && revision === viewer.revision) {
