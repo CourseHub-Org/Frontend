@@ -141,10 +141,16 @@ window.CourseHub.features.aiAssistant = (() => {
   }
 
   function renderMarkdown(value) {
-    const normalized = String(value || "")
-      .replace(/\r\n?/g, "\n")
-      .replace(/(^|\n)(---)[ \t]*(?=###\s)/g, "$1$2\n")
-      .replace(/(^|\n)(الإجابة الصحيحة|الإجابة|الشرح|الحل|ملاحظة)\s*:/gm, "$1**$2:**");
+    const normalized = String(value || "").replace(/\r\n?/g, "\n")
+      .split(/(```[\s\S]*?```)/g)
+      .map((segment, partIndex) => partIndex % 2
+        ? segment
+        : segment
+          .replace(/(^|\n)(---)[ \t]*(?=###\s)/g, "$1$2\n")
+          .replace(/(?:\*\*)?السؤال(?:\*\*)?\s*:\s*/g, "\n\n")
+          .replace(/(?:\*\*)?(الإجابة الصحيحة|الإجابة|الشرح|الحل|ملاحظة)(?:\*\*)?\s*:\s*/g, "\n\n**$1:** ")
+          .replace(/\n{3,}/g, "\n\n"))
+      .join("");
     const lines = normalized.split("\n");
     const output = [];
     let index = 0;
