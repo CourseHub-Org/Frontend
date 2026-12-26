@@ -49,26 +49,7 @@ window.CourseHub.features.aiAssistant = (() => {
             <input id="ai-file" name="file" type="file" accept=".pdf,.docx,.jpg,.jpeg,.png,.webp,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/jpeg,image/png,image/webp" required onchange="App.updateAiFileName(this)">
           </label>
 
-          <label class="ai-label" for="ai-model">موديل Gemini</label>
-          <select class="input ai-model-select" id="ai-model" name="model">
-            <optgroup label="سريع واقتصادي">
-              <option value="gemini-3.5-flash-lite" selected>Gemini 3.5 Flash-Lite</option>
-              <option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option>
-            </optgroup>
-            <optgroup label="متوازن">
-              <option value="gemini-3.6-flash">Gemini 3.6 Flash</option>
-              <option value="gemini-3.8-flash">Gemini 3.8 Flash</option>
-              <option value="gemini-helium">Gemini Helium</option>
-            </optgroup>
-            <optgroup label="قدرات متقدمة">
-              <option value="gemini-4-hydrogen">Gemini 4 Hydrogen</option>
-              <option value="gemini-4-neon">Gemini 4 Neon</option>
-              <option value="gemini-4-carbon">Gemini 4 Carbon</option>
-              <option value="gemini-3.1-pro-preview">Gemini 3.1 Pro (Preview)</option>
-              <option value="gemini-3-flash-preview">Gemini 3 Flash (Preview)</option>
-            </optgroup>
-          </select>
-          <small class="ai-model-hint">اختار الموديل المناسب؛ الإتاحة وحدود الاستخدام بتختلف حسب مشروع Gemini المرتبط بالسيرفر.</small>
+          <small class="ai-model-hint">الموديل بيتحدد تلقائيًا، ولو حصته خلصت المساعد بيجرّب الموديل اللي بعده.</small>
 
           <label class="ai-label" for="ai-prompt">عايز المساعد يعمل إيه في الملف؟</label>
           <input type="hidden" name="actionType" value="Custom">
