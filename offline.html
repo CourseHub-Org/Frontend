@@ -4,19 +4,59 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ملفاتي أوفلاين · CourseHub</title>
-  <link rel="stylesheet" href="css/offline.css">
+  <meta name="theme-color" content="#0759c7">
+  <script>
+    try {
+      var saved = localStorage.getItem("coursehub_theme");
+      var dark = saved ? saved === "dark" : window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.dataset.theme = dark ? "dark" : "light";
+      document.documentElement.style.colorScheme = document.documentElement.dataset.theme;
+    } catch (_) {
+      document.documentElement.dataset.theme = "light";
+    }
+  </script>
+  <link rel="stylesheet" href="css/offline.css?v=2">
   <script src="js/offline-store.js" defer></script>
   <script src="js/pdf-preview.js" defer></script>
-  <script src="js/offline-library.js" defer></script>
+  <script src="js/offline-library.js?v=2" defer></script>
 </head>
 <body>
-  <header><a href="index.html#resources">الرجوع لمكتبة الملفات</a><strong>CourseHub</strong></header>
-  <main>
-    <h1>ملفاتي أوفلاين</h1>
-    <p>هنا ملفات آخر حساب اتسجل على المتصفح ده، حتى بعد تسجيل الخروج.</p>
-    <p id="offline-status" role="status"></p>
-    <section id="offline-list" aria-label="الملفات المحفوظة"></section>
-    <section id="offline-view" hidden></section>
+  <header class="offline-header">
+    <div class="offline-header__inner">
+      <a class="offline-brand" href="index.html#home" aria-label="الرئيسية — CourseHub">
+        <span class="offline-brand__icon">
+          <img src="assets/coursehub-logo-mark.png" alt="شعار CourseHub" width="38" height="38">
+        </span>
+        <span class="offline-brand__text">
+          <strong>CourseHub</strong>
+          <small>مكتبتك أوفلاين</small>
+        </span>
+      </a>
+      <div class="offline-header__actions">
+        <button id="offline-theme-toggle" class="offline-btn offline-btn--icon" type="button" aria-label="تبديل المظهر" title="تبديل المظهر"></button>
+        <a class="offline-btn offline-btn--secondary" href="index.html#resources">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+          <span>الرجوع للمكتبة</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="offline-main">
+    <section class="offline-hero">
+      <div class="offline-hero__copy">
+        <span class="offline-badge">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 10 10A10 10 0 0 0 12 2Z"/><path d="m9 12 2 2 4-4"/></svg>
+          متاح بدون إنترنت
+        </span>
+        <h1>ملفاتي أوفلاين</h1>
+        <p class="offline-hero__subtitle">ملفات آخر حساب اتسجل على المتصفح ده محفوظة محليًا وتقدر تفتحها في أي وقت حتى لو مفيش نت أو بعد تسجيل الخروج.</p>
+      </div>
+      <div id="offline-status" class="offline-status" role="status">جارٍ تحميل الملفات المحفوظة...</div>
+    </section>
+
+    <section id="offline-view" class="offline-view" hidden aria-live="polite"></section>
+    <section id="offline-list" class="offline-grid" aria-label="الملفات المحفوظة"></section>
   </main>
 </body>
 </html>

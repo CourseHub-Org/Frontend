@@ -34,7 +34,7 @@ window.CourseHub.store = (() => {
   // UI state
   let authTab = "login";
   let adminTab = "res";
-  const subjectFilters = { dept: "all", query: "" };
+  const subjectFilters = { dept: "all", year: "all", term: "all", subjectId: "all", query: "" };
   const resourceFilters = {
     dept: "all",
     year: "all",
@@ -178,23 +178,33 @@ window.CourseHub.store = (() => {
     return String(subject.specializations?.[0]?.specializationId ?? "");
   }
 
+  function resetSubjectFilters() {
+    Object.assign(subjectFilters, { dept: "all", year: "all", term: "all", subjectId: "all", query: "" });
+    return subjectFilters;
+  }
+
   function getFilteredSubjects() {
     const query = subjectFilters.query.trim().toLowerCase();
+    const { dept, year, term, subjectId } = subjectFilters;
+    const hasLinkFilter = (dept !== "all" && dept !== "rem") || year !== "all" || term !== "all";
 
     return state.subjects.filter((subject) => {
+      if (subjectId !== "all" && String(subject.id) !== String(subjectId)) return false;
       const links = Array.isArray(subject.specializations) ? subject.specializations : [];
-      const matchesDept =
-        subjectFilters.dept === "all" ||
-        (subjectFilters.dept === "rem"
-          ? subject.isActive === false
-          : links.some((link) => String(link.specializationId) === String(subjectFilters.dept)));
+      const matchesInactive = dept !== "rem" || subject.isActive === false;
+      const matchesAcademic = !hasLinkFilter || links.some((link) => {
+        const matchesDept = dept === "all" || dept === "rem" || String(link.specializationId) === String(dept);
+        const matchesYear = year === "all" || `Year ${link.level}` === year;
+        const matchesTerm = term === "all" || `Semester ${link.semester}` === term;
+        return matchesDept && matchesYear && matchesTerm;
+      });
 
       const matchesQuery =
         !query ||
         String(subject.name || "").toLowerCase().includes(query) ||
         String(subject.code || "").toLowerCase().includes(query);
 
-      return matchesDept && matchesQuery;
+      return matchesInactive && matchesAcademic && matchesQuery;
     });
   }
 
@@ -273,6 +283,7 @@ window.CourseHub.store = (() => {
     countResourcesForSubject,
     defaultResourceFilters,
     resetResourceFilters,
+    resetSubjectFilters,
     subjectYear,
     subjectTerm,
     subjectDeptId,

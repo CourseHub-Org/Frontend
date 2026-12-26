@@ -261,5 +261,259 @@ window.CourseHub.ui = (() => {
       </section>`;
   }
 
-  return { optionsHtml, field, passwordInput, pillsHtml, header, scrollNav, toggleMobileNav, closeMobileNav, paginate, paginationHtml, pdfToolsHtml };
+  let openDropdownWrap = null;
+  let dropdownCounter = 0;
+
+  function closeCustomDropdowns(restoreFocus = false) {
+    if (!openDropdownWrap) return;
+    const prev = openDropdownWrap;
+    openDropdownWrap = null;
+    prev.classList.remove("is-open");
+    const trigger = prev.querySelector(".ch-dropdown__trigger");
+    const menu = prev.querySelector(".ch-dropdown__menu");
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+    if (menu) menu.hidden = true;
+    if (restoreFocus) trigger?.focus();
+  }
+
+  function positionCustomDropdown(trigger, menu) {
+    const rect = trigger.getBoundingClientRect();
+    const edgeGap = 16;
+    const viewportW = window.innerWidth;
+    const viewportH = window.innerHeight;
+    const maxW = Math.max(180, viewportW - edgeGap * 2);
+    const minWidth = Math.min(Math.max(rect.width, 190), maxW);
+    const maxWidth = Math.min(Math.max(rect.width, 384), maxW);
+    menu.style.minWidth = `${minWidth}px`;
+    menu.style.maxWidth = `${maxWidth}px`;
+    const maxAllowed = 280;
+    const spaceBelow = viewportH - rect.bottom - edgeGap;
+    const spaceAbove = rect.top - edgeGap;
+    const openUp = spaceBelow < 260 && spaceAbove > spaceBelow;
+    menu.style.maxHeight = `${maxAllowed}px`;
+    const contentHeight = Math.min(menu.scrollHeight || maxAllowed, maxAllowed);
+    const available = Math.max(140, Math.min(maxAllowed, openUp ? spaceAbove - 6 : spaceBelow - 6));
+    menu.style.maxHeight = `${available}px`;
+    const menuHeight = Math.min(contentHeight, available);
+    menu.style.top = openUp
+      ? `${Math.max(edgeGap, rect.top - menuHeight - 6)}px`
+      : `${Math.min(viewportH - menuHeight - edgeGap, rect.bottom + 6)}px`;
+
+    const width = Math.min(menu.offsetWidth || minWidth, maxW);
+    let left = rect.right - width;
+    if (left < edgeGap) left = rect.left;
+    if (left + width > viewportW - edgeGap) left = viewportW - width - edgeGap;
+    if (left < edgeGap) left = edgeGap;
+    menu.style.left = `${left}px`;
+  }
+
+  function syncCustomDropdown(select) {
+    const wrap = select?.closest?.(".ch-dropdown");
+    if (!wrap) return;
+    const trigger = wrap.querySelector(".ch-dropdown__trigger");
+    const valueEl = wrap.querySelector(".ch-dropdown__value");
+    const menu = wrap.querySelector(".ch-dropdown__menu");
+    if (!trigger || !valueEl || !menu) return;
+
+    const options = Array.from(select.options);
+    const selectedOption = options[select.selectedIndex] || options.find((opt) => opt.selected) || options[0];
+    valueEl.textContent = selectedOption ? selectedOption.textContent : "—";
+    trigger.disabled = Boolean(select.disabled);
+    trigger.classList.toggle("is-placeholder", Boolean(selectedOption && selectedOption.value === "" && selectedOption.disabled));
+    trigger.classList.toggle("is-invalid", false);
+
+    if (!options.length) {
+      menu.innerHTML = `<div class="ch-dropdown__empty">لا توجد اختيارات</div>`;
+      return;
+    }
+
+    menu.innerHTML = options.map((opt, index) => {
+      const active = index === select.selectedIndex;
+      return `<button type="button" class="ch-dropdown__option${active ? " is-active" : ""}" role="option"
+        data-option-index="${index}" aria-selected="${active ? "true" : "false"}"${opt.disabled ? " disabled" : ""}>
+        <span class="ch-dropdown__option-label">${e(opt.textContent)}</span>
+        ${active ? `<span class="ch-dropdown__check" aria-hidden="true">${icon("check")}</span>` : ""}
+      </button>`;
+    }).join("");
+
+    menu.querySelectorAll(".ch-dropdown__option").forEach((btn) => {
+      btn.addEventListener("click", (event) => {
+        event.stopPropagation();
+        const index = Number(btn.getAttribute("data-option-index"));
+        const target = select.options[index];
+        if (!target || target.disabled) return;
+        const changed = select.selectedIndex !== index;
+        select.selectedIndex = index;
+        closeCustomDropdowns(true);
+        syncCustomDropdown(select);
+        if (changed) select.dispatchEvent(new Event("change", { bubbles: true }));
+      });
+    });
+  }
+
+  function enhanceSelect(select) {
+    if (!select || select.dataset.chEnhanced === "1") return;
+    if (select.multiple || Number(select.size) > 1 || select.hasAttribute("data-native-select")) return;
+    if (!select.matches("select.input, select.inp")) return;
+
+    select.dataset.chEnhanced = "1";
+    const menuId = `ch-dropdown-menu-${++dropdownCounter}`;
+    const wrap = document.createElement("div");
+    wrap.className = "ch-dropdown";
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "ch-dropdown__trigger";
+    trigger.setAttribute("aria-haspopup", "listbox");
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.setAttribute("aria-controls", menuId);
+    trigger.innerHTML = `<span class="ch-dropdown__value"></span><span class="ch-dropdown__chevron" aria-hidden="true">${icon("expand_more")}</span>`;
+
+    const menu = document.createElement("div");
+    menu.id = menuId;
+    menu.className = "ch-dropdown__menu";
+    menu.setAttribute("role", "listbox");
+    menu.hidden = true;
+
+    const parent = select.parentNode;
+    if (!parent) return;
+    parent.insertBefore(wrap, select);
+    wrap.appendChild(trigger);
+    wrap.appendChild(select);
+    wrap.appendChild(menu);
+
+    select.classList.add("ch-dropdown__native");
+    select.setAttribute("tabindex", "-1");
+    select.setAttribute("aria-hidden", "true");
+
+    syncCustomDropdown(select);
+
+    trigger.addEventListener("click", (event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      if (select.disabled) return;
+      if (openDropdownWrap === wrap) {
+        closeCustomDropdowns();
+        return;
+      }
+      closeCustomDropdowns();
+      syncCustomDropdown(select);
+      openDropdownWrap = wrap;
+      wrap.classList.add("is-open");
+      trigger.setAttribute("aria-expanded", "true");
+      menu.hidden = false;
+      positionCustomDropdown(trigger, menu);
+      const activeOption = menu.querySelector(".ch-dropdown__option.is-active:not(:disabled)");
+      activeOption?.scrollIntoView({ block: "nearest" });
+    });
+
+    trigger.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+        event.preventDefault();
+        if (openDropdownWrap !== wrap) {
+          trigger.click();
+        }
+        const enabled = Array.from(menu.querySelectorAll(".ch-dropdown__option:not(:disabled)"));
+        if (!enabled.length) return;
+        const target = event.key === "ArrowDown" ? enabled[0] : enabled[enabled.length - 1];
+        target?.focus();
+      }
+    });
+
+    menu.addEventListener("keydown", (event) => {
+      const enabled = Array.from(menu.querySelectorAll(".ch-dropdown__option:not(:disabled)"));
+      const currentIndex = enabled.indexOf(document.activeElement);
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        enabled[(currentIndex + 1 + enabled.length) % enabled.length]?.focus();
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        enabled[(currentIndex - 1 + enabled.length) % enabled.length]?.focus();
+      } else if (event.key === "Home") {
+        event.preventDefault();
+        enabled[0]?.focus();
+      } else if (event.key === "End") {
+        event.preventDefault();
+        enabled[enabled.length - 1]?.focus();
+      } else if (event.key === "Tab") {
+        closeCustomDropdowns();
+      }
+    });
+
+    select.addEventListener("change", () => syncCustomDropdown(select));
+    select.addEventListener("invalid", () => {
+      trigger.classList.add("is-invalid");
+      trigger.focus();
+    });
+  }
+
+  function enhanceSelects(root = document) {
+    if (!root?.querySelectorAll) return;
+    if (root.matches?.("select.input, select.inp")) enhanceSelect(root);
+    root.querySelectorAll("select.input, select.inp").forEach(enhanceSelect);
+  }
+
+  if (typeof MutationObserver === "function" && typeof document.addEventListener === "function") {
+    document.addEventListener("click", (event) => {
+      if (openDropdownWrap && !event.target.closest?.(".ch-dropdown")) {
+        closeCustomDropdowns();
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && openDropdownWrap) {
+        event.preventDefault();
+        closeCustomDropdowns(true);
+      }
+    });
+    document.addEventListener("reset", (event) => {
+      const form = event.target;
+      if (!form?.querySelectorAll) return;
+      queueMicrotask(() => form.querySelectorAll("select[data-ch-enhanced='1']").forEach(syncCustomDropdown));
+    });
+    document.addEventListener("scroll", (event) => {
+      if (openDropdownWrap && !event.target?.closest?.(".ch-dropdown__menu")) {
+        closeCustomDropdowns();
+      }
+    }, true);
+    window.addEventListener("resize", () => closeCustomDropdowns());
+    window.addEventListener("hashchange", () => closeCustomDropdowns());
+
+    const observer = new MutationObserver((mutations) => {
+      const toSync = new Set();
+      for (const mutation of mutations) {
+        if (mutation.type === "attributes") {
+          const target = mutation.target;
+          if (target?.tagName === "SELECT" && target.dataset?.chEnhanced === "1") toSync.add(target);
+          else if (target?.tagName === "OPTION" && target.parentElement?.dataset?.chEnhanced === "1") {
+            toSync.add(target.parentElement);
+          }
+          continue;
+        }
+        const target = mutation.target;
+        if (target?.tagName === "SELECT" && target.dataset?.chEnhanced === "1") {
+          toSync.add(target);
+          continue;
+        }
+        for (const node of mutation.addedNodes) {
+          if (node.nodeType === 1) enhanceSelects(node);
+        }
+      }
+      toSync.forEach(syncCustomDropdown);
+    });
+
+    const startObserver = () => {
+      if (!document.body) return;
+      enhanceSelects(document);
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["disabled"],
+      });
+    };
+    if (document.body) startObserver();
+    else document.addEventListener("DOMContentLoaded", startObserver, { once: true });
+  }
+
+  return { optionsHtml, field, passwordInput, pillsHtml, header, scrollNav, toggleMobileNav, closeMobileNav, paginate, paginationHtml, pdfToolsHtml, enhanceSelects, syncCustomDropdown };
 })();
