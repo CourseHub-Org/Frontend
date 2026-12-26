@@ -480,8 +480,8 @@ window.CourseHub.features.admin = (() => {
     const cohortAdmin = store.isCohortAdmin();
     const systemAdmin = store.isSystemAdmin();
     const allowedTabs = cohortAdmin
-      ? ["res", "students", "cohortPeers", "upload", "reports", "changes"]
-      : ["res", "sub", "spec", "students", "cohortAdmin", "upload", "reports", "changes", ...(systemAdmin ? ["audit", "analytics"] : [])];
+      ? ["res", "students", "cohortPeers", "reports", "changes"]
+      : ["res", "sub", "spec", "students", "cohortAdmin", "reports", "changes", ...(systemAdmin ? ["audit", "analytics"] : [])];
     let tab = store.adminTab.get();
     if (!allowedTabs.includes(tab)) {
       tab = "res";
@@ -501,16 +501,15 @@ window.CourseHub.features.admin = (() => {
       { key: "cohortAdmin", label: "أدمنز الدفعات", icon: "manage_accounts" },
       { key: "audit", label: "سجل التغييرات", icon: "history" },
       { key: "analytics", label: "إحصائيات الموقع", icon: "monitoring" },
-      { key: "upload", label: "رفع ملف جديد", icon: "upload_file" },
     ].filter((item) => allowedTabs.includes(item.key));
 
     return `
       <div>
         <h1 class="text-2xl font-extrabold mb-4">لوحة الأدمن</h1>
         <nav class="admin-tabs" aria-label="أقسام لوحة الأدمن">
-          ${adminTabs.map((item, index) => `<button type="button" aria-current="${tab === item.key ? "page" : "false"}" class="admin-tab ${tab === item.key ? "admin-tab--active" : ""}" style="--tab-index:${index}" onclick="App.setAdminTab('${item.key}')"><span class="admin-tab__icon">${utils.icon(item.icon)}</span><span class="admin-tab__label">${item.label}</span>${item.count !== undefined ? `<span class="admin-tab__count">${item.count}</span>` : ""}</button>`).join("")}
+          ${adminTabs.map((item) => `<button type="button" aria-current="${tab === item.key ? "page" : "false"}" class="admin-tab ${tab === item.key ? "admin-tab--active" : ""}" onclick="App.setAdminTab('${item.key}')"><span class="admin-tab__icon">${utils.icon(item.icon)}</span><span class="admin-tab__label">${item.label}</span>${item.count !== undefined ? `<span class="admin-tab__count">${item.count}</span>` : ""}</button>`).join("")}
         </nav>
-        ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "analytics" ? renderAnalytics() : tab === "audit" ? renderAuditLogs() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : tab === "upload" ? window.CourseHub.features.upload.render() : renderResources()}
+        ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "analytics" ? renderAnalytics() : tab === "audit" ? renderAuditLogs() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
       </div>
     `;
   }
@@ -518,14 +517,6 @@ window.CourseHub.features.admin = (() => {
   function setAdminTab(tab) {
     store.adminTab.set(tab);
     utils.refresh();
-    window.requestAnimationFrame(() => {
-      const activeTab = document.querySelector(".admin-tab--active");
-      activeTab?.scrollIntoView({
-        behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
-        block: "nearest",
-        inline: "center",
-      });
-    });
   }
 
   function reloadAnalytics() {
