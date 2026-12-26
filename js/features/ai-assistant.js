@@ -119,10 +119,25 @@ window.CourseHub.features.aiAssistant = (() => {
     };
 
     html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (_, label) => protect(label));
-    html = html.replace(/`([^`]+)`/g, (_, code) => protect(`<code dir="ltr">${code}</code>`));
+    html = html.replace(/`([^`]+)`/g, (_, code) => protect(`<bdi dir="ltr"><code dir="ltr">${code}</code></bdi>`));
     html = html.replace(/\*\*(.+?)\*\*|__(.+?)__/g, (_, stars, underscores) => `<strong>${stars || underscores}</strong>`);
     html = html.replace(/(^|\s)\*([^*\n]+)\*(?=\s|$)/g, "$1<em>$2</em>");
-    return html.replace(/\u0000(\d+)\u0000/g, (_, index) => protectedParts[Number(index)]);
+    return isolateLatinRuns(html.replace(/\u0000(\d+)\u0000/g, (_, index) => protectedParts[Number(index)]));
+  }
+
+  function isolateLatinRuns(markup) {
+    const parts = markup.split(/(<[^>]*>)/g);
+    let insideCode = false;
+    return parts.map((part) => {
+      if (part.startsWith("<")) {
+        if (/^<code\b/i.test(part)) insideCode = true;
+        if (/^<\/code\s*>/i.test(part)) insideCode = false;
+        return part;
+      }
+      if (insideCode) return part;
+      return part.replace(/(?<![A-Za-z0-9&])([A-Za-z][A-Za-z0-9_./:()+#-]*(?:[ \t]+[A-Za-z][A-Za-z0-9_./:()+#-]*)*)(?![A-Za-z0-9;])/g,
+        '<bdi dir="ltr">$1</bdi>');
+    }).join("");
   }
 
   function renderMarkdown(value) {
@@ -147,7 +162,7 @@ window.CourseHub.features.aiAssistant = (() => {
       const heading = line.match(/^(#{1,3})\s+(.+)$/);
       if (heading) {
         const level = Math.min(heading[1].length + 2, 5);
-        output.push(`<h${level}>${renderInlineMarkdown(heading[2])}</h${level}>`);
+        output.push(`<h${level} dir="auto">${renderInlineMarkdown(heading[2])}</h${level}>`);
         index += 1;
         continue;
       }
@@ -165,7 +180,7 @@ window.CourseHub.features.aiAssistant = (() => {
         while (index < lines.length) {
           const item = lines[index].trim().match(/^([-*+]\s+|\d+[.)]\s+)(.+)$/);
           if (!item || /^\d/.test(item[1]) !== ordered) break;
-          items.push(`<li>${renderInlineMarkdown(item[2])}</li>`);
+          items.push(`<li dir="auto">${renderInlineMarkdown(item[2])}</li>`);
           index += 1;
         }
         const tag = ordered ? "ol" : "ul";
@@ -176,14 +191,14 @@ window.CourseHub.features.aiAssistant = (() => {
       if (/^>\s?/.test(line)) {
         const quote = [];
         while (index < lines.length && /^\s*>/.test(lines[index])) quote.push(lines[index++].replace(/^\s*>\s?/, ""));
-        output.push(`<blockquote class="ai-quote">${renderInlineMarkdown(quote.join(" "))}</blockquote>`);
+        output.push(`<blockquote class="ai-quote" dir="auto">${renderInlineMarkdown(quote.join(" "))}</blockquote>`);
         continue;
       }
 
       const paragraph = [line];
       index += 1;
       while (index < lines.length && lines[index].trim() && !isBlockStart(lines[index].trim())) paragraph.push(lines[index++].trim());
-      output.push(`<p>${renderInlineMarkdown(paragraph.join(" "))}</p>`);
+      output.push(`<p dir="auto">${renderInlineMarkdown(paragraph.join(" "))}</p>`);
     }
     return output.join("");
   }
@@ -233,7 +248,7 @@ window.CourseHub.features.aiAssistant = (() => {
       answer.dataset.raw = result.answer || "مفيش نتيجة متاحة.";
       const rendered = renderMarkdown(answer.dataset.raw);
       answer.innerHTML = window.DOMPurify
-        ? window.DOMPurify.sanitize(rendered, { ALLOWED_TAGS: ["p", "h3", "h4", "h5", "strong", "em", "code", "pre", "hr", "ul", "ol", "li", "blockquote"], ALLOWED_ATTR: ["class", "dir"] })
+        ? window.DOMPurify.sanitize(rendered, { ALLOWED_TAGS: ["p", "h3", "h4", "h5", "strong", "em", "code", "pre", "hr", "ul", "ol", "li", "blockquote", "bdi"], ALLOWED_ATTR: ["class", "dir"] })
         : rendered;
       form.querySelector("[data-ai-model]").textContent = result.model || "";
       resultPanel.hidden = false;
