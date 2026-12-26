@@ -505,7 +505,7 @@ window.CourseHub.features.resources = (() => {
     `;
   }
 
-  function resourceFilterDropdownHtml(key, label, allLabel, options, currentValue) {
+  function resourceFilterDropdownHtml(key, label, allLabel, options, currentValue, iconName = "") {
     const items = [{ value: "all", label: allLabel }, ...options];
     const selected = items.find((item) => String(item.value) === String(currentValue)) || items[0];
     const isFiltered = String(currentValue) !== "all";
@@ -520,7 +520,7 @@ window.CourseHub.features.resources = (() => {
           aria-haspopup="listbox"
           aria-controls="${menuId}"
           onclick="App.toggleResourceFilterMenu('${e(key)}')">
-          <span class="subject-filter__label">${e(label)}${isFiltered ? `<span class="subject-filter__selected">${e(selected.badge || selected.label)}</span>` : ""}</span>
+          <span class="subject-filter__label">${iconName ? `<span class="subject-filter__icon" aria-hidden="true">${icon(iconName)}</span>` : ""}${e(label)}${isFiltered ? `<span class="subject-filter__selected">${e(selected.badge || selected.label)}</span>` : ""}</span>
           <span class="subject-filter__chevron" aria-hidden="true">${icon("expand_more")}</span>
         </button>
         <div id="${menuId}" class="subject-filter__menu" role="listbox" aria-label="${e(label)}" ${isOpen ? "" : "hidden"}>
@@ -607,7 +607,7 @@ window.CourseHub.features.resources = (() => {
           aria-haspopup="listbox"
           aria-controls="${menuId}"
           onclick="App.toggleResourceFilterMenu('subjectId')">
-          <span class="subject-filter__label">المادة${isFiltered && badge ? `<span class="subject-filter__selected">${e(badge)}</span>` : ""}</span>
+          <span class="subject-filter__label"><span class="subject-filter__icon" aria-hidden="true">${icon("menu_book")}</span>المادة${isFiltered && badge ? `<span class="subject-filter__selected">${e(badge)}</span>` : ""}</span>
           <span class="subject-filter__chevron" aria-hidden="true">${icon("expand_more")}</span>
         </button>
         <div id="${menuId}" class="subject-filter__menu subject-filter__menu--searchable" role="listbox" aria-label="المادة" ${isOpen ? "" : "hidden"}>
@@ -647,11 +647,11 @@ window.CourseHub.features.resources = (() => {
       filters.category !== "all";
 
     return `
-      ${resourceFilterDropdownHtml("dept", "تخصصات", "كل التخصصات", deptItems, filters.dept)}
-      ${resourceFilterDropdownHtml("year", "السنة الدراسية", "كل السنوات", yearItems, filters.year)}
-      ${resourceFilterDropdownHtml("term", "الفصل الدراسي", "كل الفصول", termItems, filters.term)}
+      ${resourceFilterDropdownHtml("dept", "تخصصات", "كل التخصصات", deptItems, filters.dept, "school")}
+      ${resourceFilterDropdownHtml("year", "السنة الدراسية", "كل السنوات", yearItems, filters.year, "calendar_today")}
+      ${resourceFilterDropdownHtml("term", "الفصل الدراسي", "كل الفصول", termItems, filters.term, "date_range")}
       ${resourceSubjectDropdownHtml()}
-      ${resourceFilterDropdownHtml("category", "النوع", "كل الأنواع", categoryItems, filters.category)}
+      ${resourceFilterDropdownHtml("category", "النوع", "كل الأنواع", categoryItems, filters.category, "category")}
       ${hasActive ? `<button type="button" class="subject-filter__reset" onclick="App.resetResourceFilters()">${icon("close")} مسح الفلاتر</button>` : ""}
     `;
   }

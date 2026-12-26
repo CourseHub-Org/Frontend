@@ -125,32 +125,49 @@ window.CourseHub.features.subjects = (() => {
     return labels.length ? Array.from(new Set(labels)).join(" · ") : "General";
   }
 
+  function subjectIconName(subject) {
+    const text = `${subject.code || ""} ${subject.name || ""}`.toLowerCase();
+    if (/ai|ذكاء|machine|neural|تعلم/.test(text)) return "psychology";
+    if (/db|data|بيانات|sql|قواعد/.test(text)) return "database";
+    if (/net|شبك|sec|أمن|it/.test(text)) return "hub";
+    if (/math|رياض|calc|إحصاء|stat|احتمال/.test(text)) return "calculate";
+    if (/cs|alg|خوارزم|برمج|soft|code|os|نظم/.test(text)) return "code";
+    return "menu_book";
+  }
+
   function subjectCard(subject) {
     const inactive = subject.isActive === false;
     const meta = inactive ? "غير نشط" : e(store.subjectYear(subject));
-    const metaClass = inactive ? "text-s" : "text-p";
+    const term = e(store.subjectTerm(subject));
+    const count = store.countResourcesForSubject(subject.id);
 
     return `
       <button type="button" onclick="App.openSubject('${subject.id}')"
-        class="subject-card text-start card flex flex-col justify-between gap-3 h-full ${inactive ? "!bg-lo" : ""}">
-        <header class="flex justify-between gap-2">
-          <div>
-            <div class="mono text-xs ${metaClass}">${meta} · ${e(store.subjectTerm(subject))}</div>
-            <h3 class="font-bold">${e(subject.name)}</h3>
-            <div class="mono text-[11px] text-mu">${e(subject.code)}</div>
+        class="subject-card text-start card ${inactive ? "subject-card--inactive" : ""}">
+        <div class="subject-card__top">
+          <span class="subject-card__icon" aria-hidden="true">${icon(inactive ? "schedule" : subjectIconName(subject))}</span>
+          <span class="subject-card__term-pill mono" dir="ltr">${meta} · ${term}</span>
+        </div>
+        <div class="subject-card__body">
+          <div class="subject-card__heading">
+            <h3 class="subject-card__title">${e(subject.name)}</h3>
+            ${subject.code ? `<span class="subject-card__code mono" dir="ltr">${e(subject.code)}</span>` : ""}
           </div>
-          ${icon(inactive ? "schedule" : "arrow_back")}
-        </header>
-        <p class="text-xs text-mu">${e(subject.description || "لا يوجد وصف")}</p>
-        <div class="flex items-center justify-between pt-3 border-t border-ov">
+          <p class="subject-card__desc">${e(subject.description || "لا يوجد وصف")}</p>
+        </div>
+        <div class="subject-card__footer">
           <span class="tag">${e(formatSubjectSpecializations(subject))}</span>
-          <span class="mono text-xs text-mu">${store.countResourcesForSubject(subject.id)} ملف</span>
+          <span class="subject-card__files">
+            ${icon("folder")}
+            <span class="mono">${count} ملف</span>
+            <span class="subject-card__arrow" aria-hidden="true">${icon("arrow_back")}</span>
+          </span>
         </div>
       </button>
     `;
   }
 
-  function filterDropdownHtml(key, label, allLabel, options, currentValue) {
+  function filterDropdownHtml(key, label, allLabel, options, currentValue, iconName = "") {
     const items = [{ value: "all", label: allLabel }, ...options];
     const selected = items.find((item) => String(item.value) === String(currentValue)) || items[0];
     const isFiltered = String(currentValue) !== "all";
@@ -165,7 +182,7 @@ window.CourseHub.features.subjects = (() => {
           aria-haspopup="listbox"
           aria-controls="${menuId}"
           onclick="App.toggleSubjectFilterMenu('${e(key)}')">
-          <span class="subject-filter__label">${e(label)}${isFiltered ? `<span class="subject-filter__selected">${e(selected.label)}</span>` : ""}</span>
+          <span class="subject-filter__label">${iconName ? `<span class="subject-filter__icon" aria-hidden="true">${icon(iconName)}</span>` : ""}${e(label)}${isFiltered ? `<span class="subject-filter__selected">${e(selected.label)}</span>` : ""}</span>
           <span class="subject-filter__chevron" aria-hidden="true">${icon("expand_more")}</span>
         </button>
         <div id="${menuId}" class="subject-filter__menu" role="listbox" aria-label="${e(label)}" ${isOpen ? "" : "hidden"}>
@@ -256,7 +273,7 @@ window.CourseHub.features.subjects = (() => {
           aria-haspopup="listbox"
           aria-controls="${menuId}"
           onclick="App.toggleSubjectFilterMenu('subjectId')">
-          <span class="subject-filter__label">المادة${isFiltered && badge ? `<span class="subject-filter__selected">${e(badge)}</span>` : ""}</span>
+          <span class="subject-filter__label"><span class="subject-filter__icon" aria-hidden="true">${icon("menu_book")}</span>المادة${isFiltered && badge ? `<span class="subject-filter__selected">${e(badge)}</span>` : ""}</span>
           <span class="subject-filter__chevron" aria-hidden="true">${icon("expand_more")}</span>
         </button>
         <div id="${menuId}" class="subject-filter__menu subject-filter__menu--searchable" role="listbox" aria-label="المادة" ${isOpen ? "" : "hidden"}>
@@ -305,9 +322,9 @@ window.CourseHub.features.subjects = (() => {
 
       <div class="filters-toolbar mb-5">
         <div class="subjects-filters" role="group" aria-label="تصفية المواد الدراسية">
-          ${filterDropdownHtml("dept", "تخصصات", "كل التخصصات", specializations, filters.dept)}
-          ${filterDropdownHtml("year", "السنة الدراسية", "كل السنوات", years, filters.year)}
-          ${filterDropdownHtml("term", "الفصل الدراسي", "كل الفصول", terms, filters.term)}
+          ${filterDropdownHtml("dept", "تخصصات", "كل التخصصات", specializations, filters.dept, "school")}
+          ${filterDropdownHtml("year", "السنة الدراسية", "كل السنوات", years, filters.year, "calendar_today")}
+          ${filterDropdownHtml("term", "الفصل الدراسي", "كل الفصول", terms, filters.term, "date_range")}
           ${subjectSearchDropdownHtml()}
           ${hasActiveDropdownFilter ? `<button type="button" class="subject-filter__reset" onclick="App.resetSubjectFilters()">${icon("close")} مسح الفلاتر</button>` : ""}
         </div>
