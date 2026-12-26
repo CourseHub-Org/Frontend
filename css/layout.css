@@ -99,6 +99,8 @@
 .site-nav-scroll-button { display: none; }
 .mobile-menu-toggle,
 .mobile-menu-close { display: none !important; }
+.mobile-bottom-nav { display: none; }
+.mobile-nav-drawer { display: none !important; }
 
 .site-header__actions {
   display: flex;
@@ -184,6 +186,8 @@
 }
 
 @media (max-width: 767px) {
+  .desktop-site-nav { display: none !important; }
+
   .mobile-menu-toggle {
     display: inline-flex !important;
     align-items: center;
@@ -206,8 +210,8 @@
     direction: rtl;
   }
 
-  .site-nav-shell.is-open {
-    display: flex;
+  .mobile-nav-drawer.is-open {
+    display: flex !important;
     align-items: stretch;
   }
 
@@ -255,13 +259,65 @@
     cursor: pointer;
   }
 
+  .mobile-install-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: .55rem;
+    width: 100%;
+    margin-top: .65rem;
+    padding: .8rem .9rem;
+    border: 1px solid var(--color-outline);
+    border-radius: .8rem;
+    color: var(--color-primary);
+    background: var(--color-surface);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mobile-install-button[hidden] { display: none !important; }
+
+  .mobile-bottom-nav {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .2rem;
+    padding: .45rem .45rem calc(.45rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-outline);
+    background: var(--color-surface);
+    box-shadow: 0 -5px 20px rgba(20, 50, 80, .1);
+  }
+
+  .mobile-bottom-nav__link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .18rem;
+    min-width: 0;
+    padding: .35rem .15rem;
+    border-radius: .7rem;
+    color: var(--color-muted);
+    text-decoration: none;
+    font-size: .67rem;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  .mobile-bottom-nav__link .i { font-size: 1.35rem; line-height: 1; }
+  .mobile-bottom-nav__link.is-active { color: var(--color-primary); background: var(--color-surface-light); }
+  .mobile-bottom-nav__link:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 1px; }
+
+  .app-main { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
+
   body.mobile-nav-open { overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-link,
-  .site-nav-scroll-button,
-  .site-nav-scroll-button .i { transition: none; animation: none; }
+  .nav-link { transition: none; animation: none; }
 }
 
 .app-main {
