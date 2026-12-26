@@ -97,7 +97,9 @@ window.CourseHub.feedback = (() => {
       change("PUT", { stars, liked, review: review || null });
     };
     const remove = form.querySelector("[data-remove]");
-    if (remove) remove.onclick = () => { if (confirm("تمسح تقييمك للملف؟")) change("DELETE"); };
+    if (remove) remove.onclick = async () => {
+      if (await utils.confirm("تمسح تقييمك للملف؟", { title: "حذف التقييم", danger: true, confirmText: "حذف التقييم" })) change("DELETE");
+    };
     updateChoices();
   }
   async function mount(host, id) {
@@ -168,7 +170,7 @@ window.CourseHub.feedback = (() => {
     if (review) { openReview(review.dataset.cardReview); return; }
     if (!like) return;
     if (!store.getCurrentUser()?.id) {
-      if (confirm("سجّل الدخول الأول عشان تعمل لايك. تسجّل دلوقتي؟")) location.hash = "auth";
+      if (await utils.confirm("سجّل الدخول الأول عشان تعمل لايك. تحب تسجّل دلوقتي؟", { title: "تسجيل الدخول", confirmText: "تسجيل الدخول" })) location.hash = "auth";
       return;
     }
     const card = like.closest("[data-feedback-card]");

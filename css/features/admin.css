@@ -31,6 +31,8 @@
   border-bottom: 1px solid var(--color-outline);
 }
 
+.admin-student-row[hidden] { display: none; }
+
 .admin-student-grid > * { min-width: 0; text-align: right; }
 .student-name-cell { display: grid; gap: .15rem; overflow-wrap: anywhere; }
 .student-name-cell small { color: var(--color-muted); font-weight: 400; }
@@ -72,6 +74,47 @@
 
 @media (max-width: 900px) {
   .cohort-admin-layout { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 760px) {
+  .admin-students-list { min-width: 0; }
+  .admin-students-header { display: none; }
+  .admin-student-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .65rem .8rem;
+    margin: 0 0 .7rem;
+    padding: .9rem;
+    border: 1px solid var(--color-outline);
+    border-radius: .95rem;
+    background: var(--color-surface);
+    box-shadow: var(--shadow-card);
+  }
+  .admin-student-row:last-of-type { margin-bottom: 0; }
+  .admin-student-row > span:not(.student-name-cell):not(.student-action-cell) {
+    display: grid;
+    gap: .08rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .student-name-cell { grid-column: 1 / -1; padding-bottom: .6rem; border-bottom: 1px solid var(--color-outline); }
+  .student-code-cell::before,
+  .student-year-cell::before,
+  .student-level-cell::before,
+  .student-specialization-cell::before,
+  .student-files-cell::before,
+  .student-status-cell::before {
+    color: var(--color-muted);
+    font-size: .67rem;
+    font-weight: 600;
+  }
+  .student-code-cell::before { content: "الكود الجامعي"; }
+  .student-year-cell::before { content: "سنة الالتحاق"; }
+  .student-level-cell::before { content: "المستوى"; }
+  .student-specialization-cell::before { content: "التخصص"; }
+  .student-files-cell::before { content: "ملفات مرفوعة"; }
+  .student-status-cell::before { content: "حالة الحساب"; }
+  .student-action-cell { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: stretch; padding-top: .55rem; border-top: 1px solid var(--color-outline); }
+  .student-action-cell > button { flex: 1 1 calc(50% - .35rem); min-height: 2.45rem; white-space: normal; }
 }
 
 /* Generic table helpers (kept for custom admin tables) */

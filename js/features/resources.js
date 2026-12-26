@@ -67,7 +67,10 @@ window.CourseHub.features.resources = (() => {
       await navigator.clipboard.writeText(link.href);
       utils.toast("تم نسخ رابط الملف", "ok");
     } catch (_) {
-      window.prompt("انسخ رابط الملف", link.href);
+      await utils.prompt("انسخ الرابط من الحقل بالأسفل.", {
+        title: "نسخ رابط الملف", defaultValue: link.href, readOnly: true,
+        confirmText: "إغلاق", hideCancel: true,
+      });
     }
   }
 
@@ -139,7 +142,9 @@ window.CourseHub.features.resources = (() => {
   }
 
   async function deleteOwnResource(id, parentId, button) {
-    if (!confirm("تبعت طلب حذف الملف للأدمن؟ هيفضل موجود لحد الموافقة.")) return;
+    if (!await utils.confirm("تبعت طلب حذف الملف للأدمن؟ هيفضل موجود لحد الموافقة.", {
+      title: "إرسال طلب حذف", danger: true, confirmText: "إرسال الطلب",
+    })) return;
     utils.setLoading(button, true, "جارٍ إرسال الطلب...");
     try {
       await api.deleteResource(id);

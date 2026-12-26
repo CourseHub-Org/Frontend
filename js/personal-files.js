@@ -45,7 +45,7 @@ window.CourseHub.personalFiles = (() => {
       }).join("") : `<p class="text-mu">لسه مفيش ملفات شخصية على المتصفح ده.</p>`;
       list.querySelectorAll("[data-personal-form]").forEach(form => form.onsubmit = event => submit(event, form, host));
       list.querySelectorAll("[data-remove-personal]").forEach(button => button.onclick = async () => {
-        if (!confirm("تمسح النسخة الشخصية من الجهاز ده؟")) return;
+        if (!await utils.confirm("تمسح النسخة الشخصية من الجهاز ده؟", { title: "حذف النسخة الشخصية", danger: true, confirmText: "حذف النسخة" })) return;
         try { await local.remove(button.dataset.removePersonal); await render(host); }
         catch (_) { utils.toast("تعذر حذف النسخة الشخصية", "err"); }
       });

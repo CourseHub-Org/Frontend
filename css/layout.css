@@ -29,6 +29,28 @@
   gap: 0.45rem 0.75rem;
 }
 
+.network-status {
+  position: relative;
+  z-index: 25;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .6rem;
+  padding: .55rem 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, .16);
+  background: linear-gradient(100deg, #a91f2a, #c62828 58%, #a91f2a);
+  color: #fff;
+  font-size: .8rem;
+  font-weight: 650;
+  text-align: center;
+  box-shadow: 0 6px 18px rgba(110, 20, 30, .15);
+}
+
+.network-status[hidden] { display: none; }
+.network-status__dot { width: .48rem; height: .48rem; flex: 0 0 auto; border-radius: 50%; background: #ffd1a1; box-shadow: 0 0 0 .2rem rgba(255, 209, 161, .16); }
+.network-status a { color: #fff; text-decoration: underline; text-underline-offset: 2px; }
+.network-status--online { background: linear-gradient(100deg, #147447, #168553 58%, #147447); }
+
 @media (min-width: 768px) {
   .site-header__inner {
     padding-left: 1.5rem;

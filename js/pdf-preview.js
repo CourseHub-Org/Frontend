@@ -80,6 +80,8 @@ window.CourseHub.pdfPreview = (() => {
     const zoomLevel = host.querySelector("[data-zoom-level]");
     const fitWidth = host.querySelector("[data-fit-width]");
     const viewport = host.querySelector(".pdf-preview__viewport");
+    viewport.classList.add("is-loading");
+    viewport.setAttribute("role", "status");
     let lastWidth = 0;
 
     try {
@@ -115,10 +117,15 @@ window.CourseHub.pdfPreview = (() => {
           viewer.renderTask = page.render({ canvasContext: canvas.getContext("2d"), viewport: view,
             transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0] });
           await viewer.renderTask.promise;
-          if (!viewer.closed && revision === viewer.revision && host.isConnected) viewport.replaceChildren(canvas);
+          if (!viewer.closed && revision === viewer.revision && host.isConnected) {
+            viewport.classList.remove("is-loading");
+            viewport.replaceChildren(canvas);
+          }
         } catch (error) {
-          if (error?.name !== "RenderingCancelledException" && !viewer.closed && revision === viewer.revision)
+          if (error?.name !== "RenderingCancelledException" && !viewer.closed && revision === viewer.revision) {
+            viewport.classList.remove("is-loading");
             viewport.textContent = "تعذر عرض الصفحة. تقدر تحمّل الملف من الزر الموجود تحت.";
+          }
         }
       }
 
@@ -170,6 +177,7 @@ window.CourseHub.pdfPreview = (() => {
       }
     } catch (_) {
       if (!viewer.closed && host.isConnected) {
+        viewport.classList.remove("is-loading");
         host.className = "text-mu";
         host.textContent = "تعذر عرض PDF داخل الموقع. تقدر تحمّله من الزر الموجود تحت.";
       }

@@ -329,7 +329,9 @@ window.CourseHub.features.profile = (() => {
 
   async function setStudentProfileActive(studentId, isActive) {
     const action = isActive ? "تفعيل" : "إيقاف";
-    if (!window.confirm(`هل تريد ${action} هذا الطالب؟`)) return;
+    if (!await utils.confirm(`هل تريد ${action} هذا الطالب؟`, {
+      title: `${action} حساب الطالب`, confirmText: action, danger: !isActive,
+    })) return;
     try {
       await api.setStudentActive(studentId, isActive);
       utils.toast(isActive ? "تم حظر الطالب." : "تم إلغاء حظر الطالب.", "ok");

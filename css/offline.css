@@ -712,6 +712,29 @@ html[data-theme="dark"] .offline-empty__icon {
   background: #e5e7eb;
 }
 
+.pdf-preview__viewport.is-loading:empty {
+  display: flex;
+  min-height: 15rem;
+  align-items: center;
+  justify-content: center;
+  gap: .65rem;
+  color: var(--color-muted);
+  direction: rtl;
+  font-size: .84rem;
+}
+.pdf-preview__viewport.is-loading:empty::before {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+  border: 2px solid var(--color-primary);
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  content: "";
+  animation: pdf-preview-spin .7s linear infinite;
+}
+.pdf-preview__viewport.is-loading:empty::after { content: "جارٍ تجهيز معاينة الملف…"; }
+@keyframes pdf-preview-spin { to { transform: rotate(360deg); } }
+
 html[data-theme="dark"] .pdf-preview__viewport {
   background: #0f1722;
 }

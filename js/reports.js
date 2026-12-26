@@ -12,9 +12,9 @@ window.CourseHub.reports = (() => {
   };
   const statuses = { Pending: "مستني المراجعة", Reviewed: "تمت المراجعة سابقًا", Accepted: "مقبول", Dismissed: "مرفوض" };
 
-  function open(id, title) {
+  async function open(id, title) {
     if (!store.getCurrentUser()) {
-      if (confirm("سجّل الدخول الأول عشان تبلغ عن الملف. تسجّل دلوقتي؟")) location.hash = "auth";
+      if (await utils.confirm("سجّل الدخول الأول عشان تبلغ عن الملف. تحب تسجّل دلوقتي؟", { title: "تسجيل الدخول", confirmText: "تسجيل الدخول" })) location.hash = "auth";
       return;
     }
     const dialog = document.createElement("dialog");

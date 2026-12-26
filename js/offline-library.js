@@ -233,7 +233,9 @@
       actions.append(
         button("فتح", "offline-btn offline-btn--primary", ICONS.open, () => open(file.id).catch(showError)),
         button("حذف", "offline-btn offline-btn--danger", ICONS.trash, async () => {
-          if (!confirm("تمسح النسخة المحفوظة على الجهاز؟")) return;
+          if (!await window.CourseHub.dialogs.confirm("تمسح النسخة المحفوظة على الجهاز؟", {
+            title: "حذف النسخة الأوفلاين", danger: true, confirmText: "حذف النسخة",
+          })) return;
           try { closeView(); await store.remove(file.id); await render(); } catch (error) { showError(error); }
         })
       );
