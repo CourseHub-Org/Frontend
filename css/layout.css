@@ -182,12 +182,23 @@
 }
 
 @media (max-width: 767px) {
+  .site-nav-shell {
+    display: grid;
+    grid-template-columns: 2.15rem minmax(0, 1fr) 2.15rem;
+    align-items: center;
+    gap: .4rem;
+    direction: rtl;
+  }
+
   .site-nav {
-    padding-inline: 2rem;
+    grid-column: 2;
+    grid-row: 1;
+    padding: .25rem .45rem .8rem;
     scrollbar-width: thin;
     scrollbar-color: #087ce5 #dcecff;
     scroll-behavior: smooth;
     overscroll-behavior-inline: contain;
+    scroll-padding-inline: .45rem;
   }
 
   .site-nav::-webkit-scrollbar { height: 4px; }
@@ -198,30 +209,30 @@
   }
 
   .site-nav-scroll-button {
-    position: absolute;
-    top: 50%;
+    position: static;
     z-index: 2;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.8rem;
-    height: 1.8rem;
+    width: 2.15rem;
+    height: 2.15rem;
     padding: 0;
-    transform: translateY(-58%);
+    transform: none;
     color: #fff;
     background: linear-gradient(145deg, #0759c7, #08a9e5);
-    border: 1px solid rgba(255, 255, 255, .75);
-    border-radius: .65rem;
-    box-shadow: 0 3px 10px rgba(7, 89, 199, .28);
+    border: 2px solid var(--color-surface, #fff);
+    border-radius: 50%;
+    box-shadow: 0 3px 11px rgba(7, 89, 199, .27), 0 0 0 1px rgba(8, 124, 229, .22);
     cursor: pointer;
   }
 
   .site-nav-scroll-button .i { font-size: 1.2rem; line-height: 1; }
-  .site-nav-scroll-button--start { inset-inline-start: .38rem; }
-  .site-nav-scroll-button--end { inset-inline-end: .38rem; }
+  .site-nav-scroll-button--start { grid-column: 1; grid-row: 1; }
+  .site-nav-scroll-button--end { grid-column: 3; grid-row: 1; }
   .site-nav-scroll-button--start .i { animation: nav-arrow-right 1.8s ease-in-out infinite; }
   .site-nav-scroll-button--end .i { animation: nav-arrow-left 1.8s ease-in-out infinite .25s; }
-  .site-nav-scroll-button:active { transform: translateY(-58%) scale(.92); }
+  .site-nav-scroll-button:hover { filter: brightness(1.08); }
+  .site-nav-scroll-button:active { transform: scale(.92); }
   .site-nav-scroll-button:focus-visible { outline: 2px solid #08b9ee; outline-offset: 2px; }
 
   @keyframes nav-arrow-right {
