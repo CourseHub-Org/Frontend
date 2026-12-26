@@ -6,8 +6,14 @@ window.CourseHub.offline = (() => {
       throw new Error("الحفظ أوفلاين مش متاح في المتصفح ده.");
     }
     const registration = await navigator.serviceWorker.register("offline-sw.js");
-    if (registration.active) return;
-    const worker = registration.installing || registration.waiting;
+    const expectedUrl = new URL("offline-sw.js", location.href).href;
+    if (registration.active?.scriptURL === expectedUrl && !registration.installing && !registration.waiting) return;
+    let worker = registration.installing || registration.waiting;
+    if (!worker && registration.active?.scriptURL !== expectedUrl) {
+      try { await registration.update(); } catch (_) {}
+      worker = registration.installing || registration.waiting;
+    }
+    if (!worker && registration.active?.scriptURL === expectedUrl) return;
     if (!worker) throw new Error("تعذر تجهيز وضع الأوفلاين.");
     await new Promise((resolve, reject) => {
       const check = () => {
@@ -117,11 +123,20 @@ window.CourseHub.offline = (() => {
   async function rememberViewed(resource, blob) {
     const { store, api } = window.CourseHub;
     const user = store.getCurrentUser();
-    if (!user?.id || String(user.id) !== String(resource.uploader?.id) || resource.externalUrl) return;
+    if (!user?.id || !resource?.id || resource.externalUrl || local.owner() !== `user:${user.id}`) return;
     if (await local.get(resource.id)) return;
     const content = blob || (await api.downloadResource(resource.id)).blob;
-    await saveOwnUpload(content, { id: resource.id, title: resource.title,
-      subject: resource.subject?.name || "", fileName: resource.fileName });
+    await local.put({
+      id: String(resource.id),
+      title: resource.title,
+      subject: resource.subject?.name || "",
+      personal: resource.personal === true,
+      description: resource.description || "",
+      fileName: resource.fileName || "file.pdf",
+      contentType: content.type,
+      blob: content,
+      savedAt: new Date().toISOString(),
+    });
   }
   return { save, updateButtons, saveOwnUpload, rememberUpload, rememberViewed };
 })();

@@ -42,11 +42,19 @@
   };
 
   document.addEventListener("DOMContentLoaded", async () => {
+    navigator.storage?.persist?.().catch(() => {});
+    if (!navigator.onLine) {
+      await data.restoreCachedSnapshot();
+    }
     router.init();
     try {
       await data.loadAllData();
       utils.refresh();
     } catch (error) {
+      if (!navigator.onLine || error?.code === "network_error" || error?.status === 0) {
+        utils.refresh();
+        return;
+      }
       utils.toast(error?.message || "تعذر تحميل البيانات من الخادم", "err");
     }
   });

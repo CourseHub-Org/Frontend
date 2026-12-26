@@ -144,6 +144,30 @@ window.CourseHub.api = (() => {
     return plainMatch?.[1]?.trim() || null;
   }
 
+  function cacheOwner() {
+    const offlineStore = window.CourseHubOfflineStore;
+    const store = window.CourseHub.store;
+    if (store?.isGuest?.()) return "guest";
+    const user = store?.getCurrentUser?.();
+    if (user?.id != null) return `user:${user.id}`;
+    if (accessToken && offlineStore?.hasOwner?.()) return offlineStore.owner();
+    return "guest";
+  }
+
+  function unwrapPayload(payload, unwrap) {
+    if (!unwrap) return payload;
+    return payload?.data !== undefined ? payload.data : payload;
+  }
+
+  async function readCachedGet(path, owner) {
+    try {
+      const record = await window.CourseHubOfflineStore?.getApiResponse(path, owner);
+      return record ? { found: true, payload: record.payload } : { found: false };
+    } catch (_) {
+      return { found: false };
+    }
+  }
+
   /**
    * Core fetch wrapper.
    * - attaches Bearer token unless omitAuth=true or path is public auth
@@ -156,11 +180,20 @@ window.CourseHub.api = (() => {
     { method = "GET", body, omitAuth = false, retry = true, unwrap = true } = {}
   ) {
     const isPublicAuth = PUBLIC_AUTH_PATHS.has(path);
+    const cacheKeyOwner = method === "GET" ? cacheOwner() : null;
+    if (method === "GET" && navigator.onLine === false) {
+      const cached = await readCachedGet(path, cacheKeyOwner);
+      if (cached.found) return unwrapPayload(cached.payload, unwrap);
+    }
     if (!omitAuth && !isPublicAuth && accessToken) {
       try {
         await refreshIfAccessTokenIsExpiring();
       } catch (refreshError) {
         if (refreshError?.code === "session_expired") handleExpiredSession();
+        if (method === "GET" && (refreshError?.code === "network_error" || refreshError?.status === 0)) {
+          const cached = await readCachedGet(path, cacheKeyOwner);
+          if (cached.found) return unwrapPayload(cached.payload, unwrap);
+        }
         throw refreshError;
       }
     }
@@ -190,6 +223,10 @@ window.CourseHub.api = (() => {
       const err = new Error("تعذر الاتصال بالخادم. تحقق من رابط الخادم واتصالك.");
       err.status = 0;
       err.code = "network_error";
+      if (method === "GET") {
+        const cached = await readCachedGet(path, cacheKeyOwner);
+        if (cached.found) return unwrapPayload(cached.payload, unwrap);
+      }
       throw err;
     }
 
@@ -211,8 +248,10 @@ window.CourseHub.api = (() => {
       throw makeError(response.status, payload, `HTTP ${response.status}`);
     }
 
-    if (!unwrap) return payload;
-    return payload?.data !== undefined ? payload.data : payload;
+    if (method === "GET") {
+      window.CourseHubOfflineStore?.putApiResponse(path, payload, cacheKeyOwner).catch(() => {});
+    }
+    return unwrapPayload(payload, unwrap);
   }
 
   // -------------------- Health --------------------

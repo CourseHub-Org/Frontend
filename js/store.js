@@ -50,6 +50,7 @@ window.CourseHub.store = (() => {
 
   function patchState(patch) {
     state = { ...state, ...patch };
+    window.CourseHub.data?.scheduleSnapshotWrite?.();
     return state;
   }
 
@@ -60,6 +61,7 @@ window.CourseHub.store = (() => {
     state.currentUser = user || null;
     // Remember the last account for local files even after sign-out.
     if (user?.id != null) window.CourseHubOfflineStore?.setOwner(user.id);
+    window.CourseHub.data?.scheduleSnapshotWrite?.();
   }
 
   function setGuestMode(enabled) {

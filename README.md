@@ -25,6 +25,8 @@ No build step is required.
 
 CourseHub is installable as a Progressive Web App (PWA), so Chrome opens it in an app-like standalone window without a separate APK build. Deploy it over HTTPS, open it in Chrome on Android, then choose **Install app** from the browser menu or use the CourseHub install button when Chrome offers it. The mobile layout also shows a bottom bar for Home, Subjects, Files, and the AI assistant.
 
+After an online visit, the app shell and successful read-only API responses are cached on the device per account. Opened resource files are also saved locally for that account. The app can show this cached content when offline; changes that need the server still require a connection.
+
 ---
 
 ## Run locally

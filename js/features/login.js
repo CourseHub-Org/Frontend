@@ -33,7 +33,7 @@ window.CourseHub.features.login = (() => {
     try {
       await window.CourseHub.data.loadAllData();
       store.resetResourceFilters();
-      utils.toast("أنت تتصفح كضيف باستخدام بيانات الخادم المباشر", "info");
+      utils.toast("أنت بتتصفح كضيف", "info");
       if (location.hash === "#home") utils.refresh();
       else location.hash = "home";
     } catch (error) {

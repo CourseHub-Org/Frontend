@@ -199,7 +199,7 @@ window.CourseHub.features.resources = (() => {
         return;
       }
       try {
-        const { blob } = await api.downloadResource(resource.id, true);
+        const { blob } = await getResourceBlob(resource.id, true);
         if (sequence !== fileSequence || !preview.isConnected) return;
         window.CourseHub.offline?.rememberViewed(resource, blob).catch(() => {});
         if (ext === "pdf") {
@@ -221,9 +221,24 @@ window.CourseHub.features.resources = (() => {
 
   async function downloadFilePage(id) {
     try {
-      const { blob, filename } = await api.downloadResource(id);
+      const { blob, filename } = await getResourceBlob(id);
       utils.downloadBlob(blob, filename || `resource-${id}`);
     } catch (error) { utils.toast(error.message || "تعذر تحميل الملف", "err"); }
+  }
+
+  async function getResourceBlob(id, inline = false) {
+    const saved = await window.CourseHubOfflineStore?.get(id).catch(() => null);
+    if (!navigator.onLine && saved?.blob) {
+      return { blob: saved.blob, filename: saved.fileName, contentType: saved.contentType };
+    }
+    try {
+      return await api.downloadResource(id, inline);
+    } catch (error) {
+      if ((error?.code === "network_error" || error?.status === 0) && saved?.blob) {
+        return { blob: saved.blob, filename: saved.fileName, contentType: saved.contentType };
+      }
+      throw error;
+    }
   }
 
   async function submitRelatedFile(event, parentId, subjectId, category) {
