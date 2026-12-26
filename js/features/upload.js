@@ -365,7 +365,7 @@ window.CourseHub.features.upload = (() => {
         await api.addDriveLink({ title: form.title.value.trim(), description: form.description.value.trim(),
           subjectId: Number(form.subjectId.value), category: form.category.value,
           academicYear: form.academicYear.value ? Number(form.academicYear.value) : null, url: form.driveUrl.value.trim() });
-        utils.toast("اترسل طلب نشر الرابط للمراجعة", "ok");
+        utils.toast(store.isAdmin() ? "تم نشر رابط المادة مباشرة" : "اترسل طلب نشر الرابط للمراجعة", "ok");
         location.hash = "profile";
       } catch (error) { utils.toast(error.message || "تعذر حفظ الرابط", "err"); }
       finally { utils.setLoading(button, false); }
@@ -422,7 +422,10 @@ window.CourseHub.features.upload = (() => {
       }
       const result = await api.uploadResource(formData);
       const saved = await window.CourseHub.offline.rememberUpload(file, result, details);
-      utils.toast(saved ? "اترسل طلب النشر للمراجعة واتحفظت نسخة أوفلاين" : "اترسل طلب النشر للمراجعة، لكن النسخة الأوفلاين متحفظتش.", saved ? "ok" : "info");
+      const published = store.isAdmin();
+      utils.toast(saved
+        ? (published ? "تم نشر الملف مباشرة واتحفظت نسخة أوفلاين" : "اترسل طلب النشر للمراجعة واتحفظت نسخة أوفلاين")
+        : (published ? "تم نشر الملف مباشرة، لكن النسخة الأوفلاين متحفظتش." : "اترسل طلب النشر للمراجعة، لكن النسخة الأوفلاين متحفظتش."), saved ? "ok" : "info");
       form.reset();
       location.hash = "profile";
     } catch (error) {

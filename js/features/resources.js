@@ -271,7 +271,7 @@ window.CourseHub.features.resources = (() => {
       try {
         await api.addDriveLink({ title: form.title.value.trim(), description: form.description.value.trim(),
           parentResourceId: Number(parentId), subjectId: Number(subjectId), category, url: form.driveUrl.value.trim() });
-        utils.toast("اترسل طلب نشر الرابط المرتبط للمراجعة", "ok");
+        utils.toast(store.isAdmin() ? "تم نشر رابط الملف المرتبط مباشرة" : "اترسل طلب نشر الرابط المرتبط للمراجعة", "ok");
         utils.refresh();
       } catch (error) { utils.toast(error.message || "تعذر حفظ الرابط", "err"); }
       finally { utils.setLoading(button, false); }
@@ -293,7 +293,10 @@ window.CourseHub.features.resources = (() => {
       const saved = await window.CourseHub.offline.rememberUpload(file, result, {
         title: form.title.value.trim(), subject: store.getSubjectName(subjectId)
       });
-      utils.toast(saved ? "اترسل طلب النشر للمراجعة واتحفظت نسخة أوفلاين" : "اترسل طلب النشر للمراجعة، لكن النسخة الأوفلاين متحفظتش.", saved ? "ok" : "info");
+      const published = store.isAdmin();
+      utils.toast(saved
+        ? (published ? "تم نشر الملف المرتبط مباشرة واتحفظت نسخة أوفلاين" : "اترسل طلب النشر للمراجعة واتحفظت نسخة أوفلاين")
+        : (published ? "تم نشر الملف المرتبط مباشرة، لكن النسخة الأوفلاين متحفظتش." : "اترسل طلب النشر للمراجعة، لكن النسخة الأوفلاين متحفظتش."), saved ? "ok" : "info");
       utils.refresh();
     } catch (error) { utils.toast(error.message || "تعذر رفع الملف", "err"); }
     finally { utils.setLoading(button, false); }
@@ -483,7 +486,10 @@ window.CourseHub.features.resources = (() => {
         </div>
 
         <div class="resource-card__meta">
-          ${resource.uploader?.id ? `<a class="resource-card__author" href="#profile/${encodeURIComponent(resource.uploader.id)}">${icon("person")} <span>${e(resource.uploader.fullName)}</span></a>` : `<span></span>`}
+          <div class="grid gap-1">
+            ${resource.uploader?.id ? `<a class="resource-card__author" href="#profile/${encodeURIComponent(resource.uploader.id)}">${icon("person")} <span>${e(resource.uploader.fullName)}</span></a>` : `<span></span>`}
+            ${resource.approvedBy?.id ? `<a class="resource-card__author text-xs" href="#profile/${encodeURIComponent(resource.approvedBy.id)}">${icon("verified")} <span>وافق: ${e(resource.approvedBy.fullName || "الأدمن")}</span></a>` : ""}
+          </div>
           <span class="resource-card__filemeta mono" dir="ltr">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e((resource.uploadedAt || "").slice(0, 10))}</span>
         </div>
         <footer class="resource-card__footer">
