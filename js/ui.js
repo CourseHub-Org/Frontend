@@ -142,7 +142,7 @@ window.CourseHub.ui = (() => {
           <a href="#profile" class="btn2 header-icon-action" aria-label="ملفي الشخصي" title="ملفي الشخصي">${icon("person")}</a>
           <button class="btn2 header-icon-action" onclick="App.logout()" aria-label="تسجيل الخروج" title="تسجيل الخروج">${icon("logout")}</button>
         `
-        : `<a href="#auth" class="btn !py-1.5">${icon("login")}<span>تسجيل الدخول</span></a>`;
+        : `<a href="#auth" class="btn !py-1.5" aria-label="تسجيل الدخول" title="تسجيل الدخول">${icon("login")}<span>تسجيل الدخول</span></a>`;
     const darkModeOn = document.documentElement.dataset.theme === "dark";
 
     return `
