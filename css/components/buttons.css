@@ -110,3 +110,28 @@
   opacity: 0.6;
   cursor: wait;
 }
+
+.btn.is-loading,
+.btn2.is-loading,
+.btn-accent.is-loading {
+  opacity: .92;
+  cursor: progress;
+  pointer-events: none;
+}
+
+.button-loading-spinner {
+  display: inline-block;
+  width: .95rem;
+  height: .95rem;
+  flex: 0 0 auto;
+  border: 2px solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: button-spin .7s linear infinite;
+}
+
+@keyframes button-spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .button-loading-spinner { animation-duration: 1.8s; }
+}

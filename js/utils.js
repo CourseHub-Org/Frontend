@@ -67,15 +67,32 @@ window.CourseHub.utils = (() => {
     }, 3000);
   }
 
+  function confirm(message, options = {}) {
+    return window.CourseHub.dialogs.confirm(message, options);
+  }
+
+  function prompt(message, options = {}) {
+    return window.CourseHub.dialogs.prompt(message, options);
+  }
+
   /** Show a temporary busy state on a button. */
   function setLoading(button, loading, loadingText = "جارٍ المعالجة...") {
     if (!button) return;
     if (loading) {
-      button.dataset.originalText = button.innerHTML;
+      if (button.dataset.originalText === undefined) button.dataset.originalText = button.innerHTML;
       button.disabled = true;
-      button.innerHTML = loadingText;
+      button.classList.add("is-loading");
+      button.setAttribute("aria-busy", "true");
+      const spinner = document.createElement("span");
+      spinner.className = "button-loading-spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      const label = document.createElement("span");
+      label.textContent = loadingText;
+      button.replaceChildren(spinner, label);
     } else {
       button.disabled = false;
+      button.classList.remove("is-loading");
+      button.removeAttribute("aria-busy");
       if (button.dataset.originalText !== undefined) {
         button.innerHTML = button.dataset.originalText;
         delete button.dataset.originalText;
@@ -278,6 +295,8 @@ window.CourseHub.utils = (() => {
     formatFileSize,
     formatAcademicYear,
     toast,
+    confirm,
+    prompt,
     setLoading,
     downloadBlob,
     fileExtension,

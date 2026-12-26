@@ -313,7 +313,9 @@ window.CourseHub.features.admin = (() => {
   }
 
   async function promoteStudentToCohortAdmin(studentCode, button) {
-    if (!window.confirm(`هل تريد ترقية صاحب الكود ${studentCode} ليصبح أدمن دفعته؟ سيحتاج لتسجيل الدخول مرة أخرى.`)) return;
+    if (!await utils.confirm(`هل تريد ترقية صاحب الكود ${studentCode} ليصبح أدمن دفعته؟ سيحتاج لتسجيل الدخول مرة أخرى.`, {
+      title: "ترقية الطالب", confirmText: "ترقية",
+    })) return;
     utils.setLoading(button, true, "جارٍ الترقية...");
     try {
       const promoted = await api.promoteStudentToCohortAdmin(studentCode);
@@ -491,7 +493,9 @@ window.CourseHub.features.admin = (() => {
 
   async function demoteCohortAdmin(id, button) {
     const admin = cohortAdmins.find((item) => String(item.id) === String(id));
-    if (!admin || !window.confirm(`إزالة صلاحية أدمن الدفعة من ${admin.fullName} وإرجاعه لحساب طالب؟`)) return;
+    if (!admin || !await utils.confirm(`إزالة صلاحية أدمن الدفعة من ${admin.fullName} وإرجاعه لحساب طالب؟`, {
+      title: "إزالة صلاحية الأدمن", danger: true, confirmText: "إزالة الصلاحية",
+    })) return;
     utils.setLoading(button, true, "جارٍ الإزالة...");
     try {
       await api.demoteCohortAdmin(id);
@@ -507,7 +511,9 @@ window.CourseHub.features.admin = (() => {
 
   async function promoteCohortAdminToSystemAdmin(id, button) {
     const admin = cohortAdmins.find((item) => String(item.id) === String(id));
-    if (!admin || !window.confirm(`ترقية ${admin.fullName} إلى Super Admin؟ سيتمكن من إدارة النظام بالكامل.`)) return;
+    if (!admin || !await utils.confirm(`ترقية ${admin.fullName} إلى Super Admin؟ سيتمكن من إدارة النظام بالكامل.`, {
+      title: "ترقية إلى Super Admin", confirmText: "ترقية",
+    })) return;
     utils.setLoading(button, true, "جارٍ الترقية...");
     try {
       await api.promoteCohortAdminToSystemAdmin(id);
@@ -522,7 +528,9 @@ window.CourseHub.features.admin = (() => {
 
   async function demoteSystemAdminToCohortAdmin(id, button) {
     const admin = cohortAdmins.find((item) => String(item.id) === String(id));
-    if (!admin || !window.confirm(`إرجاع ${admin.fullName} إلى Cohort Admin؟ سيفقد صلاحيات Super Admin ويعود لإدارة دفعته فقط.`)) return;
+    if (!admin || !await utils.confirm(`إرجاع ${admin.fullName} إلى Cohort Admin؟ سيفقد صلاحيات Super Admin ويعود لإدارة دفعته فقط.`, {
+      title: "تغيير صلاحية الأدمن", danger: true, confirmText: "تغيير الصلاحية",
+    })) return;
     utils.setLoading(button, true, "جارٍ تغيير الصلاحية...");
     try {
       await api.demoteSystemAdminToCohortAdmin(id);
@@ -552,7 +560,9 @@ window.CourseHub.features.admin = (() => {
     const student = (store.getState().adminStudents || []).find((item) => String(item.id) === String(id));
     if (!student || store.isCohortAdmin()) return;
     const count = Number(student.uploadedFileCount) || 0;
-    if (!window.confirm(`حذف حساب ${student.fullName} نهائياً؟ سيتم حذف الحساب وملفاته المرفوعة (${count}) ولا يمكن التراجع.`)) return;
+    if (!await utils.confirm(`حذف حساب ${student.fullName} نهائيًا؟ سيتم حذف الحساب وملفاته المرفوعة (${count}) ولا يمكن التراجع.`, {
+      title: "حذف حساب الطالب", danger: true, confirmText: "حذف الحساب نهائيًا",
+    })) return;
     utils.setLoading(button, true, "جارٍ الحذف...");
     try {
       await api.deleteStudentAccount(id);
@@ -570,7 +580,10 @@ window.CourseHub.features.admin = (() => {
     if (!student || !store.isSystemAdmin()) return;
     const lastIp = student.lastKnownIpAddress ? ` (${student.lastKnownIpAddress})` : "";
     const action = isBanned ? `حظر حساب ${student.fullName}${lastIp} ومنع التسجيل والدخول من هذا الـIP؟` : `رفع الحظر عن حساب ${student.fullName}${lastIp} والـIP المرتبط به؟`;
-    if (!window.confirm(action)) return;
+    if (!await utils.confirm(action, {
+      title: isBanned ? "حظر الحساب" : "رفع الحظر", danger: isBanned,
+      confirmText: isBanned ? "حظر الحساب" : "رفع الحظر",
+    })) return;
     utils.setLoading(button, true, isBanned ? "جارٍ الحظر..." : "جارٍ رفع الحظر...");
     try {
       await api.setStudentBan(id, isBanned, isBanned ? Boolean(student.hasKnownIp) : true);
@@ -670,7 +683,10 @@ window.CourseHub.features.admin = (() => {
   }
 
   async function confirmDelete(kind, id, button) {
-    if (!confirm("هل أنت متأكد من الحذف؟")) return;
+    const itemName = kind === "resource" ? "الملف" : kind === "subject" ? "المادة" : "التخصص";
+    if (!await utils.confirm(`هل أنت متأكد من حذف ${itemName}؟`, {
+      title: `حذف ${itemName}`, danger: true, confirmText: "حذف",
+    })) return;
     utils.setLoading(button, true, "...");
     try {
       let result = null;

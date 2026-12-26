@@ -93,9 +93,12 @@ window.CourseHub.changes = (() => {
       host.querySelectorAll("[data-review]").forEach(b => b.onclick = async () => {
         const approve = b.dataset.approve === "true";
         let reason = null;
-        if (approve) { if (!confirm("متأكد إنك عايز توافق على الطلب؟")) return; }
+        if (approve) { if (!await utils.confirm("متأكد إنك عايز توافق على الطلب؟", { title: "موافقة على الطلب" })) return; }
         else {
-          reason = prompt("اكتب سبب الرفض عشان صاحب الطلب يشوفه", "");
+          reason = await utils.prompt("اكتب سبب الرفض عشان صاحب الطلب يشوفه.", {
+            title: "سبب رفض الطلب", placeholder: "اكتب سببًا واضحًا", multiline: true,
+            required: true, confirmText: "رفض الطلب", danger: true,
+          });
           if (!reason?.trim()) return;
           reason = reason.trim().slice(0, 1000);
         }

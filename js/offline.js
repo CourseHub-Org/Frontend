@@ -21,7 +21,9 @@ window.CourseHub.offline = (() => {
   async function save(id, button) {
     const { utils, api } = window.CourseHub;
     if (!local.hasOwner() || !window.CourseHub.store.getCurrentUser()) {
-      if (window.confirm("سجّل الدخول الأول عشان تحفظ الملف. بعد الحفظ تقدر تفتحه من «ملفاتي أوفلاين» حتى لو سجلت خروج. تسجّل الدخول دلوقتي؟")) {
+      if (await utils.confirm("سجّل الدخول الأول عشان تحفظ الملف. بعد الحفظ تقدر تفتحه من «ملفاتي أوفلاين» حتى لو سجلت خروج. تسجّل الدخول دلوقتي؟", {
+        title: "الحفظ أوفلاين", confirmText: "تسجيل الدخول",
+      })) {
         location.hash = "auth";
       }
       return;
