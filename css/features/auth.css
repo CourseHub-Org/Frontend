@@ -20,4 +20,22 @@
 .auth-social-divider { display: flex; align-items: center; gap: .75rem; width: 100%; color: var(--color-muted); font-size: .75rem; }
 .auth-social-divider::before,
 .auth-social-divider::after { flex: 1; height: 1px; content: ""; background: var(--color-outline); }
-.google-signin-button { min-height: 42px; }
+.google-signin-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 24rem);
+  min-height: 54px;
+  padding: 4px;
+  overflow: hidden;
+  border: 1px solid rgba(91, 151, 217, .24);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(8, 118, 229, .08), rgba(8, 185, 238, .035));
+  box-shadow: 0 5px 16px rgba(15, 71, 129, .08);
+}
+
+html[data-theme="dark"] .google-signin-button {
+  border-color: rgba(115, 167, 224, .25);
+  background: linear-gradient(135deg, rgba(8, 118, 229, .14), rgba(8, 185, 238, .06));
+  box-shadow: 0 7px 20px rgba(0, 0, 0, .2), inset 0 1px rgba(255, 255, 255, .035);
+}
