@@ -25,17 +25,11 @@
   align-items: center;
   justify-content: center;
   width: min(100%, 24rem);
-  min-height: 54px;
-  padding: 4px;
-  overflow: hidden;
-  border: 1px solid rgba(91, 151, 217, .24);
-  border-radius: 999px;
-  background: linear-gradient(135deg, rgba(8, 118, 229, .08), rgba(8, 185, 238, .035));
-  box-shadow: 0 5px 16px rgba(15, 71, 129, .08);
-}
-
-html[data-theme="dark"] .google-signin-button {
-  border-color: rgba(115, 167, 224, .25);
-  background: linear-gradient(135deg, rgba(8, 118, 229, .14), rgba(8, 185, 238, .06));
-  box-shadow: 0 7px 20px rgba(0, 0, 0, .2), inset 0 1px rgba(255, 255, 255, .035);
+  min-height: 44px;
+  margin-inline: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
