@@ -4,8 +4,13 @@
   const view = document.getElementById("offline-view");
   const status = document.getElementById("offline-status");
   const themeToggle = document.getElementById("offline-theme-toggle");
+  const libraryTools = document.getElementById("offline-library-tools");
+  const searchInput = document.getElementById("offline-search-input");
+  const searchClear = document.getElementById("offline-search-clear");
+  const searchCount = document.getElementById("offline-search-count");
   let objectUrl = null;
   let activeId = null;
+  let savedFiles = [];
 
   const ICONS = {
     sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
@@ -16,6 +21,7 @@
     close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>',
     folder: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>',
     lock: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    search: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
   };
 
   function syncThemeButton() {
@@ -156,25 +162,46 @@
     view.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  async function render() {
-    const files = await store.list();
-    list.replaceChildren();
-    status.textContent = files.length ? `${files.length} ملف محفوظ أوفلاين` : "لا توجد ملفات محفوظة";
+  function normalizeSearch(value) {
+    return String(value || "").normalize("NFKC").toLocaleLowerCase("ar")
+      .replace(/[\u064b-\u065f\u0670\u0640]/g, "").replace(/\s+/g, " ").trim();
+  }
 
-    if (!files.length) {
-      renderEmpty({
-        icon: ICONS.folder,
-        title: "لسه مفيش ملفات محفوظة أوفلاين",
-        text: "افتح مكتبة الملفات لما النت يكون شغال واضغط «حفظ أوفلاين» على أي ملف عشان يظهر هنا.",
-        ctaHref: "index.html#resources",
-        ctaText: "تصفح مكتبة الملفات",
-      });
+  function renderSearchEmpty() {
+    const box = document.createElement("div");
+    box.className = "offline-empty offline-empty--search";
+    box.innerHTML = `<span class="offline-empty__icon">${ICONS.search}</span><h2></h2><p></p>`;
+    box.querySelector("h2").textContent = "ملقيناش الملف ده";
+    box.querySelector("p").textContent = "جرّب كلمة تانية من اسم الملف أو عنوانه.";
+    const clear = document.createElement("button");
+    clear.type = "button";
+    clear.className = "offline-btn offline-btn--secondary";
+    clear.textContent = "مسح البحث";
+    clear.onclick = () => { searchInput.value = ""; renderVisibleFiles(); searchInput.focus(); };
+    box.append(clear);
+    list.replaceChildren(box);
+  }
+
+  function renderVisibleFiles() {
+    list.replaceChildren();
+    const query = normalizeSearch(searchInput?.value);
+    const files = query
+      ? savedFiles.filter(file => normalizeSearch(`${file.title || ""} ${file.fileName || ""}`).includes(query))
+      : savedFiles;
+    if (searchClear) searchClear.hidden = !query;
+    if (searchCount) searchCount.textContent = query
+      ? `${files.length} من ${savedFiles.length} ملف`
+      : `${savedFiles.length} ${savedFiles.length === 1 ? "ملف محفوظ" : "ملفات محفوظة"}`;
+
+    if (query && files.length === 0) {
+      renderSearchEmpty();
       return;
     }
 
-    files.sort((a, b) => b.savedAt.localeCompare(a.savedAt)).forEach(file => {
+    files.forEach((file, index) => {
       const card = document.createElement("article");
       card.className = "offline-card";
+      card.style.animationDelay = `${Math.min(index, 8) * 45}ms`;
       card.dataset.offlineCardId = String(file.id);
       if (activeId === String(file.id)) card.classList.add("is-selected");
 
@@ -214,6 +241,32 @@
       card.append(top, meta, actions);
       list.append(card);
     });
+  }
+
+  if (searchInput) searchInput.addEventListener("input", renderVisibleFiles);
+  if (searchClear) searchClear.addEventListener("click", () => {
+    searchInput.value = "";
+    renderVisibleFiles();
+    searchInput.focus();
+  });
+
+  async function render() {
+    savedFiles = await store.list();
+    savedFiles.sort((a, b) => String(b.savedAt || "").localeCompare(String(a.savedAt || "")));
+    status.textContent = savedFiles.length ? `${savedFiles.length} ملف محفوظ أوفلاين` : "لا توجد ملفات محفوظة";
+    if (libraryTools) libraryTools.hidden = savedFiles.length === 0;
+
+    if (!savedFiles.length) {
+      renderEmpty({
+        icon: ICONS.folder,
+        title: "لسه مفيش ملفات محفوظة أوفلاين",
+        text: "افتح مكتبة الملفات لما النت يكون شغال واضغط «حفظ أوفلاين» على أي ملف عشان يظهر هنا.",
+        ctaHref: "index.html#resources",
+        ctaText: "تصفح مكتبة الملفات",
+      });
+      return;
+    }
+    renderVisibleFiles();
   }
 
   function showError() { status.textContent = "تعذر الوصول للملفات المحفوظة في المتصفح."; }

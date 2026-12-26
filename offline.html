@@ -15,10 +15,10 @@
       document.documentElement.dataset.theme = "light";
     }
   </script>
-  <link rel="stylesheet" href="css/offline.css?v=breadcrumbs-3">
+  <link rel="stylesheet" href="css/offline.css?v=offline-library-redesign-1">
   <script src="js/offline-store.js" defer></script>
   <script src="js/pdf-preview.js" defer></script>
-  <script src="js/offline-library.js?v=2" defer></script>
+  <script src="js/offline-library.js?v=offline-library-redesign-1" defer></script>
 </head>
 <body>
   <header class="offline-header">
@@ -63,6 +63,16 @@
     </section>
 
     <section id="offline-view" class="offline-view" hidden aria-live="polite"></section>
+    <section id="offline-library-tools" class="offline-library-tools" role="search" aria-label="البحث في الملفات المحفوظة" hidden>
+      <label class="offline-search" for="offline-search-input">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+        <input id="offline-search-input" type="search" autocomplete="off" placeholder="ابحث باسم الملف أو عنوانه...">
+        <button id="offline-search-clear" class="offline-search__clear" type="button" aria-label="مسح البحث" title="مسح البحث" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg>
+        </button>
+      </label>
+      <p id="offline-search-count" class="offline-search-count" role="status" aria-live="polite"></p>
+    </section>
     <section id="offline-list" class="offline-grid" aria-label="الملفات المحفوظة"></section>
   </main>
 </body>
