@@ -1,4 +1,4 @@
-const CACHE = "coursehub-pwa-shell-v4";
+const CACHE = "coursehub-pwa-shell-v5";
 const base = new URL("./", self.location.href);
 const offlinePage = new URL("offline.html", base).href;
 
@@ -9,8 +9,8 @@ self.addEventListener("install", event => {
       offlinePage,
       new URL("css/offline.css", base).href,
       new URL("manifest.webmanifest", base).href,
-      new URL("assets/pwa-icon-192.png", base).href,
-      new URL("assets/pwa-icon-512.png", base).href,
+      new URL("assets/coursehub-install-icon-192.png", base).href,
+      new URL("assets/coursehub-install-icon-512.png", base).href,
       new URL("assets/coursehub-logo-mark.png", base).href
     ]);
     await self.skipWaiting();

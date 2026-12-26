@@ -1,8 +1,8 @@
 [
   "index.html",
   "manifest.webmanifest",
-  "assets/pwa-icon-192.png",
-  "assets/pwa-icon-512.png",
+  "assets/coursehub-install-icon-192.png",
+  "assets/coursehub-install-icon-512.png",
   "assets/coursehub-logo-mark.png",
   "offline.html",
   "css/offline.css",
