@@ -103,6 +103,18 @@ window.CourseHub.features.resources = (() => {
     return `<div id="file-detail" class="card text-center py-10">جارٍ تحميل الملف...</div>`;
   }
 
+  function retryFilePage(id, mode = "") {
+    const host = document.getElementById("file-detail");
+    if (!host) return;
+    window.CourseHub.pdfPreview?.dispose();
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    previewUrl = null;
+    const sequence = ++fileSequence;
+    host.className = "file-detail-loading";
+    host.textContent = "جارٍ محاولة الاتصال...";
+    loadFilePage(id, sequence, mode);
+  }
+
   function canManage(resource) {
     const user = store.getCurrentUser();
     return Boolean(user && (String(user.id) === String(resource.uploader?.id) || store.isAdmin()));
@@ -256,7 +268,24 @@ window.CourseHub.features.resources = (() => {
         preview.replaceChildren(element);
       } catch (_) { if (preview.isConnected) preview.textContent = "تعذر عرض المعاينة. تقدر تحمّل الملف."; }
     } catch (error) {
-      if (host.isConnected && sequence === fileSequence) host.textContent = error.message || "تعذر تحميل الملف";
+      if (host.isConnected && sequence === fileSequence) {
+        if (error?.code === "network_error" || error?.status === 0) {
+          host.className = "file-connection-state";
+          host.innerHTML = `
+            <section class="wifi-retry-card" role="alert">
+              <span class="i wifi-retry-card__icon" aria-hidden="true">wifi_off</span>
+              <h2 class="wifi-retry-card__title">انت فاصل</h2>
+              <p class="wifi-retry-card__message">تعذر الاتصال بالخادم. اتأكد من اتصالك بالإنترنت وحاول تاني.</p>
+              <button class="wifi-retry-card__button" type="button" data-resource-id="${e(id)}" data-resource-mode="${e(mode || "")}">حاول تاني</button>
+            </section>`;
+          host.querySelector(".wifi-retry-card__button")?.addEventListener("click", event => {
+            retryFilePage(event.currentTarget.dataset.resourceId, event.currentTarget.dataset.resourceMode);
+          });
+        } else {
+          host.className = "card text-center py-10";
+          host.textContent = error.message || "تعذر تحميل الملف";
+        }
+      }
     }
   }
 
@@ -907,6 +936,7 @@ window.CourseHub.features.resources = (() => {
       shareFile,
       showResourceInfo,
       downloadFilePage,
+      retryFilePage,
       submitRelatedFile,
       saveOwnResource,
       deleteOwnResource,

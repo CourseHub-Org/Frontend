@@ -805,4 +805,36 @@ html[data-theme="dark"] .feedback-likers-list li {
 
 html[data-theme="dark"] .file-preview__image { background: #111a27; }
 
+.file-detail-loading,
+.file-connection-state { display: grid; min-height: 15rem; place-items: center; padding: 1rem; text-align: center; }
+.file-connection-state { min-height: 16rem; }
+.wifi-retry-card {
+  display: grid;
+  width: min(100%, 27rem);
+  justify-items: center;
+  gap: .55rem;
+  padding: 1.15rem;
+  border: 1px solid var(--color-outline);
+  border-radius: 1.1rem;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+.wifi-retry-card__icon { color: var(--color-muted); font-size: 1.85rem; line-height: 1; }
+.wifi-retry-card__title { margin: 0; color: var(--color-text); font-size: 1rem; font-weight: 750; }
+.wifi-retry-card__message { margin: 0; color: var(--color-muted); font-size: .82rem; line-height: 1.6; }
+.wifi-retry-card__button {
+  width: 100%;
+  min-height: 2.45rem;
+  margin-top: .3rem;
+  border: 1px solid var(--color-outline);
+  border-radius: .75rem;
+  background: var(--color-surface-light);
+  color: var(--color-text);
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wifi-retry-card__button:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
 .card-feedback-like.on { color: var(--color-primary); border-color: var(--color-primary); }
