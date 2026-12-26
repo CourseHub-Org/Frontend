@@ -60,6 +60,7 @@ window.CourseHub.router = (() => {
         spec: "التخصصات",
         sub: "المواد",
         audit: "سجل التغييرات",
+        analytics: "إحصائيات الموقع",
         upload: "رفع ملف",
       };
       return [root, { label: "لوحة الأدمن", href: "#admin" }, { label: tabs[store.adminTab.get()] || "الملفات" }];
@@ -119,6 +120,7 @@ window.CourseHub.router = (() => {
     `);
 
     appElement.innerHTML = `${renderBreadcrumbs(route, argument, mode)}${renderView()}`;
+    window.CourseHub.analytics?.trackRoute(`${route}/${argument || ""}/${mode || ""}`);
     lastRenderedHash = renderedHash;
     window.CourseHub.offline?.updateButtons();
     window.scrollTo({ top: 0, behavior: "instant" });
