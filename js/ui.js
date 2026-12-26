@@ -150,15 +150,18 @@ window.CourseHub.ui = (() => {
     if (!nav) return;
 
     const navRect = nav.getBoundingClientRect();
-    const links = [...nav.querySelectorAll(".nav-link")];
-    const candidates = links
+    const links = [...nav.querySelectorAll(".nav-link")]
       .map((link) => ({ link, rect: link.getBoundingClientRect() }))
-      .filter(({ rect }) => direction === "left"
-        ? rect.left < navRect.left + 28
-        : rect.right > navRect.right - 28)
-      .sort((a, b) => direction === "left" ? b.rect.right - a.rect.right : a.rect.left - b.rect.left);
+      .sort((a, b) => a.rect.left - b.rect.left);
+    const visibleIndexes = links
+      .map(({ rect }, index) => rect.right > navRect.left + 4 && rect.left < navRect.right - 4 ? index : -1)
+      .filter((index) => index >= 0);
+    if (!visibleIndexes.length) return;
 
-    const target = candidates[0]?.link;
+    const edgeIndex = direction === "left" ? visibleIndexes[0] : visibleIndexes[visibleIndexes.length - 1];
+    const targetIndex = direction === "left" ? Math.max(0, edgeIndex - 2) : Math.min(links.length - 1, edgeIndex + 2);
+    const target = links[targetIndex]?.link;
+    if (targetIndex === edgeIndex) return;
     if (target) target.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
   }
 
