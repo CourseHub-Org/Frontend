@@ -122,7 +122,7 @@ window.CourseHub.features.resources = (() => {
 
   function resourceEditor(resource, mode) {
     if (!canManage(resource)) return "";
-    return `<details class="card grid gap-3" ${mode === "edit" ? "open" : ""}><summary class="btn2">تعديل بيانات الملف</summary>
+    return `<details class="card grid gap-3" ${mode === "edit" ? "open" : ""}><summary class="btn2 btn2--edit">تعديل بيانات الملف</summary>
       <form class="grid gap-3 mt-3" onsubmit="App.saveOwnResource(event, '${resource.id}')">
         <input type="hidden" name="subjectId" value="${resource.subject.id}">
         <label>العنوان <input class="input" name="title" required maxlength="55" value="${e(resource.title)}"></label>
@@ -202,7 +202,7 @@ window.CourseHub.features.resources = (() => {
             <div><a class="btn" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Google Drive</a></div>` : `
           <div class="flex flex-wrap gap-2">
             <button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل</button>
-            <button class="btn2" data-offline-id="${e(resource.id)}" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")} حفظ أوفلاين</button>
+            <button class="btn2 btn2--success" data-offline-id="${e(resource.id)}" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")} حفظ أوفلاين</button>
           </div>`}
         </section>
 
@@ -224,7 +224,7 @@ window.CourseHub.features.resources = (() => {
         ${isRelated ? "" : `<section class="card grid gap-3"><h2 class="text-xl font-bold">Related Files · ملفات مرتبطة</h2>
           <p class="text-mu">حلول أو ملفات مكملة للملف ده.</p>
           ${files.length ? `<div class="grid sm:grid-cols-2 gap-3">${files.map(f => resourceCard(f, false, true)).join("")}</div>` : `<p class="text-mu">لسه مفيش ملفات مرتبطة.</p>`}
-          ${store.canUpload() ? `<details><summary class="btn2">${icon("upload")} إضافة ملف مرتبط</summary>
+          ${store.canUpload() ? `<details><summary class="btn2 btn2--success">${icon("upload")} إضافة ملف مرتبط</summary>
             <form class="grid gap-3 mt-3" onsubmit="App.submitRelatedFile(event, '${resource.id}', '${resource.subject.id}', '${e(resource.category)}')">
               <label>عنوان الملف <input class="input" name="title" required maxlength="55"></label>
               <label>وصف اختياري <textarea class="input" name="description" maxlength="1000"></textarea></label>
@@ -536,7 +536,7 @@ window.CourseHub.features.resources = (() => {
             <div class="resource-card__tools">
               <button class="resource-icon-button" data-tooltip="معلومات الملف" aria-label="معلومات الملف" onclick="App.showResourceInfo('${resource.id}')">${icon("info")}</button>
               <button class="resource-icon-button" data-tooltip="مشاركة" aria-label="مشاركة" onclick="App.shareFile('${resource.id}')">${icon("share")}</button>
-              ${showManage ? `<a class="resource-icon-button" data-tooltip="تعديل" aria-label="تعديل" href="#file/${resource.id}/edit">${icon("edit")}</a>
+              ${showManage ? `<a class="resource-icon-button resource-icon-button--edit" data-tooltip="تعديل" aria-label="تعديل" href="#file/${resource.id}/edit">${icon("edit")}</a>
                 <button class="resource-icon-button resource-icon-button--delete" data-tooltip="حذف" aria-label="حذف" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">${icon("delete")}</button>` : ""}
             </div>
           </div>
