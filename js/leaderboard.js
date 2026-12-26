@@ -1,7 +1,7 @@
 window.CourseHub = window.CourseHub || {};
 window.CourseHub.leaderboard = (() => {
   const { api, store, utils } = window.CourseHub;
-  const { escapeHtml: e } = utils;
+  const { escapeHtml: e, icon } = utils;
   let scope = "global";
   const medals = { 1: "🥇", 2: "🥈", 3: "🥉" };
   const places = { 1: "المركز الأول", 2: "المركز الثاني", 3: "المركز الثالث" };
