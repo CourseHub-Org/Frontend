@@ -142,6 +142,49 @@ select.inp {
   box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.12);
 }
 
+.input[aria-invalid="true"],
+.inp[aria-invalid="true"] {
+  border-color: var(--color-error);
+  box-shadow: 0 0 0 3px rgba(198, 40, 40, .1);
+}
+
+.field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: .48rem;
+  margin-top: .42rem;
+  padding: .48rem .62rem;
+  border: 1px solid rgba(198, 40, 40, .2);
+  border-radius: .68rem;
+  background: #fff2f2;
+  color: #a61f2b;
+  font-size: .74rem;
+  font-weight: 600;
+  line-height: 1.55;
+  animation: field-error-in .18s ease-out both;
+}
+
+.field-error::before {
+  content: "!";
+  display: inline-grid;
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: 0 0 auto;
+  place-items: center;
+  margin-top: .03rem;
+  border-radius: 50%;
+  background: #c62828;
+  color: #fff;
+  font-size: .72rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+@keyframes field-error-in {
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .ch-dropdown__trigger:disabled {
   opacity: 0.6;
   cursor: not-allowed;

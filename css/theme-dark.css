@@ -57,6 +57,11 @@ html[data-theme="dark"] .bg-bg { background-color: var(--color-bg) !important; }
 html[data-theme="dark"] .border-ov { border-color: var(--color-outline) !important; }
 
 html[data-theme="dark"] .btn2 { color: var(--color-primary-text); }
+html[data-theme="dark"] .field-error {
+  border-color: rgba(255, 123, 132, .25);
+  background: rgba(144, 31, 43, .2);
+  color: #ffb7bc;
+}
 html[data-theme="dark"] .btn2:hover,
 html[data-theme="dark"] .pill:hover,
 html[data-theme="dark"] .smart-item:hover { background-color: var(--color-surface-light); }
