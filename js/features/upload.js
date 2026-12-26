@@ -163,22 +163,29 @@ window.CourseHub.features.upload = (() => {
         <p class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML أو صور JPG وPNG وWEBP. الحد الأقصى للملف 3 ميجابايت، ولكل حساب مساحة رفع إجمالية 50 ميجابايت.</p>
 
         <form class="upload-form card grid" onsubmit="App.submitUpload(event)">
-          ${ui.field("مكان الملف", `<select class="input" name="visibility" onchange="App.toggleUploadVisibility(this)">
-            <option value="public">نشر للكل</option>
-            <option value="local">ليّ بس على الجهاز ده</option>
-          </select><p class="upload-hint mt-2">الملف الشخصي هيتحفظ في المتصفح ده بس ومش هيتنشر. أي حد بيستخدم نفس المتصفح يقدر يشوف ملفات آخر حساب محفوظ.</p>`)}
-          ${ui.field("عنوان الملف", `<input class="input" name="title" required maxlength="55" placeholder="مثال: ملخص الفصل الأول"><p class="upload-hint mt-1">الحد الأقصى للعنوان 55 حرفًا.</p>`)}
+          <section class="upload-source-step" aria-labelledby="upload-source-title">
+            <h2 id="upload-source-title">1. اختر مصدر المحتوى</h2>
+            ${sourceFields()}
+          </section>
 
-          ${ui.field(
-            "اسم المادة (بحث ذكي)",
-            `${smartInput({ kind: "subject", name: "subjectSearch", placeholder: "ابدأ بكتابة اسم المادة أو كودها…", required: true, value: preselectedLabel })}
-             <input type="hidden" name="subjectId" value="${e(preselected ? preselected.id : "")}">`
-          )}
+          <div class="upload-primary-fields">
+            ${ui.field("عنوان الملف", `<input class="input" name="title" required maxlength="55" placeholder="مثال: ملخص الفصل الأول"><p class="upload-hint mt-1">الحد الأقصى للعنوان 55 حرفًا.</p>`)}
+            ${ui.field("مكان الملف", `<select class="input" name="visibility" onchange="App.toggleUploadVisibility(this)">
+              <option value="public">نشر للكل</option>
+              <option value="local">ليّ بس على الجهاز ده</option>
+            </select><p class="upload-hint mt-2">الملف الشخصي هيتحفظ في المتصفح ده بس ومش هيتنشر. أي حد بيستخدم نفس المتصفح يقدر يشوف ملفات آخر حساب محفوظ.</p>`)}
+          </div>
 
-          ${ui.field("النوع", `<select class="input" name="category" data-upload-category required>${categoryOptions}</select>`)}
-          ${ui.field("السنة الدراسية", `<input class="input" type="number" name="academicYear" required min="2000" max="${academicYearMax}" step="1" inputmode="numeric" placeholder="مثال: 2026">`)}
+          <div class="upload-details-fields">
+            ${ui.field(
+              "اسم المادة (بحث ذكي)",
+              `${smartInput({ kind: "subject", name: "subjectSearch", placeholder: "ابدأ بكتابة اسم المادة أو كودها…", required: true, value: preselectedLabel })}
+               <input type="hidden" name="subjectId" value="${e(preselected ? preselected.id : "")}">`
+            )}
+            ${ui.field("النوع", `<select class="input" name="category" data-upload-category required>${categoryOptions}</select>`)}
+            ${ui.field("السنة الدراسية", `<input class="input" type="number" name="academicYear" required min="2000" max="${academicYearMax}" step="1" inputmode="numeric" placeholder="مثال: 2026">`)}
+          </div>
           ${ui.field("وصف (اختياري)", `<textarea class="input" name="description" rows="3" maxlength="1000" placeholder="وصف مختصر للملف"></textarea>`)}
-          ${sourceFields()}
           <button class="btn justify-center" type="submit">${icon("upload")} حفظ المحتوى</button>
         </form>
       </div>
@@ -187,10 +194,14 @@ window.CourseHub.features.upload = (() => {
 
   function sourceFields() {
     return `
-      <label>مصدر المحتوى <select class="input" name="sourceType" onchange="App.toggleUploadSource(this)">
+      <select name="sourceType" hidden aria-hidden="true" tabindex="-1">
         <option value="file">رفع ملف</option><option value="drive">رابط Google Drive</option>
-      </select></label>
-      <label data-upload-file>الملف <input class="input" name="file" type="file" accept=".pdf,.html,.htm,.jpg,.jpeg,.png,.webp" required></label>
+      </select>
+      <div class="upload-source-switch" role="group" aria-label="مصدر المحتوى">
+        <button class="upload-source-choice is-active" type="button" data-upload-source-choice="file" aria-pressed="true" onclick="App.toggleUploadSource(this)">${icon("upload_file")} رفع ملف من الجهاز</button>
+        <button class="upload-source-choice" type="button" data-upload-source-choice="drive" aria-pressed="false" onclick="App.toggleUploadSource(this)">${icon("add_to_drive")} رابط Google Drive</button>
+      </div>
+      <label class="upload-source-panel" data-upload-file>${icon("cloud_upload")}<span>اضغط لاختيار ملف (PDF, HTML, PNG, JPG, WEBP)</span><input class="input" name="file" type="file" accept=".pdf,.html,.htm,.jpg,.jpeg,.png,.webp" required></label>
       <div data-upload-drive hidden>
         <label>رابط Google Drive <input class="input" name="driveUrl" type="url" placeholder="https://drive.google.com/..." disabled></label>
         <p class="upload-hint mt-2">اتأكد إن إعداد المشاركة في Google Drive هو Anyone with the link عشان باقي الطلبة يقدروا يفتحوا الرابط.</p>
@@ -199,7 +210,15 @@ window.CourseHub.features.upload = (() => {
 
   function toggleUploadSource(select) {
     const form = select.form;
-    const drive = select.value === "drive";
+    const source = form.elements.sourceType;
+    const choice = select.matches?.("[data-upload-source-choice]") ? select.dataset.uploadSourceChoice : select.value;
+    const drive = choice === "drive";
+    source.value = drive ? "drive" : "file";
+    form.querySelectorAll("[data-upload-source-choice]").forEach((button) => {
+      const active = button.dataset.uploadSourceChoice === source.value;
+      button.classList.toggle("is-active", active);
+      button.setAttribute("aria-pressed", String(active));
+    });
     const category = form.querySelector("[data-upload-category]");
     const materialOption = category.querySelector('option[value="Material"]');
     if (drive && !materialOption) {
