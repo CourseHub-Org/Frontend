@@ -679,15 +679,9 @@ window.CourseHub.features.resources = (() => {
     resourcePage = result.page;
 
     return `
-      <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
-        <div>
-          <h1 class="text-2xl font-extrabold">مكتبة الملفات</h1>
-          <p id="resources-count" class="text-xs text-mu mt-1">${filtered.length} ملف متاح</p>
-        </div>
-        <div class="flex gap-2">
-          <input class="input !w-52" placeholder="ابحث في الملفات..." value="${e(filters.query)}" oninput="App.setResourceFilter('query',this.value)">
-          <button class="btn2" onclick="App.resetResourceFilters()">${icon("refresh")} إعادة تعيين</button>
-        </div>
+      <div class="mb-4">
+        <h1 class="text-2xl font-extrabold">مكتبة الملفات</h1>
+        <p id="resources-count" class="text-xs text-mu mt-1">${filtered.length} ملف متاح</p>
       </div>
 
       <div id="resources-filters" class="subjects-filters mb-5" role="group" aria-label="تصفية الملفات">

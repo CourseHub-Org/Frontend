@@ -34,7 +34,7 @@ window.CourseHub.store = (() => {
   // UI state
   let authTab = "login";
   let adminTab = "res";
-  const subjectFilters = { dept: "all", year: "all", term: "all", query: "" };
+  const subjectFilters = { dept: "all", year: "all", term: "all", subjectId: "all", query: "" };
   const resourceFilters = {
     dept: "all",
     year: "all",
@@ -179,16 +179,17 @@ window.CourseHub.store = (() => {
   }
 
   function resetSubjectFilters() {
-    Object.assign(subjectFilters, { dept: "all", year: "all", term: "all", query: "" });
+    Object.assign(subjectFilters, { dept: "all", year: "all", term: "all", subjectId: "all", query: "" });
     return subjectFilters;
   }
 
   function getFilteredSubjects() {
     const query = subjectFilters.query.trim().toLowerCase();
-    const { dept, year, term } = subjectFilters;
+    const { dept, year, term, subjectId } = subjectFilters;
     const hasLinkFilter = (dept !== "all" && dept !== "rem") || year !== "all" || term !== "all";
 
     return state.subjects.filter((subject) => {
+      if (subjectId !== "all" && String(subject.id) !== String(subjectId)) return false;
       const links = Array.isArray(subject.specializations) ? subject.specializations : [];
       const matchesInactive = dept !== "rem" || subject.isActive === false;
       const matchesAcademic = !hasLinkFilter || links.some((link) => {
