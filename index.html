@@ -65,7 +65,7 @@
 
   <!-- Split styles: base -> layout -> shared components -> features -> utilities -->
   <link rel="stylesheet" href="css/base.css?v=mobile-pwa-fix-2" />
-  <link rel="stylesheet" href="css/layout.css?v=mobile-pwa-nav-2" />
+  <link rel="stylesheet" href="css/layout.css?v=mobile-footer-1" />
   <link rel="stylesheet" href="css/features/opening.css?v=coursehub-opening-installed-3" />
 
   <!-- Shared components -->
@@ -130,15 +130,16 @@
   <!-- ==================== FOOTER ==================== -->
   <footer class="site-footer">
     <div class="site-footer__inner">
-      <div class="flex items-center gap-2.5">
+      <div class="site-footer__brand">
         <img src="assets/coursehub-logo.webp?v=brand-3" alt="شعار CourseHub" class="w-7 h-7 object-contain" />
         <span class="font-semibold text-p">CourseHub</span>
       </div>
-      <div class="flex flex-wrap items-center gap-x-4 gap-y-1">
-        <span>منصة مستقلة للموارد الدراسية</span>
-        <a href="#about" class="text-p font-semibold hover:underline">فريق CourseHub</a>
-        <a href="#terms" class="text-p font-semibold hover:underline" dir="ltr">Terms</a>
-        <a href="#contact" class="text-p font-semibold hover:underline">تواصل معنا</a>
+      <div class="site-footer__meta">
+        <span class="site-footer__tagline">منصة مستقلة للموارد الدراسية</span>
+        <div class="site-footer__links">
+          <a href="#about" class="text-p font-semibold hover:underline">فريق CourseHub</a>
+          <a href="#terms" class="text-p font-semibold hover:underline" dir="ltr">Terms</a>
+        </div>
         <button id="winter-toggle" class="btn2 winter-toggle" type="button" aria-pressed="true">❄ إيقاف أجواء الشتاء</button>
       </div>
     </div>
@@ -169,7 +170,7 @@
   <script src="js/features/auth.js?v=offline-account-2"></script>
   <script src="js/pdf-preview.js?v=pdf-navigation-3"></script>
   <script src="js/feedback.js?v=tooltip-1"></script>
-  <script src="js/reports.js?v=leaderboard-1"></script>
+  <script src="js/reports.js?v=direct-reason-1"></script>
   <script src="js/questions.js?v=1"></script>
   <script src="js/leaderboard.js?v=top-ten-1"></script>
   <script src="js/changes.js?v=1"></script>
