@@ -46,7 +46,7 @@ window.CourseHub.features.home = (() => {
             </div>
             <div class="hero-stat">
               <div class="hero-stat__value">${state.resources.length}</div>
-              <div class="hero-stat__label">ملف PDF</div>
+              <div class="hero-stat__label">ملف</div>
             </div>
             <div class="hero-stat">
               <div class="hero-stat__value">4</div>
