@@ -490,24 +490,26 @@ window.CourseHub.features.admin = (() => {
     if (tab === "students") loadManagedStudents();
     if (tab === "cohortPeers") loadCohortAdmins();
     const state = store.getState();
+    const adminTabs = [
+      { key: "res", label: "الملفات", count: getManagedResources().length, icon: "folder_open" },
+      { key: "changes", label: "طلبات الملفات", icon: "edit_note" },
+      { key: "reports", label: "بلاغات الملفات", icon: "flag" },
+      { key: "students", label: "طلاب الدفعة", count: state.adminStudents.length, icon: "groups" },
+      { key: "cohortPeers", label: "أدمنز دفعتي", icon: "admin_panel_settings" },
+      { key: "sub", label: "المواد", count: state.subjects.length, icon: "menu_book" },
+      { key: "spec", label: "التخصصات", count: state.specializations.length, icon: "school" },
+      { key: "cohortAdmin", label: "أدمنز الدفعات", icon: "manage_accounts" },
+      { key: "audit", label: "سجل التغييرات", icon: "history" },
+      { key: "analytics", label: "إحصائيات الموقع", icon: "monitoring" },
+      { key: "upload", label: "رفع ملف جديد", icon: "upload_file" },
+    ].filter((item) => allowedTabs.includes(item.key));
 
     return `
       <div>
         <h1 class="text-2xl font-extrabold mb-4">لوحة الأدمن</h1>
-        <div class="flex flex-wrap gap-1 mb-5 bg-lo border border-ov rounded-xl p-1 w-fit">
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "res" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('res')">الملفات (${getManagedResources().length})</button>
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "changes" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('changes')">طلبات الملفات</button>
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "reports" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('reports')">بلاغات الملفات</button>
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "students" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('students')">طلاب الدفعة (${state.adminStudents.length})</button>
-          ${cohortAdmin ? `<button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "cohortPeers" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('cohortPeers')">أدمنز دفعتي</button>` : ""}
-          ${!cohortAdmin ? `
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "sub" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('sub')">المواد (${state.subjects.length})</button>
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "spec" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('spec')">التخصصات (${state.specializations.length})</button>
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "cohortAdmin" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('cohortAdmin')">أدمنز الدفعات</button>` : ""}
-          ${systemAdmin ? `<button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "audit" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('audit')">سجل التغييرات</button>` : ""}
-          ${systemAdmin ? `<button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "analytics" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('analytics')">إحصائيات الموقع</button>` : ""}
-          <button class="px-4 py-2 rounded-lg text-sm font-semibold ${tab === "upload" ? "bg-white text-p shadow-sm" : "text-mu"}" onclick="App.setAdminTab('upload')">رفع ملف جديد</button>
-        </div>
+        <nav class="admin-tabs" aria-label="أقسام لوحة الأدمن">
+          ${adminTabs.map((item, index) => `<button type="button" aria-current="${tab === item.key ? "page" : "false"}" class="admin-tab ${tab === item.key ? "admin-tab--active" : ""}" style="--tab-index:${index}" onclick="App.setAdminTab('${item.key}')"><span class="admin-tab__icon">${utils.icon(item.icon)}</span><span class="admin-tab__label">${item.label}</span>${item.count !== undefined ? `<span class="admin-tab__count">${item.count}</span>` : ""}</button>`).join("")}
+        </nav>
         ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "analytics" ? renderAnalytics() : tab === "audit" ? renderAuditLogs() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : tab === "upload" ? window.CourseHub.features.upload.render() : renderResources()}
       </div>
     `;
@@ -516,6 +518,14 @@ window.CourseHub.features.admin = (() => {
   function setAdminTab(tab) {
     store.adminTab.set(tab);
     utils.refresh();
+    window.requestAnimationFrame(() => {
+      const activeTab = document.querySelector(".admin-tab--active");
+      activeTab?.scrollIntoView({
+        behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        block: "nearest",
+        inline: "center",
+      });
+    });
   }
 
   function reloadAnalytics() {
