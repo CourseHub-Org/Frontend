@@ -13,7 +13,7 @@
   "theme_color": "#0759c7",
   "icons": [
     {
-      "src": "assets/coursehub-install-icon-512.png",
+      "src": "assets/coursehub-logo-mark.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
