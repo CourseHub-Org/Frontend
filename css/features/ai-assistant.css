@@ -40,6 +40,7 @@
 .ai-copy:hover { transform: translateY(-1px); background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface, #fff)); }
 .ai-copy .i { font-size: 1rem; }
 .ai-result__answer { overflow-wrap: anywhere; color: var(--color-text); line-height: 1.9; }
+.ai-result__answer bdi { unicode-bidi: isolate; }
 .ai-result__answer > :first-child { margin-top: 0; }
 .ai-result__answer > :last-child { margin-bottom: 0; }
 .ai-result__answer p { margin: .65rem 0; }
