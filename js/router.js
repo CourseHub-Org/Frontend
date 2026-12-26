@@ -45,6 +45,7 @@ window.CourseHub.router = (() => {
       contact: renderContactAndTeam,
       about: renderContactAndTeam,
       terms: () => features.terms.render(),
+      privacy: () => features.privacy.render(),
       auth: () => features.auth.render(),
       profile: () => features.profile.render(argument),
       notifications: () => features.notifications.render(),
