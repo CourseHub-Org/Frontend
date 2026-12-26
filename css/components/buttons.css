@@ -102,6 +102,37 @@
   border-color: #b7c6db;
 }
 
+/* Action colors: destructive actions are red; reversible enable/restore actions are green. */
+.btn2--danger {
+  border-color: rgba(198, 40, 40, .28);
+  background: rgba(198, 40, 40, .055);
+  color: var(--color-error);
+}
+.btn2--danger:hover {
+  border-color: rgba(198, 40, 40, .48);
+  background: rgba(198, 40, 40, .11);
+  color: var(--color-error);
+}
+.btn2--success {
+  border-color: rgba(21, 128, 61, .28);
+  background: rgba(21, 128, 61, .055);
+  color: var(--color-success);
+}
+.btn2--success:hover {
+  border-color: rgba(21, 128, 61, .48);
+  background: rgba(21, 128, 61, .11);
+  color: var(--color-success);
+}
+.header-icon-action--danger { border-color: rgba(198, 40, 40, .3); color: var(--color-error); }
+.header-icon-action--danger:hover { border-color: rgba(198, 40, 40, .5); background: rgba(198, 40, 40, .08); color: var(--color-error); }
+
+html[data-theme="dark"] .btn2--danger { border-color: rgba(230, 107, 114, .34); background: rgba(230, 107, 114, .08); }
+html[data-theme="dark"] .btn2--danger:hover { border-color: rgba(230, 107, 114, .56); background: rgba(230, 107, 114, .15); }
+html[data-theme="dark"] .btn2--success { border-color: rgba(49, 167, 101, .34); background: rgba(49, 167, 101, .08); }
+html[data-theme="dark"] .btn2--success:hover { border-color: rgba(49, 167, 101, .56); background: rgba(49, 167, 101, .15); }
+html[data-theme="dark"] .header-icon-action--danger { border-color: rgba(230, 107, 114, .34); }
+html[data-theme="dark"] .header-icon-action--danger:hover { border-color: rgba(230, 107, 114, .56); background: rgba(230, 107, 114, .12); }
+
 /* Busy state (set by utils.setLoading) */
 .btn:disabled,
 .btn2:disabled,
