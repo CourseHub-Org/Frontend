@@ -37,6 +37,7 @@ window.CourseHub.config = {
     { value: "Assignment", label: "أسايمنت" },
     { value: "AssignmentSolution", label: "حل أسايمنت" },
     { value: "LabSheet", label: "شيت عملي" },
+    { value: "Material", label: "ماتيريال" },
   ],
 
   // Allowed upload extensions. The backend must accept the same list.

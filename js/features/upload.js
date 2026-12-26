@@ -145,7 +145,7 @@ window.CourseHub.features.upload = (() => {
     }
 
     const categoryOptions = ui.optionsHtml(
-      [{ value: "", label: "اختر النوع" }, ...config.CATEGORIES],
+      [{ value: "", label: "اختر النوع" }, ...config.CATEGORIES.filter((item) => item.value !== "Material")],
       ""
     );
     const academicYearMax = new Date().getFullYear() + 1;
@@ -175,7 +175,7 @@ window.CourseHub.features.upload = (() => {
              <input type="hidden" name="subjectId" value="${e(preselected ? preselected.id : "")}">`
           )}
 
-          ${ui.field("النوع", `<select class="input" name="category" required>${categoryOptions}</select>`)}
+          ${ui.field("النوع", `<select class="input" name="category" data-upload-category required>${categoryOptions}</select>`)}
           ${ui.field("السنة الدراسية", `<input class="input" type="number" name="academicYear" required min="2000" max="${academicYearMax}" step="1" inputmode="numeric" placeholder="مثال: 2026">`)}
           ${ui.field("وصف (اختياري)", `<textarea class="input" name="description" rows="3" maxlength="1000" placeholder="وصف مختصر للملف"></textarea>`)}
           ${sourceFields()}
@@ -200,6 +200,14 @@ window.CourseHub.features.upload = (() => {
   function toggleUploadSource(select) {
     const form = select.form;
     const drive = select.value === "drive";
+    const category = form.querySelector("[data-upload-category]");
+    const materialOption = category.querySelector('option[value="Material"]');
+    if (drive && !materialOption) {
+      category.add(new Option("ماتيريال", "Material"));
+    } else if (!drive && materialOption) {
+      if (category.value === "Material") category.value = "";
+      materialOption.remove();
+    }
     form.querySelector("[data-upload-file]").hidden = drive;
     form.querySelector("[data-upload-drive]").hidden = !drive;
     form.elements.file.required = !drive;
