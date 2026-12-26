@@ -130,7 +130,6 @@ window.CourseHub.ui = (() => {
       `
       : user
         ? `
-          <a href="#notifications" class="btn2 header-icon-action notification-bell" aria-label="\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a" title="\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a">${icon("notifications")}<span class="notification-badge" data-notification-badge hidden>0</span></a>
           <a href="#profile" class="btn2 header-icon-action" aria-label="ملفي الشخصي" title="ملفي الشخصي">${icon("person")}</a>
           <button class="btn2 header-icon-action" onclick="App.logout()" aria-label="تسجيل الخروج" title="تسجيل الخروج">${icon("logout")}</button>
         `
@@ -156,6 +155,7 @@ window.CourseHub.ui = (() => {
           title="${darkModeOn ? "الوضع الفاتح" : "الوضع الداكن"}">
           ${icon(darkModeOn ? "light_mode" : "dark_mode")}
         </button>
+        <a href="#notifications" class="btn2 header-icon-action notification-bell" aria-label="\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a" title="\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a">${icon("notifications")}<span class="notification-badge" data-notification-badge hidden>0</span></a>
         ${actions}
         <button class="btn2 mobile-menu-toggle" type="button" onclick="CourseHub.ui.toggleMobileNav()"
           aria-expanded="false" aria-controls="site-navigation" aria-label="فتح القائمة الجانبية" title="القائمة">
