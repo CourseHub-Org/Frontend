@@ -8,28 +8,52 @@ window.CourseHub.feedback = (() => {
     const mine = data.mine || {};
     let stars = mine.stars || null;
     let liked = Boolean(mine.liked);
+    const entries = Array.isArray(data.entries) ? data.entries : [];
+    const likers = entries.filter(entry => entry.liked);
+    const reviews = entries.filter(entry => entry.stars || entry.review);
+    const avgText = data.average == null ? "لسه مفيش تقييمات" : `${Number(data.average).toFixed(1)} ★`;
+
     host.innerHTML = `
-      <h2 class="text-xl font-bold">اللايكات والتقييمات</h2>
-      <p class="text-mu">${data.average == null ? "لسه مفيش تقييمات" : Number(data.average).toFixed(1) + " من 5"} · ${data.ratingCount} تقييم · ${data.likeCount} لايك</p>
+      <div class="feedback-header">
+        <h2 class="text-xl font-bold">التقييمات والتفاعلات</h2>
+        <div class="feedback-summary">
+          <span class="feedback-stat">${e(avgText)} · ${data.ratingCount} تقييم</span>
+          <span class="feedback-stat feedback-stat--like">${icon("favorite")} ${data.likeCount} إعجاب</span>
+        </div>
+      </div>
+
+      <div class="feedback-likers-box">
+        <div class="feedback-likers-box__title">المعجبون بالملف (${likers.length})</div>
+        ${likers.length ? `
+          <ul class="feedback-likers-list">
+            ${likers.map(entry => `<li><span>${e(entry.author)}</span>${entry.isMine ? `<span class="tag">أنت</span>` : ""}</li>`).join("")}
+          </ul>` : `<p class="text-mu text-xs">لسه مفيش إعجابات على الملف.</p>`}
+      </div>
+
       ${store.getCurrentUser() ? `
         <form class="feedback-form grid gap-3">
-          <div class="feedback-stars" role="group" aria-label="اختار عدد النجوم">
-            ${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="${n} نجوم">${icon("star")}</button>`).join("")}
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="feedback-stars" role="group" aria-label="اختار عدد النجوم">
+              ${[1, 2, 3, 4, 5].map(n => `<button type="button" data-star="${n}" aria-label="${n} نجوم">${icon("star")}</button>`).join("")}
+            </div>
+            ${data.isOwner ? "" : `<button type="button" class="btn2" data-like>${icon("favorite")} لايك</button>`}
           </div>
-          ${data.isOwner ? "" : `<button type="button" class="btn2" data-like>${icon("favorite")} لايك</button>`}
-          <label>تعليق اختياري <textarea class="input" name="review" maxlength="1000" rows="3" placeholder="قول رأيك في الملف">${e(mine.review || "")}</textarea></label>
+          <label>أضف تعليقك وتقييمك <textarea class="input" name="review" maxlength="1000" rows="3" placeholder="اكتب رأيك أو تعليقك في الملف">${e(mine.review || "")}</textarea></label>
           <div class="flex flex-wrap gap-2">
             <button class="btn" type="submit">حفظ التقييم</button>
             ${data.mine ? `<button type="button" class="btn2" data-remove>مسح تقييمي</button>` : ""}
           </div>
         </form>` : `<p><a class="btn2" href="#auth">سجّل الدخول عشان تقيّم أو تعمل لايك</a></p>`}
-      <div class="grid gap-2">
-        ${data.entries.length ? data.entries.map(entry => `
+
+      <div class="feedback-entries-list">
+        ${reviews.length ? reviews.map(entry => `
           <article class="feedback-entry">
-            <strong>${e(entry.author)}${entry.isMine ? " · أنت" : ""}</strong>
-            <div class="text-mu">${entry.stars ? entry.stars + " / 5 نجوم" : ""} ${entry.liked ? " · لايك" : ""}</div>
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <strong>${e(entry.author)}${entry.isMine ? " · أنت" : ""}</strong>
+              ${entry.stars ? `<span class="text-xs text-p font-semibold">${entry.stars} / 5 ★</span>` : ""}
+            </div>
             ${entry.review ? `<p class="feedback-review">${e(entry.review)}</p>` : ""}
-          </article>`).join("") : `<p class="text-mu">لسه مفيش آراء على الملف.</p>`}
+          </article>`).join("") : `<p class="text-mu">لسه مفيش تعليقات على الملف.</p>`}
       </div>`;
     const form = host.querySelector("form");
     if (!form) return;
