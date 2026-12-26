@@ -29,7 +29,12 @@ window.CourseHub.pdfPreview = (() => {
 
   async function mount(host, blob) {
     dispose();
-    const viewer = { closed: false, page: 1, revision: 0 };
+    const viewer = {
+      closed: false,
+      page: 1,
+      revision: 0,
+      zoom: typeof window.matchMedia === "function" && window.matchMedia("(max-width: 640px)").matches ? 0.94 : 0.82,
+    };
     active = viewer;
     host.className = "pdf-preview";
     host.innerHTML = `
@@ -48,6 +53,12 @@ window.CourseHub.pdfPreview = (() => {
           <span data-page aria-live="polite">جارٍ تحميل PDF...</span>
           <button type="submit" class="btn2" data-go disabled>اذهب</button>
         </form>
+        <div class="pdf-preview__zoom" role="group" aria-label="حجم معاينة الملف">
+          <button type="button" class="btn2 pdf-preview__zoom-button" data-zoom-out aria-label="تصغير المعاينة" title="تصغير المعاينة">−</button>
+          <output class="pdf-preview__zoom-level" data-zoom-level aria-live="polite">82٪</output>
+          <button type="button" class="btn2 pdf-preview__zoom-button" data-zoom-in aria-label="تكبير المعاينة" title="تكبير المعاينة">+</button>
+          <button type="button" class="btn2 pdf-preview__fit" data-fit-width>ملء العرض</button>
+        </div>
       </div>
       <div class="pdf-preview__viewport" dir="ltr"></div>
       <div class="pdf-preview__toolbar" dir="rtl" aria-label="التنقل بين الصفحات">
@@ -64,6 +75,10 @@ window.CourseHub.pdfPreview = (() => {
     const jump = host.querySelector("[data-jump]");
     const pageNumber = host.querySelector("#pdf-page-number");
     const go = host.querySelector("[data-go]");
+    const zoomOut = host.querySelector("[data-zoom-out]");
+    const zoomIn = host.querySelector("[data-zoom-in]");
+    const zoomLevel = host.querySelector("[data-zoom-level]");
+    const fitWidth = host.querySelector("[data-fit-width]");
     const viewport = host.querySelector(".pdf-preview__viewport");
     let lastWidth = 0;
 
@@ -83,17 +98,19 @@ window.CourseHub.pdfPreview = (() => {
         nextButtons.forEach((button) => { button.disabled = viewer.page >= viewer.pdf.numPages; });
         pageNumber.value = String(viewer.page);
         indicator.textContent = `من ${viewer.pdf.numPages}`;
+        zoomLevel.textContent = `${Math.round(viewer.zoom * 100)}٪`;
         try {
           const page = await viewer.pdf.getPage(viewer.page);
           if (viewer.closed || revision !== viewer.revision) return;
           const base = page.getViewport({ scale: 1 });
           const width = Math.max(1, viewport.clientWidth);
           lastWidth = width;
-          const view = page.getViewport({ scale: width / base.width });
+          const view = page.getViewport({ scale: (width / base.width) * viewer.zoom });
           const ratio = Math.min(window.devicePixelRatio || 1, 2, 4096 / Math.max(view.width, view.height));
           const canvas = document.createElement("canvas");
           canvas.width = Math.max(1, Math.floor(view.width * ratio));
           canvas.height = Math.max(1, Math.floor(view.height * ratio));
+          canvas.style.width = `${Math.round(view.width)}px`;
           canvas.setAttribute("aria-label", `صفحة ${viewer.page}`);
           viewer.renderTask = page.render({ canvasContext: canvas.getContext("2d"), viewport: view,
             transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0] });
@@ -111,6 +128,18 @@ window.CourseHub.pdfPreview = (() => {
       nextButtons.forEach((button) => {
         button.onclick = () => { if (viewer.page < viewer.pdf.numPages) { viewer.page++; renderPage(); } };
       });
+      zoomOut.onclick = () => {
+        viewer.zoom = Math.max(0.55, Math.round((viewer.zoom - 0.1) * 100) / 100);
+        renderPage();
+      };
+      zoomIn.onclick = () => {
+        viewer.zoom = Math.min(1.35, Math.round((viewer.zoom + 0.1) * 100) / 100);
+        renderPage();
+      };
+      fitWidth.onclick = () => {
+        viewer.zoom = 1;
+        renderPage();
+      };
       pageNumber.disabled = false;
       go.disabled = false;
       jump.onsubmit = (event) => {
