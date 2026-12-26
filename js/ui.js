@@ -106,6 +106,7 @@ window.CourseHub.ui = (() => {
       ["home", "الرئيسية", "home"],
       ["subjects", "المواد", "menu_book"],
       ["resources", "الملفات", "folder_open"],
+      ["upload", "رفع ملف", "upload_file"],
     ];
     const mobileBottomNavHtml = mobileNavItems.map(([route, label, symbol]) => {
       const active = route === activeRoute || (route === "resources" && activeRoute === "file") || (route === "subjects" && activeRoute === "subject");
