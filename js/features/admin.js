@@ -67,12 +67,12 @@ window.CourseHub.features.admin = (() => {
         </div>
         ${analyticsError ? `<p class="text-er text-sm mb-3">${e(analyticsError)}</p>` : ""}
         <div class="grid grid-cols-2 xl:grid-cols-5 gap-3 mb-6">
-          ${cards.map(([label, value, emoji]) => `<article class="bg-lo border border-ov rounded-2xl p-4"><div class="flex justify-between items-center gap-2"><span class="text-sm text-mu">${label}</span><span aria-hidden="true">${emoji}</span></div><strong class="block text-2xl mt-2 text-p">${Number(value).toLocaleString("ar-EG")}</strong></article>`).join("")}
+          ${cards.map(([label, value, emoji]) => `<article class="bg-lo border border-ov rounded-2xl p-4"><div class="flex justify-between items-center gap-2"><span class="text-sm text-mu">${label}</span><span aria-hidden="true">${emoji}</span></div><strong class="block text-2xl mt-2 text-p">${Number(value).toLocaleString("en-US")}</strong></article>`).join("")}
         </div>
         <div class="border border-ov rounded-2xl p-4">
           <h3 class="font-bold mb-4">الزوار خلال آخر 14 يوم</h3>
           <div class="flex items-end gap-2 min-h-40 overflow-x-auto pb-1" role="img" aria-label="رسم بياني لعدد الزوار يومياً">
-            ${(data.daily || []).map(day => `<div class="flex flex-col items-center justify-end gap-2 min-w-9 flex-1 h-36" title="${e(day.date)}: ${day.visitors} زائر، ${day.newVisitors} جديد"><span class="text-[10px] text-mu">${Number(day.visitors).toLocaleString("ar-EG")}</span><div class="w-full max-w-8 rounded-t-lg bg-p transition-all" style="height:${Math.max(4, Math.round((day.visitors / maxVisitors) * 92))}%"></div><span class="text-[10px] text-mu">${e(day.date.slice(5))}</span></div>`).join("")}
+            ${(data.daily || []).map(day => `<div class="flex flex-col items-center justify-end gap-2 min-w-9 flex-1 h-36" title="${e(day.date)}: ${day.visitors} زائر، ${day.newVisitors} جديد"><span class="text-[10px] text-mu">${Number(day.visitors).toLocaleString("en-US")}</span><div class="w-full max-w-8 rounded-t-lg bg-p transition-all" style="height:${Math.max(4, Math.round((day.visitors / maxVisitors) * 92))}%"></div><span class="text-[10px] text-mu">${e(day.date.slice(5))}</span></div>`).join("")}
           </div>
         </div>
         <p class="text-xs text-mu mt-4">المعرّف عشوائي ومحفوظ على جهاز الزائر. مسح بيانات المتصفح قد يظهره كزائر جديد.</p>
