@@ -11,7 +11,7 @@ window.CourseHub.features.about = (() => {
     { name: "NourEl-Dien Nwara", linkedin: "https://www.linkedin.com/in/nour-el-dien-nwara/" },
     { name: "Sara Ahmed", gender: "female", linkedin: "https://www.linkedin.com/in/saravahmedd/" },
     { name: "Basem Saeed", linkedin: "https://www.linkedin.com/in/bassem-saeed-7b4a61298/" },
-    { name: "Ahmed Essam" },
+    { name: "Ahmed Essam", linkedin: "https://www.linkedin.com/in/ahmed-albakir" },
   ];
 
   const links = [
