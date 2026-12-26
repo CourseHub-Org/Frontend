@@ -22,10 +22,57 @@ window.CourseHub.pdfPreview = (() => {
     active = null;
     viewer.closed = true;
     if (viewer.selectPageText) document.removeEventListener("keydown", viewer.selectPageText);
+    if (viewer.copyPdfText) document.removeEventListener("copy", viewer.copyPdfText);
     viewer.observer?.disconnect();
     clearTimeout(viewer.resizeTimer);
     viewer.renderTask?.cancel();
     if (viewer.loadingTask) viewer.loadingTask.destroy().catch(() => {});
+  }
+
+  function selectedPdfText(viewer, selectionRange) {
+    const entries = [];
+    for (const span of viewer.textLayerDiv.querySelectorAll("span")) {
+      if (span.firstChild?.nodeType !== Node.TEXT_NODE || !selectionRange.intersectsNode(span)) continue;
+      const spanRange = document.createRange();
+      spanRange.selectNodeContents(span);
+      const selectedRange = selectionRange.cloneRange();
+      if (selectionRange.compareBoundaryPoints(Range.START_TO_START, spanRange) < 0) {
+        selectedRange.setStart(spanRange.startContainer, spanRange.startOffset);
+      }
+      if (selectionRange.compareBoundaryPoints(Range.END_TO_END, spanRange) > 0) {
+        selectedRange.setEnd(spanRange.endContainer, spanRange.endOffset);
+      }
+      const text = selectedRange.toString();
+      if (!text) continue;
+      const rect = span.getBoundingClientRect();
+      if (!rect.width || !rect.height) continue;
+      entries.push({ text, dir: span.dir || "ltr", left: rect.left, top: rect.top, height: rect.height });
+    }
+
+    entries.sort((a, b) => a.top - b.top || a.left - b.left);
+    const lines = [];
+    for (const entry of entries) {
+      const line = lines.at(-1);
+      const tolerance = line ? Math.max(3, Math.min(8, Math.min(entry.height, line.height) * 0.22)) : 0;
+      if (!line || Math.abs(entry.top - line.top) > tolerance) {
+        lines.push({ top: entry.top, height: entry.height, items: [entry] });
+      } else {
+        line.items.push(entry);
+        line.top = (line.top * (line.items.length - 1) + entry.top) / line.items.length;
+      }
+    }
+
+    return lines.map((line) => {
+      const physical = line.items.sort((a, b) => a.left - b.left);
+      if (!physical.some((item) => item.dir === "rtl")) return physical.map((item) => item.text.normalize("NFKC")).join("");
+      return [...physical].reverse().map((item) => {
+        let text = item.text.normalize("NFKC");
+        // Some PDF generators split Arabic glyphs into tiny, visually ordered
+        // runs. Restore those pairs while keeping complete RTL words intact.
+        if (item.dir === "rtl" && Array.from(text).length === 2) text = Array.from(text).reverse().join("");
+        return text;
+      }).join("");
+    }).join("\n");
   }
 
   async function mount(host, blob) {
@@ -221,7 +268,19 @@ window.CourseHub.pdfPreview = (() => {
         selection.removeAllRanges();
         selection.addRange(range);
       };
+      viewer.copyPdfText = (event) => {
+        const selection = window.getSelection();
+        if (!selection?.rangeCount || !selection.anchorNode || !host.contains(selection.anchorNode)) return;
+        const text = selectedPdfText(viewer, selection.getRangeAt(0));
+        if (!text || !event.clipboardData) return;
+        event.clipboardData.setData("text/plain", text);
+        const escapeHtml = (value) => value.replace(/[&<>\"]/g, (char) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" })[char]);
+        const html = text.split("\n").map((line) => `<div dir="auto">${escapeHtml(line) || "<br>"}</div>`).join("");
+        event.clipboardData.setData("text/html", `<meta charset="utf-8"><div>${html}</div>`);
+        event.preventDefault();
+      };
       document.addEventListener("keydown", viewer.selectPageText);
+      document.addEventListener("copy", viewer.copyPdfText);
       if (typeof ResizeObserver !== "undefined") {
         viewer.observer = new ResizeObserver(() => {
           if (Math.abs(viewport.clientWidth - lastWidth) < 2) return;
