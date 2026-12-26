@@ -107,6 +107,11 @@
 
 .app-opening.is-leaving { opacity: 0; visibility: hidden; pointer-events: none; }
 
+/* Keep the custom opening for regular website visits; installed PWAs use Android's launch screen. */
+@media (display-mode: standalone) {
+  .app-opening { display: none !important; }
+}
+
 @keyframes opening-color-shift {
   from { background-position: 0% 45%; }
   to { background-position: 100% 55%; }
