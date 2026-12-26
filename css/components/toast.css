@@ -29,7 +29,27 @@
 }
 
 .toast.err {
-  background: var(--color-error);
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  border: 1px solid rgba(255, 255, 255, .22);
+  background: linear-gradient(135deg, #c62828, #a81f2a);
+  text-align: start;
+}
+
+.toast.err::before {
+  content: "!";
+  display: inline-grid;
+  width: 1.35rem;
+  height: 1.35rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, .65);
+  border-radius: 50%;
+  color: #fff;
+  font-size: .85rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .toast.info {

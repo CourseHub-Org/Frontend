@@ -90,30 +90,89 @@ window.CourseHub.errorMessages = (() => {
     return arabic(message) ? String(message) : "حصلت مشكلة. حاول تاني بعد شوية.";
   }
 
-  const browserErrors = new WeakSet();
-  document.addEventListener("invalid", (event) => {
-    const input = event.target;
-    if (!input || typeof input.setCustomValidity !== "function") return;
+  function validationMessage(input) {
     const validity = input.validity;
-    if (validity.customError && !browserErrors.has(input)) return;
     const field = fieldLabel(input.name || input.id);
-    const message = validity.valueMissing ? `لازم تكتب أو تختار ${field}.`
-      : validity.typeMismatch && input.type === "email" ? "اكتب إيميل صحيح."
-      : validity.typeMismatch && input.type === "url" ? "اكتب رابط صحيح."
-      : validity.tooShort || validity.tooLong ? `راجع طول ${field}.`
-      : validity.rangeUnderflow || validity.rangeOverflow ? `اختار قيمة مناسبة لـ${field}.`
-      : `راجع قيمة ${field} وحاول تاني.`;
-    browserErrors.add(input);
-    input.setCustomValidity(message);
-  }, true);
-  function clearBrowserError(event) {
-    if (browserErrors.has(event.target)) {
-      event.target.setCustomValidity("");
-      browserErrors.delete(event.target);
+    if (validity.customError && input.validationMessage) return input.validationMessage;
+    if (validity.valueMissing) return `لازم تكتب أو تختار ${field}.`;
+    if (validity.typeMismatch && input.type === "email") return "اكتب إيميل صحيح.";
+    if (validity.typeMismatch && input.type === "url") return "اكتب رابط صحيح.";
+    if (validity.patternMismatch && input.name === "email") return "اكتب عنوان Gmail صحيح.";
+    if (validity.patternMismatch && input.name === "studentCode") return "الكود الجامعي لازم يتكوّن من 8 أرقام فقط.";
+    if (validity.patternMismatch) return `راجع صيغة ${field}.`;
+    if (validity.tooShort || validity.tooLong) return `راجع طول ${field}.`;
+    if (validity.rangeUnderflow || validity.rangeOverflow || validity.stepMismatch) return `اختار قيمة مناسبة لـ${field}.`;
+    if (validity.badInput) return `راجع قيمة ${field}.`;
+    return `راجع قيمة ${field} وحاول تاني.`;
+  }
+
+  function validationAnchor(input) {
+    return input.closest(".ch-dropdown, .password-field") || input;
+  }
+
+  let fieldErrorId = 0;
+  function addDescribedBy(element, id) {
+    const ids = new Set((element.getAttribute("aria-describedby") || "").split(/\s+/).filter(Boolean));
+    ids.add(id);
+    element.setAttribute("aria-describedby", [...ids].join(" "));
+  }
+
+  function removeDescribedBy(element, id) {
+    const ids = (element.getAttribute("aria-describedby") || "").split(/\s+/).filter(value => value && value !== id);
+    if (ids.length) element.setAttribute("aria-describedby", ids.join(" "));
+    else element.removeAttribute("aria-describedby");
+  }
+
+  function showFieldError(input) {
+    const anchor = validationAnchor(input);
+    if (!anchor?.parentElement) return;
+    const message = validationMessage(input);
+    let error = anchor.nextElementSibling;
+    if (!error?.classList.contains("field-error")) {
+      error = document.createElement("div");
+      error.className = "field-error";
+      error.setAttribute("role", "alert");
+      anchor.insertAdjacentElement("afterend", error);
+    }
+    if (!error.id) error.id = `field-error-${++fieldErrorId}`;
+    error.textContent = message;
+    input.setAttribute("aria-invalid", "true");
+    addDescribedBy(input, error.id);
+    const trigger = input.closest(".ch-dropdown")?.querySelector(".ch-dropdown__trigger");
+    if (trigger) {
+      trigger.classList.add("is-invalid");
+      trigger.setAttribute("aria-invalid", "true");
+      addDescribedBy(trigger, error.id);
     }
   }
-  document.addEventListener("input", clearBrowserError, true);
-  document.addEventListener("change", clearBrowserError, true);
+
+  document.addEventListener("invalid", (event) => {
+    const input = event.target;
+    if (!input || !input.validity) return;
+    event.preventDefault();
+    showFieldError(input);
+  }, true);
+
+  function clearFieldError(event) {
+    const input = event.target;
+    if (!input || !input.validity) return;
+    const anchor = validationAnchor(input);
+    const error = anchor?.nextElementSibling;
+    if (!error?.classList.contains("field-error") && input.getAttribute("aria-invalid") !== "true") return;
+    if (error?.classList.contains("field-error")) {
+      removeDescribedBy(input, error.id);
+      error.remove();
+    }
+    input.removeAttribute("aria-invalid");
+    const trigger = input.closest(".ch-dropdown")?.querySelector(".ch-dropdown__trigger");
+    if (trigger) {
+      trigger.classList.remove("is-invalid");
+      trigger.removeAttribute("aria-invalid");
+      if (error?.id) removeDescribedBy(trigger, error.id);
+    }
+  }
+  document.addEventListener("input", clearFieldError, true);
+  document.addEventListener("change", clearFieldError, true);
 
   return { responseMessage, localMessage };
 })();
