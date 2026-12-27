@@ -217,10 +217,6 @@ window.CourseHub.ui = (() => {
   }
 
   function initMobileChromeScroll() {
-    const header = document.querySelector(".site-header");
-    const bottomNav = document.querySelector(".mobile-bottom-nav");
-    if (!header || !bottomNav) return;
-
     const mobileViewport = window.matchMedia("(max-width: 767px)");
     let lastY = window.scrollY;
     let direction = 0;
@@ -228,8 +224,13 @@ window.CourseHub.ui = (() => {
     let framePending = false;
 
     const show = () => {
-      header.classList.remove("is-scroll-hidden");
-      bottomNav.classList.remove("is-scroll-hidden");
+      document.querySelector(".site-header")?.classList.remove("is-scroll-hidden");
+      document.querySelector(".mobile-bottom-nav")?.classList.remove("is-scroll-hidden");
+    };
+
+    const hide = () => {
+      document.querySelector(".site-header")?.classList.add("is-scroll-hidden");
+      document.querySelector(".mobile-bottom-nav")?.classList.add("is-scroll-hidden");
     };
 
     window.addEventListener("scroll", () => {
@@ -258,8 +259,7 @@ window.CourseHub.ui = (() => {
         if (distance < 12) return;
 
         if (direction > 0) {
-          header.classList.add("is-scroll-hidden");
-          bottomNav.classList.add("is-scroll-hidden");
+          hide();
         } else show();
         distance = 0;
       });
@@ -274,7 +274,9 @@ window.CourseHub.ui = (() => {
     window.addEventListener("resize", syncViewport, { passive: true });
     mobileViewport.addEventListener?.("change", syncViewport);
     document.addEventListener("focusin", (event) => {
-      if (header.contains(event.target) || bottomNav.contains(event.target)) show();
+      const header = document.querySelector(".site-header");
+      const bottomNav = document.querySelector(".mobile-bottom-nav");
+      if (header?.contains(event.target) || bottomNav?.contains(event.target)) show();
     });
   }
 
