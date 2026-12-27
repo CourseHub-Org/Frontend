@@ -112,7 +112,7 @@ window.CourseHub.features.admin = (() => {
       </form>
       ${auditLogsError ? `<p class="text-er text-sm mb-3">${e(auditLogsError)}</p>` : ""}
       ${!page.items?.length ? `<p class="text-center text-mu py-8">لا توجد تغييرات مسجلة حتى الآن.</p>` : `<div class="overflow-x-auto"><table class="admin-table w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov"><th class="py-2">المنفذ</th><th>الصلاحية</th><th>العملية</th><th>المسار</th><th>النتيجة</th><th>التاريخ والوقت</th></tr></thead><tbody>
-        ${page.items.map((item) => `<tr class="border-b border-ov/60"><td class="py-3 font-semibold">${e(item.actorName)}<div class="text-xs text-mu mono" dir="ltr">${e(item.actorId)}</div></td><td>${e(item.actorRole)}</td><td>${e(methodLabels[item.httpMethod] || item.httpMethod)} <span class="mono text-xs">${e(item.httpMethod)}</span></td><td class="mono text-xs" dir="ltr">${e(item.path)}</td><td>${e(item.statusCode)}</td><td dir="ltr" class="whitespace-nowrap">${e(new Date(item.occurredAtUtc).toLocaleString())}</td></tr>`).join("")}
+        ${page.items.map((item) => `<tr class="border-b border-ov/60"><td class="py-3 font-semibold"><a class="text-p underline" href="#profile/${encodeURIComponent(item.actorId)}">${e(item.actorName)}</a><div class="text-xs text-mu mono" dir="ltr">${e(item.actorId)}</div></td><td>${e(item.actorRole)}</td><td>${e(methodLabels[item.httpMethod] || item.httpMethod)} <span class="mono text-xs">${e(item.httpMethod)}</span></td><td class="mono text-xs" dir="ltr">${e(item.path)}</td><td>${e(item.statusCode)}</td><td dir="ltr" class="whitespace-nowrap">${e(new Date(item.occurredAtUtc).toLocaleString())}</td></tr>`).join("")}
       </tbody></table></div>`}
       <div class="flex items-center justify-between mt-4 text-sm"><span class="text-mu">صفحة ${e(page.page || 1)} من ${e(page.totalPages || 1)}</span><div class="flex gap-2"><button class="btn2 !px-3 !py-1" type="button" ${page.page <= 1 ? "disabled" : ""} onclick="App.loadAuditLogs({page:${Math.max(1, (page.page || 1) - 1)}})">السابق</button><button class="btn2 !px-3 !py-1" type="button" ${page.page >= page.totalPages ? "disabled" : ""} onclick="App.loadAuditLogs({page:${Math.min(page.totalPages || 1, (page.page || 1) + 1)}})">التالي</button></div></div>
     </section>`;
@@ -319,7 +319,7 @@ window.CourseHub.features.admin = (() => {
           </div>
           ${rows.map((student) => `
             <div class="admin-student-grid admin-student-row" data-student-code="${e(student.studentCode)}">
-              <span class="student-name-cell"><b>${e(student.fullName)}</b><small>${e(student.email)}</small></span>
+              <span class="student-name-cell"><a class="text-p underline" href="#profile/${encodeURIComponent(student.id)}">${e(student.fullName)}</a><small>${e(student.email)}</small></span>
               <span class="mono student-code-cell" dir="ltr">${e(student.studentCode)}</span>
               <span class="mono student-year-cell">${e(student.enrollmentYear)}</span>
               <span class="student-level-cell">${student.suggestedLevel ? `Year ${e(student.suggestedLevel)}` : "—"}</span>
@@ -408,7 +408,7 @@ window.CourseHub.features.admin = (() => {
               const isCurrentUser = String(admin.id) === String(store.getCurrentUser()?.id);
               return `
               <article class="cohort-admin-card cohort-admin-search-row" data-admin-code="${e(admin.studentCode || "")}">
-                <div class="flex justify-between items-start gap-2"><b>${e(admin.fullName)}</b><span class="tag">${isSuperAdmin ? "Super Admin" : "أدمن دفعة"}</span></div>
+                <div class="flex justify-between items-start gap-2"><a class="text-p underline" href="#profile/${encodeURIComponent(admin.id)}">${e(admin.fullName)}</a><span class="tag">${isSuperAdmin ? "Super Admin" : "أدمن دفعة"}</span></div>
                 <div class="text-xs text-mu mt-1" dir="ltr">${e(admin.email)}</div>
                 <div class="cohort-admin-meta">
                   <span>الكود: <b dir="ltr">${e(admin.studentCode || "—")}</b></span>

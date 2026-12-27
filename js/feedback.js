@@ -3,6 +3,9 @@ window.CourseHub.feedback = (() => {
   const { api, store, utils } = window.CourseHub;
   const { escapeHtml: e, icon } = utils;
   const path = id => "/api/resources/" + encodeURIComponent(id) + "/feedback";
+  const profileLink = entry => entry.authorId
+    ? `<a class="text-p underline" href="#profile/${encodeURIComponent(entry.authorId)}">${e(entry.author)}</a>`
+    : e(entry.author);
 
   function paint(host, id, data) {
     const mine = data.mine || {};
@@ -26,7 +29,7 @@ window.CourseHub.feedback = (() => {
         <div class="feedback-likers-box__title">المعجبون بالملف (${likers.length})</div>
         ${likers.length ? `
           <ul class="feedback-likers-list">
-            ${likers.map(entry => `<li><span>${e(entry.author)}</span>${entry.isMine ? `<span class="tag">أنت</span>` : ""}</li>`).join("")}
+            ${likers.map(entry => `<li>${profileLink(entry)}${entry.isMine ? `<span class="tag">أنت</span>` : ""}</li>`).join("")}
           </ul>` : `<p class="text-mu text-xs">لسه مفيش إعجابات على الملف.</p>`}
       </div>
 
@@ -49,7 +52,7 @@ window.CourseHub.feedback = (() => {
         ${reviews.length ? reviews.map(entry => `
           <article class="feedback-entry">
             <div class="flex flex-wrap items-center justify-between gap-1">
-              <strong>${e(entry.author)}${entry.isMine ? " · أنت" : ""}</strong>
+              <strong>${profileLink(entry)}${entry.isMine ? " · أنت" : ""}</strong>
               ${entry.stars ? `<span class="text-xs text-p font-semibold">${entry.stars} / 5 ★</span>` : ""}
             </div>
             ${entry.review ? `<p class="feedback-review">${e(entry.review)}</p>` : ""}

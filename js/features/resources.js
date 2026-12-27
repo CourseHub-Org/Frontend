@@ -83,11 +83,12 @@ window.CourseHub.features.resources = (() => {
       dialog.innerHTML = `<h2 class="text-xl font-bold">معلومات الملف</h2>
         <p><strong>${e(resource.title)}</strong></p>
         <p>المادة · ${e(resource.subject?.name || "—")}</p>
-        <p>الرافع · ${e(resource.uploader?.fullName || "—")}</p>
+        <p>الرافع · ${resource.uploader?.id ? `<a class="text-p underline" href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(resource.uploader.fullName || "—")}</a>` : e(resource.uploader?.fullName || "—")}</p>
         <p>الاسم · ${e(resource.fileName || "—")}</p>
         <p>التاريخ · ${e((resource.uploadedAt || "").slice(0, 10))}</p>
         <button type="button" class="btn2">إغلاق</button>`;
       dialog.querySelector("button").onclick = () => dialog.close();
+      dialog.querySelector("a[href^='#profile/']")?.addEventListener("click", () => dialog.close());
       dialog.addEventListener("close", () => dialog.remove(), { once: true });
       document.body.appendChild(dialog);
       dialog.showModal();
@@ -177,7 +178,6 @@ window.CourseHub.features.resources = (() => {
       const files = Array.isArray(related) ? related : [];
       const fileMeta = [
         resource.subject?.name,
-        resource.uploader?.fullName,
         resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize),
         (resource.uploadedAt || "").slice(0, 10),
       ].filter(Boolean).join(" · ");
@@ -189,7 +189,7 @@ window.CourseHub.features.resources = (() => {
           <div class="flex flex-wrap justify-between items-start gap-3">
             <div>
               <h1 class="text-2xl font-bold">${e(resource.title)}</h1>
-              <p class="text-mu mt-1">${e(fileMeta)}</p>
+              <p class="text-mu mt-1">الرافع · ${resource.uploader?.id ? `<a class="text-p underline" href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(resource.uploader.fullName || "—")}</a>` : e(resource.uploader?.fullName || "—")} · ${e(fileMeta)}</p>
             </div>
             <div class="flex flex-wrap gap-2">
               <button class="btn2" onclick="App.shareFile('${resource.id}')">${icon("share")} نسخ الرابط</button>

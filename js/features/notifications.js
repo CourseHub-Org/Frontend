@@ -51,7 +51,7 @@ window.CourseHub.features.notifications = (() => {
             <div class="notification-item__body">
               <div class="flex flex-wrap items-center gap-2"><h2 class="font-bold">${e(item.title)}</h2>${item.readAtUtc ? "" : `<span class="tag tag--blue">\u062c\u062f\u064a\u062f</span>`}</div>
               <p class="text-mu mt-1">${e(item.message)}</p>
-              ${item.actorName ? `<p class="text-xs text-mu mt-2">\u0645\u0646: ${e(item.actorName)}</p>` : ""}
+              ${item.actorName ? `<p class="text-xs text-mu mt-2">\u0645\u0646: ${item.actorId ? `<a class="text-p underline" href="#profile/${encodeURIComponent(item.actorId)}">${e(item.actorName)}</a>` : e(item.actorName)}</p>` : ""}
               <time class="notification-item__time" datetime="${e(item.createdAtUtc)}">${e(new Date(item.createdAtUtc).toLocaleString("ar-EG"))}</time>
             </div>
             ${item.link ? `<a class="btn2 notification-item__open" href="${e(item.link)}" data-notification-open="${e(item.id)}">\u0641\u062a\u062d</a>` : ""}
