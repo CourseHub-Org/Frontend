@@ -83,11 +83,12 @@ window.CourseHub.features.resources = (() => {
       dialog.innerHTML = `<h2 class="text-xl font-bold">معلومات الملف</h2>
         <p><strong>${e(resource.title)}</strong></p>
         <p>المادة · ${e(resource.subject?.name || "—")}</p>
-        <p>الرافع · ${e(resource.uploader?.fullName || "—")}</p>
+        <p>الرافع · ${resource.uploader?.id ? `<a class="text-p underline" href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(resource.uploader.fullName || "—")}</a>` : e(resource.uploader?.fullName || "—")}</p>
         <p>الاسم · ${e(resource.fileName || "—")}</p>
         <p>التاريخ · ${e((resource.uploadedAt || "").slice(0, 10))}</p>
         <button type="button" class="btn2">إغلاق</button>`;
       dialog.querySelector("button").onclick = () => dialog.close();
+      dialog.querySelector("a[href^='#profile/']")?.addEventListener("click", () => dialog.close());
       dialog.addEventListener("close", () => dialog.remove(), { once: true });
       document.body.appendChild(dialog);
       dialog.showModal();
@@ -122,8 +123,8 @@ window.CourseHub.features.resources = (() => {
 
   function resourceEditor(resource, mode) {
     if (!canManage(resource)) return "";
-    return `<details class="card grid gap-3" ${mode === "edit" ? "open" : ""}><summary class="btn2 btn2--edit">تعديل بيانات الملف</summary>
-      <form class="grid gap-3 mt-3" onsubmit="App.saveOwnResource(event, '${resource.id}')">
+    return `<section class="file-management-section"><details class="file-management-card" ${mode === "edit" ? "open" : ""}><summary class="file-management-card__summary"><span class="file-management-card__icon" aria-hidden="true">${icon("tune")}</span><span class="file-management-card__summary-copy"><strong>إدارة الملف</strong><small>تعديل البيانات أو إرسال طلب حذف</small></span><span class="file-management-card__chevron" aria-hidden="true">${icon("expand_more")}</span></summary><div class="file-management-card__body">
+      <form class="file-management-card__form mt-3" onsubmit="App.saveOwnResource(event, '${resource.id}')">
         <input type="hidden" name="subjectId" value="${resource.subject.id}">
         <label>العنوان <input class="input" name="title" required maxlength="55" value="${e(resource.title)}"></label>
         <label>الوصف <textarea class="input" name="description" maxlength="1000">${e(resource.description || "")}</textarea></label>
@@ -132,8 +133,9 @@ window.CourseHub.features.resources = (() => {
         ${resource.externalUrl ? `<label>رابط Google Drive <input class="input" type="url" name="externalUrl" required value="${e(resource.externalUrl)}"></label>
           <p class="text-mu">اتأكد إن المشاركة متاحة لأي شخص لديه الرابط.</p>` : ""}
         <button class="btn" type="submit">حفظ التعديلات</button>
-      </form></details>
-      <button class="btn2 btn2--danger" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">حذف الملف</button>`;
+      </form>
+      <div class="file-management-danger"><div><strong>حذف الملف</strong><p>هيتبعت طلب للمراجعة قبل ما الملف يتحذف.</p></div><button class="btn2 btn2--danger" type="button" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">${icon("delete")} إرسال طلب حذف</button></div>
+      </div></details></section>`;
   }
 
   async function saveOwnResource(event, id) {
@@ -177,33 +179,25 @@ window.CourseHub.features.resources = (() => {
       const files = Array.isArray(related) ? related : [];
       const fileMeta = [
         resource.subject?.name,
-        resource.uploader?.fullName,
         resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize),
         (resource.uploadedAt || "").slice(0, 10),
       ].filter(Boolean).join(" · ");
 
-      host.className = "grid gap-4";
+      host.className = "file-detail-layout";
       host.innerHTML = `
-        <section class="card file-hero-card grid gap-3">
-          ${resource.parentResourceId ? `<div><a class="btn2" href="#file/${resource.parentResourceId}">الرجوع للملف الأصلي</a></div>` : ""}
-          <div class="flex flex-wrap justify-between items-start gap-3">
-            <div>
-              <h1 class="text-2xl font-bold">${e(resource.title)}</h1>
-              <p class="text-mu mt-1">${e(fileMeta)}</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <button class="btn2" onclick="App.shareFile('${resource.id}')">${icon("share")} نسخ الرابط</button>
-              <button type="button" class="btn2" data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}"
-                onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("flag")} إبلاغ عن الملف</button>
-            </div>
-          </div>
-          ${resource.description ? `<p>${e(resource.description)}</p>` : ""}
-          ${resource.externalUrl ? `<div class="text-mu">المحتوى متاح على Google Drive.</div>
-            <div><a class="btn" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Google Drive</a></div>` : `
-          <div class="flex flex-wrap gap-2">
-            <button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل</button>
-            <button class="btn2 btn2--success" data-offline-id="${e(resource.id)}" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")} حفظ أوفلاين</button>
-          </div>`}
+        <section class="file-hero-card">
+          ${resource.parentResourceId ? `<a class="file-hero-back" href="#file/${resource.parentResourceId}">${icon("arrow_forward")} الرجوع للملف الأصلي</a>` : ""}
+          <div class="file-hero-card__headline"><span class="file-hero-card__icon" aria-hidden="true">${icon(resource.externalUrl ? "link" : "description")}</span><div class="file-hero-card__copy">
+            <span class="file-hero-card__eyebrow">${resource.externalUrl ? "رابط دراسي" : "ملف دراسي"}</span><h1>${e(resource.title)}</h1>
+            <p class="file-hero-card__meta">الرافع · ${resource.uploader?.id ? `<a href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(resource.uploader.fullName || "—")}</a>` : e(resource.uploader?.fullName || "—")}<span aria-hidden="true">·</span>${e(fileMeta)}</p>
+          </div></div>
+          ${resource.description ? `<p class="file-hero-card__description">${e(resource.description)}</p>` : ""}
+          <div class="file-hero-card__action-bar"><div class="file-hero-card__primary-actions">
+            ${resource.externalUrl ? `<a class="btn" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Google Drive</a>` : `<button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل الملف</button><button class="btn2 btn2--success" data-offline-id="${e(resource.id)}" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")} حفظ أوفلاين</button>`}
+          </div><div class="file-hero-card__secondary-actions">
+            <button class="btn2" onclick="App.shareFile('${resource.id}')">${icon("share")} نسخ الرابط</button>
+            <button type="button" class="btn2" data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}" onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("flag")} إبلاغ</button>
+          </div></div>
         </section>
 
         ${resource.externalUrl ? "" : `
@@ -212,19 +206,21 @@ window.CourseHub.features.resources = (() => {
             <h2 class="text-lg font-bold flex items-center gap-2">${icon("picture_as_pdf")} <span>معاينة الملف</span></h2>
             <button type="button" class="btn2" id="file-preview-toggle" aria-expanded="true" aria-controls="file-preview">${icon("visibility_off")} إخفاء المعاينة</button>
           </div>
+          <p class="study-orientation-tip" role="note"><span aria-hidden="true">📱</span><span>لفّ موبايلك بالعرض، وخلي الملخص ياخد راحته… يلا ننجز صفحة كمان 📚</span></p>
           <div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div>
         </section>`}
 
+        <section class="file-community-section" aria-labelledby="file-community-title"><header class="file-detail-section-heading"><span class="file-detail-section-heading__icon" aria-hidden="true">${icon("forum")}</span><div><h2 id="file-community-title">شارك في الملف</h2><p>اسأل عن المحتوى أو قيّمه عشان تساعد باقي الطلبة.</p></div></header>
         <div class="file-community-grid">
           <section id="resource-questions" class="card file-community-card">جارٍ تحميل الأسئلة...</section>
           <section id="resource-feedback" class="card file-community-card" aria-label="اللايكات والتقييمات">جارٍ تحميل التقييمات...</section>
         </div>
+        </section>
 
         ${resourceEditor(resource, mode)}
-        ${isRelated ? "" : `<section class="card grid gap-3"><h2 class="text-xl font-bold">Related Files · ملفات مرتبطة</h2>
-          <p class="text-mu">حلول أو ملفات مكملة للملف ده.</p>
+        ${isRelated ? "" : `<section class="card file-related-section"><header class="file-detail-section-heading"><span class="file-detail-section-heading__icon" aria-hidden="true">${icon("folder_copy")}</span><div><h2>ملفات مرتبطة</h2><p>حلول ومراجع بتكمّل الملف ده.</p></div></header>
           ${files.length ? `<div class="grid sm:grid-cols-2 gap-3">${files.map(f => resourceCard(f, false, true)).join("")}</div>` : `<p class="text-mu">لسه مفيش ملفات مرتبطة.</p>`}
-          ${store.canUpload() ? `<details><summary class="btn2 btn2--success">${icon("upload")} إضافة ملف مرتبط</summary>
+          ${store.canUpload() ? `<details class="file-related-add"><summary class="btn2 btn2--success">${icon("upload")} إضافة ملف مرتبط</summary>
             <form class="grid gap-3 mt-3" onsubmit="App.submitRelatedFile(event, '${resource.id}', '${resource.subject.id}', '${e(resource.category)}')">
               <label>عنوان الملف <input class="input" name="title" required maxlength="55"></label>
               <label>وصف اختياري <textarea class="input" name="description" maxlength="1000"></textarea></label>
@@ -586,7 +582,7 @@ window.CourseHub.features.resources = (() => {
   }
 
   function resourceSubjectDropdownOptionsHtml(query = "") {
-    const subjects = store.getState().subjects || [];
+    const subjects = store.getSubjectsForFilters(store.resourceFilters);
     const currentId = String(store.resourceFilters.subjectId || "all");
     const matches = query.trim()
       ? smartSearch(query, subjects, (subject) => [subject.name, subject.code || ""])

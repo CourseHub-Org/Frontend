@@ -63,7 +63,7 @@ window.CourseHub.reports = (() => {
   async function load(host, page) {
     host.textContent = "جارٍ تحميل البلاغات...";
     try {
-      const data = await api.request(`/api/admin/resource-reports?page=${page}&pageSize=25`);
+      const data = await api.request(`/api/admin/resource-reports?page=${page}&pageSize=10`);
       if (!host.isConnected) return;
       host.innerHTML = `
         <h2 class="text-xl font-bold">بلاغات الملفات</h2>

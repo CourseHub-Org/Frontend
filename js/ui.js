@@ -140,7 +140,7 @@ window.CourseHub.ui = (() => {
       : user
         ? `
           <a href="#profile" class="btn2 header-icon-action" aria-label="ملفي الشخصي" title="ملفي الشخصي">${icon("person")}</a>
-          <button class="btn2 header-icon-action header-icon-action--danger" onclick="App.logout()" aria-label="تسجيل الخروج" title="تسجيل الخروج">${icon("logout")}</button>
+          <button class="btn2 header-icon-action header-icon-action--primary" onclick="App.logout()" aria-label="تسجيل الخروج" title="تسجيل الخروج">${icon("logout")}</button>
         `
         : `<a href="#auth" class="btn !py-1.5" aria-label="تسجيل الدخول" title="تسجيل الدخول">${icon("login")}<span>تسجيل الدخول</span></a>`;
     const darkModeOn = document.documentElement.dataset.theme === "dark";
@@ -215,6 +215,72 @@ window.CourseHub.ui = (() => {
     document.body.classList.remove("mobile-nav-open");
     toggle.focus({ preventScroll: true });
   }
+
+  function initMobileChromeScroll() {
+    const mobileViewport = window.matchMedia("(max-width: 767px)");
+    let lastY = window.scrollY;
+    let direction = 0;
+    let distance = 0;
+    let framePending = false;
+
+    const show = () => {
+      document.querySelector(".site-header")?.classList.remove("is-scroll-hidden");
+      document.querySelector(".mobile-bottom-nav")?.classList.remove("is-scroll-hidden");
+    };
+
+    const hide = () => {
+      document.querySelector(".site-header")?.classList.add("is-scroll-hidden");
+      document.querySelector(".mobile-bottom-nav")?.classList.add("is-scroll-hidden");
+    };
+
+    window.addEventListener("scroll", () => {
+      if (framePending) return;
+      framePending = true;
+      requestAnimationFrame(() => {
+        framePending = false;
+        const y = Math.max(0, window.scrollY);
+        const delta = y - lastY;
+        lastY = y;
+
+        if (!mobileViewport.matches || y < 48 || document.body.classList.contains("mobile-nav-open")) {
+          direction = 0;
+          distance = 0;
+          show();
+          return;
+        }
+        if (Math.abs(delta) < 1) return;
+
+        const nextDirection = Math.sign(delta);
+        if (nextDirection !== direction) {
+          direction = nextDirection;
+          distance = 0;
+        }
+        distance += Math.abs(delta);
+        if (distance < 12) return;
+
+        if (direction > 0) {
+          hide();
+        } else show();
+        distance = 0;
+      });
+    }, { passive: true });
+
+    const syncViewport = () => {
+      lastY = window.scrollY;
+      direction = 0;
+      distance = 0;
+      if (!mobileViewport.matches) show();
+    };
+    window.addEventListener("resize", syncViewport, { passive: true });
+    mobileViewport.addEventListener?.("change", syncViewport);
+    document.addEventListener("focusin", (event) => {
+      const header = document.querySelector(".site-header");
+      const bottomNav = document.querySelector(".mobile-bottom-nav");
+      if (header?.contains(event.target) || bottomNav?.contains(event.target)) show();
+    });
+  }
+
+  initMobileChromeScroll();
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeMobileNav();
@@ -330,7 +396,11 @@ window.CourseHub.ui = (() => {
 
     const options = Array.from(select.options);
     const selectedOption = options[select.selectedIndex] || options.find((opt) => opt.selected) || options[0];
-    valueEl.textContent = selectedOption ? selectedOption.textContent : "—";
+    const selectedIcon = selectedOption?.dataset.icon;
+    valueEl.classList.toggle("has-icon", Boolean(selectedIcon));
+    valueEl.innerHTML = selectedIcon
+      ? `<span class="ch-dropdown__value-icon" aria-hidden="true">${icon(selectedIcon)}</span><span class="ch-dropdown__value-text">${e(selectedOption.textContent)}</span>`
+      : e(selectedOption ? selectedOption.textContent : "—");
     trigger.disabled = Boolean(select.disabled);
     trigger.classList.toggle("is-placeholder", Boolean(selectedOption && selectedOption.value === "" && selectedOption.disabled));
     trigger.classList.toggle("is-invalid", false);
@@ -344,6 +414,7 @@ window.CourseHub.ui = (() => {
       const active = index === select.selectedIndex;
       return `<button type="button" class="ch-dropdown__option${active ? " is-active" : ""}" role="option"
         data-option-index="${index}" aria-selected="${active ? "true" : "false"}"${opt.disabled ? " disabled" : ""}>
+        ${opt.dataset.icon ? `<span class="ch-dropdown__option-icon" aria-hidden="true">${icon(opt.dataset.icon)}</span>` : ""}
         <span class="ch-dropdown__option-label">${e(opt.textContent)}</span>
         ${active ? `<span class="ch-dropdown__check" aria-hidden="true">${icon("check")}</span>` : ""}
       </button>`;

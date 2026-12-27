@@ -23,33 +23,26 @@
 .google-signin-shell {
   display: grid;
   width: min(100%, 26rem);
-  min-height: 6rem;
   place-items: center;
-  padding: .65rem;
-  border: 1px solid #263f5d;
-  border-radius: 1.4rem;
-  background: #09192b;
-  box-shadow: 0 12px 30px rgba(8, 25, 44, .16);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .google-signin-button {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 4rem;
+  min-height: 0;
   margin-inline: auto;
-  padding: .3rem;
-  border: 1px solid #2b4564;
-  border-radius: 1.15rem;
-  background: #10243a;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .025);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 .google-signin-button[hidden] { display: none; }
 .google-signin-button iframe { max-width: 100%; }
-html[data-theme="light"] .google-signin-shell { border-color: #c8d9ee; background: #eaf2fb; }
-html[data-theme="light"] .google-signin-button { border-color: #cbdcf0; background: #f5f9ff; }
-
 @media (max-width: 480px) {
-  .google-signin-shell { min-height: 5.5rem; padding: .5rem; border-radius: 1.2rem; }
-  .google-signin-button { min-height: 3.7rem; border-radius: 1rem; }
+  .google-signin-shell { width: 100%; }
 }

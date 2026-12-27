@@ -201,6 +201,12 @@ select.inp {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.ch-dropdown__value.has-icon { display: flex; align-items: center; gap: .55rem; }
+.ch-dropdown__value-icon,
+.ch-dropdown__option-icon { display: inline-flex; flex: 0 0 auto; align-items: center; color: var(--color-primary); }
+.ch-dropdown__value-icon .i,
+.ch-dropdown__option-icon .i { font-size: 1.1rem; line-height: 1; }
+.ch-dropdown__value-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
 .ch-dropdown__chevron {
   flex-shrink: 0;
@@ -299,6 +305,7 @@ select.inp {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.ch-dropdown__option-icon { width: 1.3rem; justify-content: center; }
 
 .ch-dropdown__check {
   flex-shrink: 0;

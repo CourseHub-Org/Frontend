@@ -106,7 +106,7 @@ window.CourseHub.features.auth = (() => {
     const confirmationMessage = store.isGuest()
       ? "هل تريد إنهاء معاينة الضيف؟"
       : "هل أنت متأكد أنك تريد تسجيل الخروج؟";
-    if (!await utils.confirm(confirmationMessage, { title: "تسجيل الخروج", confirmText: "تسجيل الخروج" })) return;
+    if (!await utils.confirm(confirmationMessage, { title: "تسجيل الخروج", confirmText: "تسجيل الخروج", danger: true })) return;
 
     try {
       await api.logout();

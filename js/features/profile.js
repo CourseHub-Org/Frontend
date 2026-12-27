@@ -1,6 +1,6 @@
 /**
  * Feature: Profile
- * Own account summary, plus a public uploader profile opened from a file card.
+ * Own account summary, plus a public user profile opened from system references.
  * File lists are read with the existing search endpoint and are not written
  * back into the library store, so browsing a profile does not change loaded files.
  */
