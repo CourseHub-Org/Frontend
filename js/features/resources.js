@@ -212,6 +212,7 @@ window.CourseHub.features.resources = (() => {
             <h2 class="text-lg font-bold flex items-center gap-2">${icon("picture_as_pdf")} <span>معاينة الملف</span></h2>
             <button type="button" class="btn2" id="file-preview-toggle" aria-expanded="true" aria-controls="file-preview">${icon("visibility_off")} إخفاء المعاينة</button>
           </div>
+          <p class="study-orientation-tip" role="note"><span aria-hidden="true">📱</span><span>لفّ موبايلك بالعرض، وخلي الملخص ياخد راحته… يلا ننجز صفحة كمان 📚</span></p>
           <div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div>
         </section>`}
 

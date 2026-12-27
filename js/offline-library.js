@@ -138,9 +138,14 @@
     actions.append(download, button("إغلاق المعاينة", "offline-btn offline-btn--secondary", ICONS.close, closeView));
     header.append(info, actions);
 
+    const studyTip = document.createElement("p");
+    studyTip.className = "study-orientation-tip";
+    studyTip.setAttribute("role", "note");
+    studyTip.innerHTML = '<span aria-hidden="true">📱</span><span>لفّ موبايلك بالعرض، وخلي الملخص ياخد راحته… يلا ننجز صفحة كمان 📚</span>';
+
     const preview = document.createElement("div");
     preview.className = "offline-view__body";
-    view.append(header, preview);
+    view.append(header, studyTip, preview);
 
     document.querySelectorAll(".offline-card").forEach(card => {
       card.classList.toggle("is-selected", card.dataset.offlineCardId === activeId);
