@@ -96,20 +96,11 @@ window.CourseHub.features.subjects = (() => {
 
   function filteredSubjects() {
     const query = normalizeSearch(store.subjectFilters.query);
-    const { dept, year, term, subjectId } = store.subjectFilters;
-    const hasLinkFilter = (dept !== "all" && dept !== "rem") || year !== "all" || term !== "all";
-    return store.getState().subjects
+    const { subjectId } = store.subjectFilters;
+    return store.getSubjectsForFilters(store.subjectFilters)
       .filter((subject) => {
         if (subjectId !== "all" && String(subject.id) !== String(subjectId)) return false;
-        const links = Array.isArray(subject.specializations) ? subject.specializations : [];
-        const matchesInactive = dept !== "rem" || subject.isActive === false;
-        const matchesAcademic = !hasLinkFilter || links.some((link) => {
-          const matchesDept = dept === "all" || dept === "rem" || String(link.specializationId) === String(dept);
-          const matchesYear = year === "all" || `Year ${link.level}` === year;
-          const matchesTerm = term === "all" || `Semester ${link.semester}` === term;
-          return matchesDept && matchesYear && matchesTerm;
-        });
-        return matchesInactive && matchesAcademic && (!query || relevance(query, subject) <= 0.34);
+        return !query || relevance(query, subject) <= 0.34;
       })
       .sort((a, b) => relevance(query, a) - relevance(query, b));
   }
@@ -207,7 +198,7 @@ window.CourseHub.features.subjects = (() => {
   }
 
   function subjectSearchOptionsHtml(query = "") {
-    const subjects = store.getState().subjects || [];
+    const subjects = store.getSubjectsForFilters(store.subjectFilters);
     const currentId = String(store.subjectFilters.subjectId || "all");
     const normalized = normalizeSearch(query);
     const matches = normalized

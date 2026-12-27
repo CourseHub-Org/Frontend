@@ -184,28 +184,37 @@ window.CourseHub.store = (() => {
     return subjectFilters;
   }
 
+  function subjectMatchesAcademicFilters(subject, filters = {}) {
+    const dept = String(filters.dept ?? "all");
+    const year = String(filters.year ?? "all");
+    const term = String(filters.term ?? "all");
+    const links = Array.isArray(subject?.specializations) ? subject.specializations : [];
+    const hasLinkFilter = (dept !== "all" && dept !== "rem") || year !== "all" || term !== "all";
+    const matchesInactive = dept !== "rem" || subject?.isActive === false;
+    const matchesAcademic = !hasLinkFilter || links.some((link) =>
+      (dept === "all" || dept === "rem" || String(link.specializationId) === dept) &&
+      (year === "all" || `Year ${link.level}` === year) &&
+      (term === "all" || `Semester ${link.semester}` === term));
+    return matchesInactive && matchesAcademic;
+  }
+
+  function getSubjectsForFilters(filters = {}) {
+    return state.subjects.filter((subject) => subjectMatchesAcademicFilters(subject, filters));
+  }
+
   function getFilteredSubjects() {
     const query = subjectFilters.query.trim().toLowerCase();
-    const { dept, year, term, subjectId } = subjectFilters;
-    const hasLinkFilter = (dept !== "all" && dept !== "rem") || year !== "all" || term !== "all";
+    const { subjectId } = subjectFilters;
 
     return state.subjects.filter((subject) => {
       if (subjectId !== "all" && String(subject.id) !== String(subjectId)) return false;
-      const links = Array.isArray(subject.specializations) ? subject.specializations : [];
-      const matchesInactive = dept !== "rem" || subject.isActive === false;
-      const matchesAcademic = !hasLinkFilter || links.some((link) => {
-        const matchesDept = dept === "all" || dept === "rem" || String(link.specializationId) === String(dept);
-        const matchesYear = year === "all" || `Year ${link.level}` === year;
-        const matchesTerm = term === "all" || `Semester ${link.semester}` === term;
-        return matchesDept && matchesYear && matchesTerm;
-      });
 
       const matchesQuery =
         !query ||
         String(subject.name || "").toLowerCase().includes(query) ||
         String(subject.code || "").toLowerCase().includes(query);
 
-      return matchesInactive && matchesAcademic && matchesQuery;
+      return subjectMatchesAcademicFilters(subject, subjectFilters) && matchesQuery;
     });
   }
 
@@ -215,25 +224,11 @@ window.CourseHub.store = (() => {
     return resources.filter((resource) => {
       const subjectId = String(resource.subject?.id ?? resource.subjectId ?? "");
       const fullSubject = getSubjectById(subjectId);
-      const links = Array.isArray(fullSubject?.specializations)
-        ? fullSubject.specializations
-        : [];
 
       const matchesSubject =
         resourceFilters.subjectId === "all" ||
         subjectId === String(resourceFilters.subjectId);
-
-      const matchesDept =
-        resourceFilters.dept === "all" ||
-        links.some((link) => String(link.specializationId) === String(resourceFilters.dept));
-
-      const matchesYear =
-        resourceFilters.year === "all" ||
-        links.some((link) => `Year ${link.level}` === resourceFilters.year);
-
-      const matchesTerm =
-        resourceFilters.term === "all" ||
-        links.some((link) => `Semester ${link.semester}` === resourceFilters.term);
+      const matchesAcademic = subjectMatchesAcademicFilters(fullSubject, resourceFilters);
 
       const matchesCategory =
         resourceFilters.category === "all" ||
@@ -247,9 +242,7 @@ window.CourseHub.store = (() => {
 
       return (
         matchesSubject &&
-        matchesDept &&
-        matchesYear &&
-        matchesTerm &&
+        matchesAcademic &&
         matchesCategory &&
         matchesQuery
       );
@@ -268,6 +261,7 @@ window.CourseHub.store = (() => {
     adminTab: { get: () => adminTab, set: (v) => { adminTab = v; } },
     subjectFilters,
     resourceFilters,
+    getSubjectsForFilters,
 
     // selectors
     getCurrentUser,

@@ -587,7 +587,7 @@ window.CourseHub.features.resources = (() => {
   }
 
   function resourceSubjectDropdownOptionsHtml(query = "") {
-    const subjects = store.getState().subjects || [];
+    const subjects = store.getSubjectsForFilters(store.resourceFilters);
     const currentId = String(store.resourceFilters.subjectId || "all");
     const matches = query.trim()
       ? smartSearch(query, subjects, (subject) => [subject.name, subject.code || ""])
