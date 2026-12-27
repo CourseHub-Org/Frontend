@@ -216,6 +216,70 @@ window.CourseHub.ui = (() => {
     toggle.focus({ preventScroll: true });
   }
 
+  function initMobileChromeScroll() {
+    const header = document.querySelector(".site-header");
+    const bottomNav = document.querySelector(".mobile-bottom-nav");
+    if (!header || !bottomNav) return;
+
+    const mobileViewport = window.matchMedia("(max-width: 767px)");
+    let lastY = window.scrollY;
+    let direction = 0;
+    let distance = 0;
+    let framePending = false;
+
+    const show = () => {
+      header.classList.remove("is-scroll-hidden");
+      bottomNav.classList.remove("is-scroll-hidden");
+    };
+
+    window.addEventListener("scroll", () => {
+      if (framePending) return;
+      framePending = true;
+      requestAnimationFrame(() => {
+        framePending = false;
+        const y = Math.max(0, window.scrollY);
+        const delta = y - lastY;
+        lastY = y;
+
+        if (!mobileViewport.matches || y < 48 || document.body.classList.contains("mobile-nav-open")) {
+          direction = 0;
+          distance = 0;
+          show();
+          return;
+        }
+        if (Math.abs(delta) < 1) return;
+
+        const nextDirection = Math.sign(delta);
+        if (nextDirection !== direction) {
+          direction = nextDirection;
+          distance = 0;
+        }
+        distance += Math.abs(delta);
+        if (distance < 12) return;
+
+        if (direction > 0) {
+          header.classList.add("is-scroll-hidden");
+          bottomNav.classList.add("is-scroll-hidden");
+        } else show();
+        distance = 0;
+      });
+    }, { passive: true });
+
+    const syncViewport = () => {
+      lastY = window.scrollY;
+      direction = 0;
+      distance = 0;
+      if (!mobileViewport.matches) show();
+    };
+    window.addEventListener("resize", syncViewport, { passive: true });
+    mobileViewport.addEventListener?.("change", syncViewport);
+    document.addEventListener("focusin", (event) => {
+      if (header.contains(event.target) || bottomNav.contains(event.target)) show();
+    });
+  }
+
+  initMobileChromeScroll();
+
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") closeMobileNav();
   });

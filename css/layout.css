@@ -233,6 +233,17 @@
 }
 
 @media (max-width: 767px) {
+  .site-header,
+  .mobile-bottom-nav {
+    transition: transform .22s ease;
+    will-change: transform;
+  }
+
+  .site-header.is-scroll-hidden { transform: translateY(-100%); }
+  .mobile-bottom-nav.is-scroll-hidden { transform: translateY(100%); pointer-events: none; }
+  body.mobile-nav-open .site-header,
+  body.mobile-nav-open .mobile-bottom-nav { transform: translateY(0); }
+
   .desktop-site-nav { display: none !important; }
 
   .mobile-menu-toggle {
