@@ -610,6 +610,11 @@ window.CourseHub.api = (() => {
     return request(`/api/notifications?page=${page}&pageSize=${pageSize}`);
   }
 
+  function broadcastReleaseNotification(data) {
+    requireAdminSession();
+    return request("/api/notifications/release", { method: "POST", body: data });
+  }
+
   function markNotificationRead(id) {
     return request(`/api/notifications/${encodeURIComponent(id)}/read`, { method: "POST" });
   }
@@ -764,6 +769,7 @@ window.CourseHub.api = (() => {
     trackVisit,
     getAdminAnalytics,
     listNotifications,
+    broadcastReleaseNotification,
     markNotificationRead,
     markAllNotificationsRead,
     demoteCohortAdmin,

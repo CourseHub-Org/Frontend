@@ -21,6 +21,11 @@
   --color-muted: #53657b;
   --color-success: #15803d;
   --color-error: #c62828;
+  --color-danger: #c1123f;
+  --color-danger-soft: #fff4f5;
+  --color-danger-border: #ffd0d7;
+  --color-danger-hover-soft: #ffe5e9;
+  --color-danger-hover-border: #f9a8b6;
   --color-text: #17263a;
   --shadow-card: 0 1px 2px rgba(18, 59, 105, 0.04), 0 8px 24px -14px rgba(18, 59, 105, 0.17);
   --shadow-card-hover: 0 5px 16px rgba(18, 86, 160, 0.1), 0 18px 36px -16px rgba(18, 59, 105, 0.25);

@@ -30,6 +30,44 @@ window.CourseHub.features.admin = (() => {
   let analyticsData = null;
   let analyticsLoading = false;
   let analyticsError = "";
+  const adminDataPages = Object.create(null);
+  const adminPageSize = 10;
+  let adminStudentQuery = "";
+  let adminSubjectQuery = "";
+  let cohortAdminQuery = "";
+
+  function paginateAdminData(items, key) {
+    const total = items.length;
+    const totalPages = Math.max(1, Math.ceil(total / adminPageSize));
+    const page = Math.max(1, Math.min(adminDataPages[key] || 1, totalPages));
+    adminDataPages[key] = page;
+    const start = (page - 1) * adminPageSize;
+    return { items: items.slice(start, start + adminPageSize), total, page, totalPages };
+  }
+
+  function renderAdminDataPagination(key, result) {
+    if (result.totalPages <= 1) return "";
+    const first = (result.page - 1) * adminPageSize + 1;
+    const last = Math.min(result.page * adminPageSize, result.total);
+    return `<nav class="admin-data-pagination" aria-label="صفحات البيانات"><span class="admin-data-pagination__summary">عرض ${first}–${last} من ${result.total}</span><div class="admin-data-pagination__controls"><button type="button" class="btn2" onclick="App.setAdminDataPage('${key}', ${result.page - 1})" ${result.page <= 1 ? "disabled" : ""}>السابق</button><span>صفحة ${result.page} من ${result.totalPages}</span><button type="button" class="btn2" onclick="App.setAdminDataPage('${key}', ${result.page + 1})" ${result.page >= result.totalPages ? "disabled" : ""}>التالي</button></div></nav>`;
+  }
+
+  function setAdminDataPage(key, page) {
+    adminDataPages[key] = Math.max(1, Number(page) || 1);
+    utils.refresh();
+  }
+
+  function restoreSearchFocus(selector, value) {
+    const prior = document.querySelector(selector);
+    const cursor = prior?.selectionStart ?? String(value).length;
+    utils.refresh();
+    requestAnimationFrame(() => {
+      const next = document.querySelector(selector);
+      if (!next) return;
+      next.focus();
+      try { next.setSelectionRange(cursor, cursor); } catch (_) {}
+    });
+  }
 
   async function loadAnalytics() {
     if (analyticsLoading) return;
@@ -51,30 +89,70 @@ window.CourseHub.features.admin = (() => {
     if (analyticsError && !analyticsData) return `<section class="card text-center py-8 text-er">${e(analyticsError)} <button class="btn2 mr-2" onclick="App.reloadAnalytics()">إعادة المحاولة</button></section>`;
 
     const data = analyticsData || { daily: [] };
+    const daily = Array.isArray(data.daily) ? data.daily : [];
+    const today = daily.at(-1) || {};
+    const number = (value) => Number(value || 0).toLocaleString("en-US");
+    const series = (key) => daily.map((day) => Number(day[key] || 0));
     const cards = [
-      ["زوار النهارده", data.visitors ?? 0, "👥"],
-      ["زوار جدد النهارده", data.daily?.at(-1)?.newVisitors ?? 0, "✨"],
-      ["حسابات اتسجلت النهارده", data.daily?.at(-1)?.registrations ?? 0, "🆕"],
-      ["تسجيلات دخول ناجحة النهارده", data.daily?.at(-1)?.signIns ?? 0, "🔐"],
+      { label: "زوار النهارده", value: data.visitors ?? 0, icon: "groups", key: "visitors", note: "إجمالي الزوار" },
+      { label: "زوار جدد النهارده", value: today.newVisitors ?? 0, icon: "person_add", key: "newVisitors", note: "زيارة لأول مرة" },
+      { label: "حسابات اتسجلت النهارده", value: today.registrations ?? 0, icon: "how_to_reg", key: "registrations", note: "حساب جديد" },
+      { label: "تسجيلات دخول ناجحة النهارده", value: today.signIns ?? 0, icon: "login", key: "signIns", note: "دخول ناجح" },
     ];
-    const maxVisitors = Math.max(1, ...(data.daily || []).map(day => day.visitors || 0));
+    const maxVisitors = Math.max(1, ...series("visitors"));
+    const chartLeft = 44;
+    const chartRight = 976;
+    const chartTop = 24;
+    const chartBottom = 214;
+    const chartPoints = daily.map((day, index) => {
+      const x = daily.length < 2 ? 510 : chartLeft + (index / (daily.length - 1)) * (chartRight - chartLeft);
+      const y = chartBottom - (Math.max(0, Number(day.visitors || 0)) / maxVisitors) * (chartBottom - chartTop);
+      return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), day };
+    });
+    const linePath = chartPoints.map((point, index) => `${index ? "L" : "M"} ${point.x} ${point.y}`).join(" ");
+    const areaPath = chartPoints.length ? `M ${chartPoints[0].x} ${chartBottom} ${chartPoints.map((point) => `L ${point.x} ${point.y}`).join(" ")} L ${chartPoints.at(-1).x} ${chartBottom} Z` : "";
+    const peakDay = daily.reduce((peak, day) => Number(day.visitors || 0) > Number(peak?.visitors || 0) ? day : peak, null);
+    const gridValues = [1, .75, .5, .25, 0].map((ratio) => Math.round(maxVisitors * ratio));
+    const sparkline = (values) => {
+      if (!values.length) return "";
+      const max = Math.max(1, ...values);
+      const points = values.map((value, index) => `${values.length < 2 ? 50 : 3 + index * (94 / (values.length - 1))},${27 - (Math.max(0, value) / max) * 22}`).join(" ");
+      return `<svg class="admin-kpi-card__sparkline" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true"><polyline points="${points}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke" /></svg>`;
+    };
     return `
-      <section class="card p-4 sm:p-6">
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
-          <div><h2 class="text-xl font-extrabold">إحصائيات الموقع</h2><p class="text-sm text-mu mt-1">الزوار بيتحسبوا كمتصفحات فريدة، من غير تسجيل أسماء أو إيميلات.</p></div>
-          <button class="btn2" onclick="App.reloadAnalytics()">تحديث الأرقام</button>
-        </div>
-        ${analyticsError ? `<p class="text-er text-sm mb-3">${e(analyticsError)}</p>` : ""}
-        <div class="grid grid-cols-2 xl:grid-cols-5 gap-3 mb-6">
-          ${cards.map(([label, value, emoji]) => `<article class="bg-lo border border-ov rounded-2xl p-4"><div class="flex justify-between items-center gap-2"><span class="text-sm text-mu">${label}</span><span aria-hidden="true">${emoji}</span></div><strong class="block text-2xl mt-2 text-p">${Number(value).toLocaleString("en-US")}</strong></article>`).join("")}
-        </div>
-        <div class="border border-ov rounded-2xl p-4">
-          <h3 class="font-bold mb-4">الزوار خلال آخر 14 يوم</h3>
-          <div class="flex items-end gap-2 min-h-40 overflow-x-auto pb-1" dir="ltr" role="img" aria-label="رسم بياني لعدد الزوار يومياً">
-            ${(data.daily || []).map(day => `<div class="flex flex-col items-center justify-end gap-2 min-w-9 flex-1 h-36" title="${e(day.date)}: ${day.visitors} زائر، ${day.newVisitors} جديد"><span class="text-[10px] text-mu">${Number(day.visitors).toLocaleString("en-US")}</span><div class="w-full max-w-8 rounded-t-lg bg-p transition-all" style="height:${Math.max(4, Math.round((day.visitors / maxVisitors) * 92))}%"></div><span class="text-[10px] text-mu">${e(day.date.slice(5))}</span></div>`).join("")}
+      <section class="admin-analytics" dir="rtl">
+        <header class="admin-analytics__hero">
+          <div class="admin-analytics__identity">
+            <span class="admin-analytics__hero-icon" aria-hidden="true">${utils.icon("monitoring")}</span>
+            <div><span class="admin-analytics__eyebrow">مركز المتابعة</span><h2>إحصائيات الموقع</h2><p>نظرة سريعة على حركة CourseHub وتفاعل المستخدمين.</p></div>
           </div>
+          <div class="admin-analytics__controls"><span class="admin-analytics__range">${utils.icon("calendar_month")} آخر 14 يوم</span><button class="admin-analytics__refresh" type="button" onclick="App.reloadAnalytics()">${utils.icon("refresh")} تحديث الأرقام</button></div>
+        </header>
+        ${analyticsError ? `<p class="admin-analytics__error">${e(analyticsError)}</p>` : ""}
+        <div class="admin-analytics__kpis">
+          ${cards.map((card, index) => `<article class="admin-kpi-card admin-kpi-card--${index + 1}">
+            <div class="admin-kpi-card__top"><span class="admin-kpi-card__icon" aria-hidden="true">${utils.icon(card.icon)}</span><span class="admin-kpi-card__trend">${sparkline(series(card.key))}</span></div>
+            <p class="admin-kpi-card__label">${card.label}</p>
+            <div class="admin-kpi-card__value-row"><strong>${number(card.value)}</strong><span>${card.note}</span></div>
+            <div class="admin-kpi-card__footer"><span class="admin-kpi-card__live-dot"></span>ملخص النهارده</div>
+          </article>`).join("")}
         </div>
-        <p class="text-xs text-mu mt-4">المعرّف عشوائي ومحفوظ على جهاز الزائر. مسح بيانات المتصفح قد يظهره كزائر جديد.</p>
+        <section class="admin-analytics__chart-card">
+          <div class="admin-analytics__chart-head">
+            <div><span class="admin-analytics__eyebrow">الاتجاه العام</span><h3>حركة الزوار</h3><p>عدد الزوار يوم بيوم خلال آخر أسبوعين.</p></div>
+            <div class="admin-analytics__chart-summary"><span>أعلى يوم</span><strong>${peakDay ? `${number(peakDay.visitors)} <small>زائر</small>` : "—"}</strong><small>${peakDay?.date ? e(peakDay.date.slice(5)) : ""}</small></div>
+          </div>
+          <div class="admin-analytics__chart" role="img" aria-label="رسم بياني لحركة الزوار خلال آخر 14 يوم">
+            <svg class="admin-analytics__chart-svg" viewBox="0 0 1000 244" preserveAspectRatio="none" aria-hidden="true">
+              <defs><linearGradient id="admin-visitors-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#0876e5" stop-opacity=".24"/><stop offset="100%" stop-color="#0876e5" stop-opacity=".015"/></linearGradient></defs>
+              ${gridValues.map((value, index) => { const y = chartTop + index * ((chartBottom - chartTop) / 4); return `<line x1="${chartLeft}" x2="${chartRight}" y1="${y}" y2="${y}" class="admin-analytics__gridline"/><text x="7" y="${y + 4}" class="admin-analytics__gridlabel">${number(value)}</text>`; }).join("")}
+              ${areaPath ? `<path d="${areaPath}" fill="url(#admin-visitors-fill)"/><path d="${linePath}" class="admin-analytics__line"/>${chartPoints.map((point) => `<circle cx="${point.x}" cy="${point.y}" r="4.5" class="admin-analytics__point"><title>${e(point.day.date)}: ${number(point.day.visitors)} زائر</title></circle>`).join("")}` : `<text x="500" y="120" text-anchor="middle" class="admin-analytics__empty">مفيش بيانات كفاية لعرض الاتجاه</text>`}
+            </svg>
+          </div>
+          <div class="admin-analytics__axis" style="grid-template-columns:repeat(${Math.max(1, daily.length)},minmax(0,1fr))" aria-hidden="true">${daily.map((day) => `<span>${e(String(day.date || "").slice(5))}</span>`).join("")}</div>
+          <div class="admin-analytics__chart-foot"><span><i></i>عدد الزوار</span><span>المجموع اليومي: <b>${number(daily.reduce((sum, day) => sum + Number(day.visitors || 0), 0))}</b></span></div>
+        </section>
+        <p class="admin-analytics__privacy">${utils.icon("shield_lock")} المعرّف عشوائي ومحفوظ على جهاز الزائر؛ مسح بيانات المتصفح قد يظهره كزائر جديد.</p>
       </section>`;
   }
   let editingResourceId = null;
@@ -86,7 +164,7 @@ window.CourseHub.features.admin = (() => {
     auditLogsPage = page;
     auditLogsQuery = query;
     try {
-      auditLogs = await api.listAuditLogs({ page, pageSize: 50, query });
+      auditLogs = await api.listAuditLogs({ page, pageSize: 10, query });
     } catch (error) {
       auditLogsError = error.message || "تعذر تحميل سجل التغييرات";
     } finally {
@@ -111,8 +189,8 @@ window.CourseHub.features.admin = (() => {
         <button class="btn2" type="submit">بحث</button>
       </form>
       ${auditLogsError ? `<p class="text-er text-sm mb-3">${e(auditLogsError)}</p>` : ""}
-      ${!page.items?.length ? `<p class="text-center text-mu py-8">لا توجد تغييرات مسجلة حتى الآن.</p>` : `<div class="overflow-x-auto"><table class="admin-table w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov"><th class="py-2">المنفذ</th><th>الصلاحية</th><th>العملية</th><th>المسار</th><th>النتيجة</th><th>التاريخ والوقت</th></tr></thead><tbody>
-        ${page.items.map((item) => `<tr class="border-b border-ov/60"><td class="py-3 font-semibold"><a class="text-p underline" href="#profile/${encodeURIComponent(item.actorId)}">${e(item.actorName)}</a><div class="text-xs text-mu mono" dir="ltr">${e(item.actorId)}</div></td><td>${e(item.actorRole)}</td><td>${e(methodLabels[item.httpMethod] || item.httpMethod)} <span class="mono text-xs">${e(item.httpMethod)}</span></td><td class="mono text-xs" dir="ltr">${e(item.path)}</td><td>${e(item.statusCode)}</td><td dir="ltr" class="whitespace-nowrap">${e(new Date(item.occurredAtUtc).toLocaleString())}</td></tr>`).join("")}
+      ${!page.items?.length ? `<p class="text-center text-mu py-8">لا توجد تغييرات مسجلة حتى الآن.</p>` : `<div class="admin-audit-table-wrap"><table class="admin-table admin-table--mobile-cards admin-audit-table text-sm"><colgroup><col class="admin-audit-col-actor"><col class="admin-audit-col-role"><col class="admin-audit-col-action"><col class="admin-audit-col-path"><col class="admin-audit-col-result"><col class="admin-audit-col-date"></colgroup><thead><tr class="text-right text-mu border-b border-ov"><th>المنفذ</th><th>الصلاحية</th><th>العملية</th><th>المسار</th><th>النتيجة</th><th>التاريخ والوقت</th></tr></thead><tbody>
+        ${page.items.map((item) => `<tr class="border-b border-ov/60"><td data-label="المنفذ"><div class="admin-audit-actor"><a class="text-p underline" href="#profile/${encodeURIComponent(item.actorId)}">${e(item.actorName)}</a><code class="admin-audit-actor-id mono" dir="ltr">${e(item.actorId)}</code></div></td><td data-label="الصلاحية">${e(item.actorRole)}</td><td data-label="العملية"><span class="admin-audit-action-label">${e(methodLabels[item.httpMethod] || item.httpMethod)}</span><code class="admin-audit-method mono" dir="ltr">${e(item.httpMethod)}</code></td><td data-label="المسار"><code class="admin-audit-path mono" dir="ltr" title="${e(item.path)}">${e(item.path)}</code></td><td data-label="النتيجة"><span class="admin-audit-status">${e(item.statusCode)}</span></td><td data-label="التاريخ والوقت" class="admin-audit-date" dir="ltr">${e(new Date(item.occurredAtUtc).toLocaleString())}</td></tr>`).join("")}
       </tbody></table></div>`}
       <div class="flex items-center justify-between mt-4 text-sm"><span class="text-mu">صفحة ${e(page.page || 1)} من ${e(page.totalPages || 1)}</span><div class="flex gap-2"><button class="btn2 !px-3 !py-1" type="button" ${page.page <= 1 ? "disabled" : ""} onclick="App.loadAuditLogs({page:${Math.max(1, (page.page || 1) - 1)}})">السابق</button><button class="btn2 !px-3 !py-1" type="button" ${page.page >= page.totalPages ? "disabled" : ""} onclick="App.loadAuditLogs({page:${Math.min(page.totalPages || 1, (page.page || 1) + 1)}})">التالي</button></div></div>
     </section>`;
@@ -161,23 +239,25 @@ window.CourseHub.features.admin = (() => {
 
   function renderSpecializations() {
     const list = store.getState().specializations;
+    const page = paginateAdminData(list, "specializations");
 
     return `
       <div class="grid md:grid-cols-[1fr_320px] gap-5">
-        <div class="card overflow-x-auto">
-          <table class="admin-table w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
+        <div class="card admin-table-holder">
+          <table class="admin-table admin-table--mobile-cards w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
             <th class="py-2">الاسم</th><th>الكود</th><th>الحالة</th><th>إجراءات</th></tr></thead><tbody>
-            ${list.map((sp) => `
+            ${page.items.map((sp) => `
               <tr class="border-b border-ov/60">
-                <td class="py-2 font-semibold">${e(sp.name)}</td>
-                <td class="mono">${e(sp.code)}</td>
-                <td>${sp.isActive === false ? `<span class="text-er">Inactive</span>` : `<span class="text-ok">Active</span>`}</td>
-                <td class="py-2"><div class="admin-row-actions">
+                <td data-label="الاسم" class="py-2 font-semibold">${e(sp.name)}</td>
+                <td data-label="الكود" class="mono">${e(sp.code)}</td>
+                <td data-label="الحالة">${sp.isActive === false ? `<span class="text-er">Inactive</span>` : `<span class="text-ok">Active</span>`}</td>
+                <td data-label="إجراءات" class="py-2"><div class="admin-row-actions">
                   <button class="btn2 btn2--edit !px-2 !py-1" onclick="App.editSpecialization('${sp.id}')">تعديل</button>
                   <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.confirmDelete('specialization','${sp.id}',this)">حذف</button>
                 </div></td>
               </tr>`).join("")}
           </tbody></table>
+          ${renderAdminDataPagination("specializations", page)}
         </div>
 
         <form class="card h-fit" onsubmit="App.submitSpecialization(event)">
@@ -200,6 +280,8 @@ window.CourseHub.features.admin = (() => {
 
   function renderSubjects() {
     const list = store.getState().subjects;
+    const matchingSubjects = list.filter((subject) => !adminSubjectQuery || String(subject.name || "").toLocaleLowerCase().includes(adminSubjectQuery));
+    const page = paginateAdminData(matchingSubjects, "subjects");
     const specializationOptions = ui.optionsHtml(
       [
         ["", "اختر التخصص"],
@@ -210,29 +292,30 @@ window.CourseHub.features.admin = (() => {
 
     return `
       <div class="grid md:grid-cols-[1fr_340px] gap-5">
-        <div class="card overflow-x-auto">
+        <div class="card admin-table-holder">
           <label class="grid gap-2 mb-3 text-sm font-semibold" for="admin-subject-name-search">
             البحث باسم المادة
-            <input id="admin-subject-name-search" class="input" type="search" placeholder="اكتب اسم المادة" oninput="App.filterAdminSubjectsByName(this.value)">
+            <input id="admin-subject-name-search" class="input" type="search" value="${e(adminSubjectQuery)}" placeholder="اكتب اسم المادة" oninput="App.filterAdminSubjectsByName(this.value)">
           </label>
-          <table class="admin-table w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
+          <table class="admin-table admin-table--mobile-cards w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
             <th class="py-2">المادة</th><th>الكود</th><th>التخصص</th><th>السنة/الفصل</th><th>إجراءات</th></tr></thead><tbody>
-            ${list.map((subject) => {
+            ${page.items.map((subject) => {
               const sp = store.getSpecializationById(subject.specializations?.[0]?.specializationId);
               return `
                 <tr class="border-b border-ov/60 admin-subject-row" data-subject-name="${e(subject.name)}">
-                  <td class="py-2 font-semibold">${e(subject.name)}</td>
-                  <td class="mono">${e(subject.code)}</td>
-                  <td>${e(sp?.code || "—")}</td>
-                  <td>${e(store.subjectYear(subject))} / ${e(store.subjectTerm(subject))}</td>
-                  <td class="py-2"><div class="admin-row-actions">
+                  <td data-label="المادة" class="py-2 font-semibold">${e(subject.name)}</td>
+                  <td data-label="الكود" class="mono">${e(subject.code)}</td>
+                  <td data-label="التخصص">${e(sp?.code || "—")}</td>
+                  <td data-label="السنة / الفصل">${e(store.subjectYear(subject))} / ${e(store.subjectTerm(subject))}</td>
+                  <td data-label="إجراءات" class="py-2"><div class="admin-row-actions">
                     <button class="btn2 btn2--edit !px-2 !py-1" onclick="App.editSubject('${subject.id}')">تعديل</button>
                     <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.confirmDelete('subject','${subject.id}',this)">حذف</button>
                   </div></td>
                 </tr>`;
             }).join("")}
-            <tr><td colspan="5"><p id="admin-subject-search-empty" class="text-center text-mu py-4" hidden>لا توجد مادة بهذا الاسم.</p></td></tr>
+        <tr class="admin-table-empty-row"><td colspan="5"><p id="admin-subject-search-empty" class="text-center text-mu py-4" ${matchingSubjects.length ? "hidden" : ""}>لا توجد مادة بهذا الاسم.</p></td></tr>
           </tbody></table>
+          ${renderAdminDataPagination("subjects", page)}
         </div>
 
         <form class="card h-fit" onsubmit="App.submitSubject(event)">
@@ -260,28 +343,30 @@ window.CourseHub.features.admin = (() => {
 
   function renderResources() {
     const list = getManagedResources();
+    const page = paginateAdminData(list, "resources");
 
     return `
-      <div class="card overflow-x-auto">
-        <table class="admin-table w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
+      <div class="card admin-table-holder">
+        <table class="admin-table admin-table--mobile-cards w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
           <th class="py-2">العنوان</th><th>المادة</th><th>النوع</th><th>المالك</th><th>الحجم</th><th>إجراءات</th></tr></thead><tbody>
-          ${list.map((resource) => `
+          ${page.items.map((resource) => `
             <tr class="border-b border-ov/60">
-              <td class="py-2 font-semibold">${e(resource.title)}</td>
-              <td>${e(resource.subject?.name || store.getSubjectName(resource.subject?.id))}</td>
-              <td>${e(resource.category || "—")}</td>
-              <td>${resource.uploader?.id
+              <td data-label="العنوان" class="py-2 font-semibold">${e(resource.title)}</td>
+              <td data-label="المادة">${e(resource.subject?.name || store.getSubjectName(resource.subject?.id))}</td>
+              <td data-label="النوع">${e(resource.category || "—")}</td>
+              <td data-label="المالك">${resource.uploader?.id
                 ? `<a class="tag tag--uploader" href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(resource.uploader.fullName || "—")}</a>`
                 : e(resource.uploader?.fullName || "—")}
                 ${resource.approvedBy?.id ? `<div class="mt-1"><a class="tag tag--blue" href="#profile/${encodeURIComponent(resource.approvedBy.id)}">وافق: ${e(resource.approvedBy.fullName || "الأدمن")}</a></div>` : ""}</td>
-              <td class="mono">${utils.formatFileSize(resource.fileSize)}</td>
-              <td class="py-2"><div class="admin-row-actions">
+              <td data-label="الحجم" class="mono">${utils.formatFileSize(resource.fileSize)}</td>
+              <td data-label="إجراءات" class="py-2"><div class="admin-row-actions">
                 <button class="btn2 !px-2 !py-1" onclick="App.openFile('${resource.id}')">فتح</button>
                 <button class="btn2 btn2--edit !px-2 !py-1" onclick="App.editResourceMetadata('${resource.id}')">تعديل البيانات</button>
                 <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.confirmDelete('resource','${resource.id}',this)">حذف</button>
               </div></td>
             </tr>${editingResourceId === String(resource.id) ? renderResourceEditor(resource) : ""}`).join("")}
         </tbody></table>
+        ${renderAdminDataPagination("resources", page)}
       </div>
     `;
   }
@@ -305,61 +390,52 @@ window.CourseHub.features.admin = (() => {
       return `<div class="card text-center py-8 text-mu">جارٍ تحميل طلاب الدفعة…</div>`;
     }
     if (!rows.length) return `<div class="card text-center py-8 text-mu">لا يوجد طلاب في هذه الدفعة.</div>`;
+    const matchingRows = rows.filter((student) => !adminStudentQuery || String(student.studentCode || "").replace(/\s/g, "").includes(adminStudentQuery));
+    const page = paginateAdminData(matchingRows, "students");
 
     return `
       <label class="card grid gap-2 mb-3 text-sm font-semibold" for="admin-student-code-search">
         البحث بكود الطالب
-        <input id="admin-student-code-search" class="input" type="search" inputmode="numeric" dir="ltr" placeholder="اكتب الكود الجامعي" oninput="App.filterManagedStudentsByCode(this.value)">
+        <input id="admin-student-code-search" class="input" type="search" inputmode="numeric" dir="ltr" value="${e(adminStudentQuery)}" placeholder="اكتب الكود الجامعي" oninput="App.filterManagedStudentsByCode(this.value)">
       </label>
-      <div class="card overflow-x-auto">
+      <div class="card admin-student-table-holder">
         <div class="admin-students-list" dir="rtl">
           <div class="admin-student-grid admin-students-header text-mu">
             <span>الطالب</span><span>الكود</span><span>سنة الالتحاق</span><span>المستوى</span>
             <span>التخصص</span><span>ملفات مرفوعة</span><span>الحساب</span><span>${store.isCohortAdmin() ? "إجراء" : "إجراءات"}</span>
           </div>
-          ${rows.map((student) => `
-            <div class="admin-student-grid admin-student-row" data-student-code="${e(student.studentCode)}">
-              <span class="student-name-cell"><a class="text-p underline" href="#profile/${encodeURIComponent(student.id)}">${e(student.fullName)}</a><small>${e(student.email)}</small></span>
-              <span class="mono student-code-cell" dir="ltr">${e(student.studentCode)}</span>
-              <span class="mono student-year-cell">${e(student.enrollmentYear)}</span>
-              <span class="student-level-cell">${student.suggestedLevel ? `Year ${e(student.suggestedLevel)}` : "—"}</span>
-              <span class="student-specialization-cell">${e(student.specialization?.name || "—")}</span>
-              <span class="mono student-files-cell">${e(student.uploadedFileCount)}</span>
-              <span class="student-status-cell">${student.isBanned ? "محظور" : student.isActive ? "نشط" : "موقوف"}</span>
-              <span class="student-action-cell">
+          ${page.items.map((student) => `
+          <div class="admin-student-grid admin-student-row" data-student-code="${e(student.studentCode)}">
+              <span class="student-name-cell" data-label="الطالب"><a class="text-p underline" href="#profile/${encodeURIComponent(student.id)}">${e(student.fullName)}</a><small>${e(student.email)}</small></span>
+              <span class="mono student-code-cell" data-label="الكود" dir="ltr">${e(student.studentCode)}</span>
+              <span class="mono student-year-cell" data-label="سنة الالتحاق">${e(student.enrollmentYear)}</span>
+              <span class="student-level-cell" data-label="المستوى">${student.suggestedLevel ? `Year ${e(student.suggestedLevel)}` : "—"}</span>
+              <span class="student-specialization-cell" data-label="التخصص">${e(student.specialization?.name || "—")}</span>
+              <span class="mono student-files-cell" data-label="الملفات المرفوعة">${e(student.uploadedFileCount)}</span>
+              <span class="student-status-cell" data-label="الحساب">${student.isBanned ? "محظور" : student.isActive ? "نشط" : "موقوف"}</span>
+              <span class="student-action-cell" data-label="إجراءات">
                 ${store.isSystemAdmin() ? `<button class="btn2 !px-2 !py-1 ${student.isBanned ? "btn2--success" : "btn2--danger"}" onclick="App.setManagedStudentBan('${e(student.id)}',${!student.isBanned},this)">${student.isBanned ? "رفع الحظر" : student.hasKnownIp ? "حظر الحساب وIP" : "حظر الحساب"}</button>` : ""}
                 <button class="btn2 !px-2 !py-1 ${student.isActive ? "btn2--danger" : "btn2--success"}" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${student.isActive ? "إيقاف" : "تفعيل"}</button>
                 ${!store.isCohortAdmin() ? `<button class="btn2 !px-2 !py-1" onclick="App.promoteStudentToCohortAdmin('${e(student.studentCode)}',this)">ترقية</button>
                 <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.deleteManagedStudent('${e(student.id)}',this)">حذف نهائي</button>` : ""}
               </span>
             </div>`).join("")}
-          <p id="admin-student-search-empty" class="text-center text-mu py-5" hidden>لا يوجد طالب بهذا الكود.</p>
+          <p id="admin-student-search-empty" class="text-center text-mu py-5" ${matchingRows.length ? "hidden" : ""}>لا يوجد طالب بهذا الكود.</p>
         </div>
+        ${renderAdminDataPagination("students", page)}
       </div>`;
   }
 
   function filterManagedStudentsByCode(value) {
-    const query = String(value || "").replace(/\s/g, "");
-    let visibleCount = 0;
-    document.querySelectorAll(".admin-student-row").forEach((row) => {
-      const matches = !query || String(row.dataset.studentCode || "").includes(query);
-      row.hidden = !matches;
-      if (matches) visibleCount += 1;
-    });
-    const empty = document.getElementById("admin-student-search-empty");
-    if (empty) empty.hidden = visibleCount > 0;
+    adminStudentQuery = String(value || "").replace(/\s/g, "");
+    adminDataPages.students = 1;
+    restoreSearchFocus("#admin-student-code-search", value);
   }
 
   function filterAdminSubjectsByName(value) {
-    const query = String(value || "").trim().toLocaleLowerCase();
-    let visibleCount = 0;
-    document.querySelectorAll(".admin-subject-row").forEach((row) => {
-      const matches = !query || String(row.dataset.subjectName || "").toLocaleLowerCase().includes(query);
-      row.hidden = !matches;
-      if (matches) visibleCount += 1;
-    });
-    const empty = document.getElementById("admin-subject-search-empty");
-    if (empty) empty.hidden = visibleCount > 0;
+    adminSubjectQuery = String(value || "").trim().toLocaleLowerCase();
+    adminDataPages.subjects = 1;
+    restoreSearchFocus("#admin-subject-name-search", value);
   }
 
   async function promoteStudentToCohortAdmin(studentCode, button) {
@@ -383,6 +459,8 @@ window.CourseHub.features.admin = (() => {
   function renderCohortAdminForm() {
     const thisYear = new Date().getFullYear();
     if (!cohortAdminsLoaded && !cohortAdminsLoading && !cohortAdminsError) loadCohortAdmins();
+    const matchingCohortAdmins = cohortAdmins.filter((admin) => !cohortAdminQuery || String(admin.studentCode || "").replace(/\s/g, "").includes(cohortAdminQuery));
+    const cohortAdminPage = paginateAdminData(matchingCohortAdmins, "cohortAdmins");
     const specializations = ui.optionsHtml(
       [["", "اختر التخصص"], ...store.getUniqueSpecializations()
         .filter((item) => item.isActive !== false)
@@ -400,10 +478,10 @@ window.CourseHub.features.admin = (() => {
           ${cohortAdminsError ? `<div class="text-sm text-er py-4">${e(cohortAdminsError)} <button class="btn2" onclick="App.reloadCohortAdmins()">إعادة المحاولة</button></div>` : ""}
           ${cohortAdminsLoaded && !cohortAdmins.length ? `<p class="text-sm text-mu py-6 text-center">لا يوجد أدمنز دفعات حتى الآن.</p>` : ""}
           ${cohortAdmins.length ? `<label class="grid gap-2 mb-3 text-sm font-semibold">ابحث بكود أدمن الدفعة
-            <input class="input" type="search" inputmode="numeric" dir="ltr" placeholder="اكتب الكود الجامعي" oninput="App.filterCohortAdminsByCode(this.value)">
+            <input id="cohort-admin-code-search" class="input" type="search" inputmode="numeric" dir="ltr" value="${e(cohortAdminQuery)}" placeholder="اكتب الكود الجامعي" oninput="App.filterCohortAdminsByCode(this.value)">
           </label>` : ""}
           <div class="grid gap-2">
-            ${cohortAdmins.map((admin) => {
+            ${cohortAdminPage.items.map((admin) => {
               const isSuperAdmin = admin.adminScope === "System";
               const isCurrentUser = String(admin.id) === String(store.getCurrentUser()?.id);
               return `
@@ -423,8 +501,9 @@ window.CourseHub.features.admin = (() => {
                 </div>`}
               </article>`;
             }).join("")}
-            ${cohortAdmins.length ? `<p id="cohort-admin-search-empty" class="text-center text-mu py-4" hidden>لا يوجد أدمن بهذا الكود.</p>` : ""}
+            ${cohortAdmins.length && !matchingCohortAdmins.length ? `<p id="cohort-admin-search-empty" class="text-center text-mu py-4">لا يوجد أدمن بهذا الكود.</p>` : ""}
           </div>
+          ${renderAdminDataPagination("cohortAdmins", cohortAdminPage)}
         </section>
 
         <form class="card cohort-admin-form" onsubmit="App.submitCohortAdmin(event)" dir="rtl">
@@ -450,6 +529,7 @@ window.CourseHub.features.admin = (() => {
     if (cohortAdminsError)
       return `<div class="card text-center py-8 text-er">${e(cohortAdminsError)} <button class="btn2 mr-2" onclick="App.reloadCohortAdmins()">إعادة المحاولة</button></div>`;
     const peers = cohortAdmins.filter((admin) => String(admin.id) !== String(store.getCurrentUser()?.id));
+    const page = paginateAdminData(peers, "cohortPeers");
     if (!peers.length)
       return `<div class="card text-center py-8 text-mu">لا يوجد أدمنز آخرون مسجلون في دفعتك حاليًا.</div>`;
 
@@ -459,7 +539,7 @@ window.CourseHub.features.admin = (() => {
         <button class="btn2 !px-2 !py-1" type="button" onclick="App.reloadCohortAdmins()">تحديث</button>
       </div>
       <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
-        ${peers.map((admin) => `<article class="cohort-admin-card">
+        ${page.items.map((admin) => `<article class="cohort-admin-card">
           <div class="flex justify-between items-start gap-2"><a class="font-bold text-p hover:underline" href="#profile/${encodeURIComponent(admin.id)}">${e(admin.fullName)}</a><span class="tag">أدمن دفعة</span></div>
           <div class="text-xs text-mu mt-2" dir="ltr">${e(admin.email)}</div>
           <div class="cohort-admin-meta mt-3">
@@ -469,7 +549,61 @@ window.CourseHub.features.admin = (() => {
           </div>
         </article>`).join("")}
       </div>
+      ${renderAdminDataPagination("cohortPeers", page)}
     </section>`;
+  }
+
+  function renderReleaseAnnouncement() {
+    return `<section class="card grid gap-3" dir="rtl">
+      <div><h2 class="text-xl font-bold">إشعار إصدار جديد</h2><p class="text-sm text-mu mt-1">الإشعار بيظهر باسم CourseHub في مركز التنبيهات. اختار الفئة واكتب ملخص الإصدار.</p></div>
+      <form class="grid gap-3" onsubmit="App.broadcastReleaseAnnouncement(event)">
+        <label>المستلمين<select class="input" name="audience" required><option value="students">الطلاب</option><option value="admins">الأدمنز</option></select></label>
+        <label>عنوان الإشعار<input class="input" name="title" required maxlength="150" placeholder="نزل تحديث جديد لـ CourseHub"></label>
+        <label>الجديد في الإصدار<textarea class="input" name="message" required maxlength="500" rows="4" placeholder="اكتب أهم التغييرات للمستلمين"></textarea></label>
+        <label>رابط داخلي اختياري<input class="input" name="link" maxlength="300" placeholder="#home"></label>
+        <div><button class="btn" type="submit">${utils.icon("notifications_active")} إرسال الإشعار</button></div>
+      </form>
+    </section>`;
+  }
+
+  async function broadcastReleaseAnnouncement(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
+    const audienceName = values.audience === "admins" ? "الأدمنز" : "الطلاب";
+    if (!await utils.confirm(`هيوصل إشعار باسم CourseHub لكل ${audienceName} النشطين. متأكد إن النص جاهز للإرسال؟`, {
+      title: "إرسال إشعار إصدار", confirmText: "إرسال الإشعار",
+    })) return;
+    const button = form.querySelector('button[type="submit"]');
+    utils.setLoading(button, true, "جارٍ الإرسال...");
+    try {
+      const result = await api.broadcastReleaseNotification({
+        audience: values.audience,
+        title: String(values.title || "").trim(),
+        message: String(values.message || "").trim(),
+        link: String(values.link || "").trim() || null,
+      });
+      utils.toast(`وصل الإشعار إلى ${result.recipientCount} ${audienceName}.`, "ok");
+      form.reset();
+    } catch (error) {
+      utils.toast(error.message || "تعذر إرسال الإشعار.", "err");
+    } finally {
+      utils.setLoading(button, false);
+    }
+  }
+
+  function filterCohortAdminsByCode(value) {
+    cohortAdminQuery = String(value || "").replace(/\s/g, "");
+    adminDataPages.cohortAdmins = 1;
+    restoreSearchFocus("#cohort-admin-code-search", value);
+  }
+
+  function getAllowedAdminTabKeys() {
+    const cohortAdmin = store.isCohortAdmin();
+    const systemAdmin = store.isSystemAdmin();
+    return cohortAdmin
+      ? ["res", "students", "cohortPeers", "reports", "changes"]
+      : ["res", "sub", "spec", "students", "cohortAdmin", "reports", "changes", ...(systemAdmin ? ["audit", "analytics", "release"] : [])];
   }
 
   function render() {
@@ -477,11 +611,7 @@ window.CourseHub.features.admin = (() => {
       return `<div class="card text-center py-12 text-mu">هذه الصفحة متاحة للمسؤولين فقط.</div>`;
     }
 
-    const cohortAdmin = store.isCohortAdmin();
-    const systemAdmin = store.isSystemAdmin();
-    const allowedTabs = cohortAdmin
-      ? ["res", "students", "cohortPeers", "reports", "changes"]
-      : ["res", "sub", "spec", "students", "cohortAdmin", "reports", "changes", ...(systemAdmin ? ["audit", "analytics"] : [])];
+    const allowedTabs = getAllowedAdminTabKeys();
     let tab = store.adminTab.get();
     if (!allowedTabs.includes(tab)) {
       tab = "res";
@@ -494,22 +624,26 @@ window.CourseHub.features.admin = (() => {
       { key: "res", label: "الملفات", count: getManagedResources().length, icon: "folder_open" },
       { key: "changes", label: "طلبات الملفات", icon: "edit_note" },
       { key: "reports", label: "بلاغات الملفات", icon: "flag" },
-      { key: "students", label: "طلاب الدفعة", count: state.adminStudents.length, icon: "groups" },
+      { key: "students", label: "طلاب الدفعة", icon: "groups" },
       { key: "cohortPeers", label: "أدمنز دفعتي", icon: "admin_panel_settings" },
       { key: "sub", label: "المواد", count: state.subjects.length, icon: "menu_book" },
       { key: "spec", label: "التخصصات", count: state.specializations.length, icon: "school" },
       { key: "cohortAdmin", label: "أدمنز الدفعات", icon: "manage_accounts" },
       { key: "audit", label: "سجل التغييرات", icon: "history" },
       { key: "analytics", label: "إحصائيات الموقع", icon: "monitoring" },
+      { key: "release", label: "إشعار إصدار", icon: "campaign" },
     ].filter((item) => allowedTabs.includes(item.key));
-
     return `
       <div>
         <h1 class="text-2xl font-extrabold mb-4">لوحة الأدمن</h1>
         <nav class="admin-tabs" aria-label="أقسام لوحة الأدمن">
           ${adminTabs.map((item) => `<button type="button" aria-current="${tab === item.key ? "page" : "false"}" class="admin-tab ${tab === item.key ? "admin-tab--active" : ""}" onclick="App.setAdminTab('${item.key}')"><span class="admin-tab__icon">${utils.icon(item.icon)}</span><span class="admin-tab__label">${item.label}</span>${item.count !== undefined ? `<span class="admin-tab__count">${item.count}</span>` : ""}</button>`).join("")}
         </nav>
-        ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "analytics" ? renderAnalytics() : tab === "audit" ? renderAuditLogs() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
+        <label class="admin-mobile-nav">
+          <span class="admin-mobile-nav__label">قسم لوحة الأدمن</span>
+          <span class="admin-mobile-nav__control"><select class="input" aria-label="اختيار قسم لوحة الأدمن" onchange="App.setAdminTab(this.value)">${adminTabs.map((item) => `<option value="${item.key}" data-icon="${item.icon}" ${tab === item.key ? "selected" : ""}>${item.label}</option>`).join("")}</select></span>
+        </label>
+        ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "analytics" ? renderAnalytics() : tab === "audit" ? renderAuditLogs() : tab === "release" ? renderReleaseAnnouncement() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
       </div>
     `;
   }
@@ -535,18 +669,6 @@ window.CourseHub.features.admin = (() => {
     cohortAdminsLoaded = false;
     cohortAdminsError = "";
     loadCohortAdmins(true);
-  }
-
-  function filterCohortAdminsByCode(value) {
-    const query = String(value || "").replace(/\s/g, "");
-    let visible = 0;
-    document.querySelectorAll(".cohort-admin-search-row").forEach((row) => {
-      const matches = !query || String(row.dataset.adminCode || "").includes(query);
-      row.hidden = !matches;
-      if (matches) visible += 1;
-    });
-    const empty = document.getElementById("cohort-admin-search-empty");
-    if (empty) empty.hidden = visible > 0;
   }
 
   async function demoteCohortAdmin(id, button) {
@@ -910,6 +1032,8 @@ window.CourseHub.features.admin = (() => {
     render,
     actions: {
       setAdminTab,
+      setAdminDataPage,
+      broadcastReleaseAnnouncement,
       loadAuditLogs,
       reloadAnalytics,
       searchAuditLogs,

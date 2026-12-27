@@ -104,15 +104,15 @@
 
 /* Semantic action buttons use filled colors so intent is visible at a glance. */
 .btn2--danger {
-  border-color: #c62828;
-  background: #c62828;
-  color: #fff;
-  box-shadow: 0 2px 7px rgba(198, 40, 40, .2);
+  border-color: var(--color-danger-border);
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  box-shadow: none;
 }
 .btn2--danger:hover {
-  border-color: #a61f1f;
-  background: #a61f1f;
-  color: #fff;
+  border-color: var(--color-danger-hover-border);
+  background: var(--color-danger-hover-soft);
+  color: var(--color-danger);
 }
 .btn2--success {
   border-color: #15803d;
@@ -136,8 +136,10 @@
   background: var(--color-primary-hover);
   color: #fff;
 }
-.header-icon-action--danger { border-color: #c62828; background: #c62828; color: #fff; }
-.header-icon-action--danger:hover { border-color: #a61f1f; background: #a61f1f; color: #fff; }
+.header-icon-action--danger { border-color: var(--color-danger-border); background: var(--color-danger-soft); color: var(--color-danger); }
+.header-icon-action--danger:hover { border-color: var(--color-danger-hover-border); background: var(--color-danger-hover-soft); color: var(--color-danger); }
+.header-icon-action--primary { border-color: var(--color-primary); background: var(--color-primary); color: #fff; }
+.header-icon-action--primary:hover { border-color: var(--color-primary-hover); background: var(--color-primary-hover); color: #fff; }
 
 /* Busy state (set by utils.setLoading) */
 .btn:disabled,

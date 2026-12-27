@@ -14,6 +14,11 @@ html[data-theme="dark"] {
   --color-blue-soft: #15364c;
   --color-success: #31a765;
   --color-error: #e66b72;
+  --color-danger: #fda4af;
+  --color-danger-soft: #34202a;
+  --color-danger-border: #653341;
+  --color-danger-hover-soft: #45202d;
+  --color-danger-hover-border: #8f3e53;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, .2), 0 8px 24px -14px rgba(0, 0, 0, .45);
   --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, .24), 0 16px 32px -16px rgba(0, 0, 0, .55);
 }
@@ -57,6 +62,26 @@ html[data-theme="dark"] .bg-bg { background-color: var(--color-bg) !important; }
 html[data-theme="dark"] .border-ov { border-color: var(--color-outline) !important; }
 
 html[data-theme="dark"] .btn2 { color: var(--color-primary-text); }
+html[data-theme="dark"] .btn2--danger {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+}
+html[data-theme="dark"] .btn2--danger:hover {
+  color: var(--color-danger);
+  background: var(--color-danger-hover-soft);
+  border-color: var(--color-danger-hover-border);
+}
+html[data-theme="dark"] .header-icon-action--danger {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
+}
+html[data-theme="dark"] .header-icon-action--danger:hover {
+  color: var(--color-danger);
+  background: var(--color-danger-hover-soft);
+  border-color: var(--color-danger-hover-border);
+}
 html[data-theme="dark"] .field-error {
   border-color: rgba(255, 123, 132, .25);
   background: rgba(144, 31, 43, .2);
@@ -73,14 +98,14 @@ html[data-theme="dark"] .file-preview__frame { background: #111a27; }
 html[data-theme="dark"] .resource-card__format { color: var(--color-primary-text); }
 html[data-theme="dark"] .resource-card__author:hover { color: var(--color-primary-text); }
 html[data-theme="dark"] .resource-card .resource-icon-button--delete {
-  color: #fff;
-  background: #c62828;
-  border-color: #c62828;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  border-color: var(--color-danger-border);
 }
 html[data-theme="dark"] .resource-card .resource-icon-button--delete:hover {
-  color: #fff;
-  background: #a61f1f;
-  border-color: #a61f1f;
+  color: var(--color-danger);
+  background: var(--color-danger-hover-soft);
+  border-color: var(--color-danger-hover-border);
 }
 html[data-theme="dark"] .resource-card [data-tooltip]::after {
   background: #e6edf7;

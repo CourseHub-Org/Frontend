@@ -10,6 +10,11 @@
   --color-muted: #53657b;
   --color-text: #17263a;
   --color-error: #c62828;
+  --color-danger: #c1123f;
+  --color-danger-soft: #fff4f5;
+  --color-danger-border: #ffd0d7;
+  --color-danger-hover-soft: #ffe5e9;
+  --color-danger-hover-border: #f9a8b6;
   --shadow-card: 0 1px 2px rgba(18, 59, 105, 0.04), 0 8px 24px -14px rgba(18, 59, 105, 0.17);
   --shadow-card-hover: 0 5px 16px rgba(18, 86, 160, 0.1), 0 18px 36px -16px rgba(18, 59, 105, 0.24);
 }
@@ -24,6 +29,11 @@ html[data-theme="dark"] {
   --color-text: #e6edf7;
   --color-primary-text: #b9dcff;
   --color-error: #ff8f95;
+  --color-danger: #fda4af;
+  --color-danger-soft: #34202a;
+  --color-danger-border: #653341;
+  --color-danger-hover-soft: #45202d;
+  --color-danger-hover-border: #8f3e53;
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.22), 0 8px 24px -14px rgba(0, 0, 0, 0.45);
   --shadow-card-hover: 0 6px 16px rgba(0, 0, 0, 0.28), 0 18px 34px -16px rgba(0, 0, 0, 0.55);
 }
@@ -212,14 +222,14 @@ html[data-theme="dark"] .offline-btn--secondary {
 }
 
 .offline-btn--danger {
-  background: #c62828;
-  color: #fff;
-  border-color: #c62828;
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  border-color: var(--color-danger-border);
 }
 
 .offline-btn--danger:hover {
-  background: #a61f1f;
-  border-color: #a61f1f;
+  background: var(--color-danger-hover-soft);
+  border-color: var(--color-danger-hover-border);
 }
 
 .offline-btn--icon {

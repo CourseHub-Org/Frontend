@@ -52,7 +52,7 @@ window.CourseHub.changes = (() => {
   async function load(host, admin, page, status = "Pending") {
     try {
       const data = await api.request(admin
-        ? `/api/resource-changes?page=${page}&pageSize=25&status=${encodeURIComponent(status)}`
+        ? `/api/resource-changes?page=${page}&pageSize=10&status=${encodeURIComponent(status)}`
         : "/api/resource-changes/mine");
       const rows = admin ? data.items : data;
       if (!admin) await reconcile(rows).catch(() => {});

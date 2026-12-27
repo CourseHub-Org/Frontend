@@ -140,7 +140,7 @@ window.CourseHub.ui = (() => {
       : user
         ? `
           <a href="#profile" class="btn2 header-icon-action" aria-label="ملفي الشخصي" title="ملفي الشخصي">${icon("person")}</a>
-          <button class="btn2 header-icon-action header-icon-action--danger" onclick="App.logout()" aria-label="تسجيل الخروج" title="تسجيل الخروج">${icon("logout")}</button>
+          <button class="btn2 header-icon-action header-icon-action--primary" onclick="App.logout()" aria-label="تسجيل الخروج" title="تسجيل الخروج">${icon("logout")}</button>
         `
         : `<a href="#auth" class="btn !py-1.5" aria-label="تسجيل الدخول" title="تسجيل الدخول">${icon("login")}<span>تسجيل الدخول</span></a>`;
     const darkModeOn = document.documentElement.dataset.theme === "dark";
@@ -394,7 +394,11 @@ window.CourseHub.ui = (() => {
 
     const options = Array.from(select.options);
     const selectedOption = options[select.selectedIndex] || options.find((opt) => opt.selected) || options[0];
-    valueEl.textContent = selectedOption ? selectedOption.textContent : "—";
+    const selectedIcon = selectedOption?.dataset.icon;
+    valueEl.classList.toggle("has-icon", Boolean(selectedIcon));
+    valueEl.innerHTML = selectedIcon
+      ? `<span class="ch-dropdown__value-icon" aria-hidden="true">${icon(selectedIcon)}</span><span class="ch-dropdown__value-text">${e(selectedOption.textContent)}</span>`
+      : e(selectedOption ? selectedOption.textContent : "—");
     trigger.disabled = Boolean(select.disabled);
     trigger.classList.toggle("is-placeholder", Boolean(selectedOption && selectedOption.value === "" && selectedOption.disabled));
     trigger.classList.toggle("is-invalid", false);
@@ -408,6 +412,7 @@ window.CourseHub.ui = (() => {
       const active = index === select.selectedIndex;
       return `<button type="button" class="ch-dropdown__option${active ? " is-active" : ""}" role="option"
         data-option-index="${index}" aria-selected="${active ? "true" : "false"}"${opt.disabled ? " disabled" : ""}>
+        ${opt.dataset.icon ? `<span class="ch-dropdown__option-icon" aria-hidden="true">${icon(opt.dataset.icon)}</span>` : ""}
         <span class="ch-dropdown__option-label">${e(opt.textContent)}</span>
         ${active ? `<span class="ch-dropdown__check" aria-hidden="true">${icon("check")}</span>` : ""}
       </button>`;
