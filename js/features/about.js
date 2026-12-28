@@ -4,14 +4,14 @@ window.CourseHub.features = window.CourseHub.features || {};
 
 window.CourseHub.features.about = (() => {
   const members = [
-    { name: "Eslam Seadawi", role: "Team Leader", linkedin: "https://www.linkedin.com/in/eslam-seadawi/" },
-    { name: "Ahmed Hazem", linkedin: "https://www.linkedin.com/in/ahmed-hazem-695912298/" },
-    { name: "Mohamed Hossam", linkedin: "https://www.linkedin.com/in/mo7amed-7ossam/" },
-    { name: "Rawan Gamal", gender: "female", linkedin: "https://www.linkedin.com/in/rawan-gamal-r915/" },
-    { name: "NourEl-Dien Nwara", linkedin: "https://www.linkedin.com/in/nour-el-dien-nwara/" },
-    { name: "Sara Ahmed", gender: "female", linkedin: "https://www.linkedin.com/in/saravahmedd/" },
-    { name: "Basem Saeed", linkedin: "https://www.linkedin.com/in/bassem-saeed-7b4a61298/" },
-    { name: "Ahmed Essam", linkedin: "https://www.linkedin.com/in/ahmed-albakir" },
+    { name: "Eslam Seadawi", role: "Team Leader", row: 1, column: 2, linkedin: "https://www.linkedin.com/in/eslam-seadawi/" },
+    { name: "Mohamed Hossam", row: 2, column: 1, linkedin: "https://www.linkedin.com/in/mo7amed-7ossam/" },
+    { name: "Rawan Gamal", gender: "female", row: 2, column: 2, linkedin: "https://www.linkedin.com/in/rawan-gamal-r915/" },
+    { name: "Ahmed Hazem", row: 2, column: 3, linkedin: "https://www.linkedin.com/in/ahmed-hazem-695912298/" },
+    { name: "Sara Ahmed", gender: "female", row: 3, column: 1, linkedin: "https://www.linkedin.com/in/saravahmedd/" },
+    { name: "Basem Saeed", row: 3, column: 2, linkedin: "https://www.linkedin.com/in/bassem-saeed-7b4a61298/" },
+    { name: "NourEl-Dien Nwara", row: 3, column: 3, linkedin: "https://www.linkedin.com/in/nour-el-dien-nwara/" },
+    { name: "Ahmed Essam", row: 4, column: 2, linkedin: "https://www.linkedin.com/in/ahmed-albakir" },
   ];
 
   const links = [
@@ -24,12 +24,11 @@ window.CourseHub.features.about = (() => {
   function linkIcon(name) {
     const paths = {
       email: '<path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/>',
-      linkedin: '<path d="M6.5 9v9M6.5 6.5v.1M10.5 18v-5a3 3 0 0 1 6 0v5M10.5 10v8"/><circle cx="6.5" cy="6.5" r=".5"/>',
+      linkedin: '<path d="M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2ZM8.35 18H5.68V9.4h2.67ZM7.02 8.23a1.56 1.56 0 1 1 0-3.12 1.56 1.56 0 0 1 0 3.12ZM18.33 18h-2.66v-4.18c0-1-.02-2.28-1.39-2.28-1.39 0-1.6 1.08-1.6 2.21V18H10.01V9.4h2.56v1.17h.04c.36-.67 1.23-1.38 2.52-1.38 2.69 0 3.19 1.77 3.19 4.07Z"/>',
       facebook: '<path d="M14 20v-7h2.3l.4-2.7H14V8.6c0-.8.3-1.3 1.4-1.3h1.4V4.9c-.7-.1-1.4-.2-2.1-.2-2.1 0-3.6 1.3-3.6 3.7v1.9H9V13h2.1v7z"/>',
       website: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/>',
       member: '<circle cx="12" cy="8" r="3.2"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/>',
       memberFemale: '<path d="M6 20a6 6 0 0 1 12 0"/><path d="M7 10a5 5 0 0 1 10 0v2c0 2.8-2.2 5-5 5s-5-2.2-5-5z"/><path d="M7.2 9c.5-3.1 2.1-4.7 4.8-4.7S16.3 5.9 16.8 9M7.1 10.5 5 13M16.9 10.5 19 13"/>',
-      leader: '<path d="M5 21V4"/><path d="M5 5c5-3 8 3 14 0v10c-6 3-9-3-14 0"/>',
       school: '<path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11v5c3.5 3 8.5 3 12 0v-5M22 9v6"/>',
     };
     const brandClass = name === "linkedin" || name === "facebook" ? ` about-icon--${name}` : "";
@@ -61,10 +60,14 @@ window.CourseHub.features.about = (() => {
         </section>
         <div class="about-team-heading"><h2>Our Team</h2><span>8 members</span></div>
         <ul class="about-team" aria-label="CourseHub team members">
-          ${members.map(({ name, role, gender, linkedin }, index) => `
-            <li class="about-member${role ? " about-member--leader" : ""}${index === members.length - 1 ? " about-member--last" : ""}">
-              <span class="about-member__icon${role ? " about-member__icon--leader" : ""}">${linkIcon(role ? "leader" : gender === "female" ? "memberFemale" : "member")}</span>
-              <span class="about-member__name">${name}${role ? `<small>${role}</small>` : ""}${linkedin ? `<a class="about-member__linkedin" href="${linkedin}" target="_blank" rel="noopener noreferrer" aria-label="${name} on LinkedIn">${linkIcon("linkedin")}<span>LinkedIn</span></a>` : ""}</span>
+          ${members.map(({ name, role, gender, linkedin, row, column }, index) => `
+            <li class="about-member${role ? " about-member--leader" : ""}${index === members.length - 1 ? " about-member--last" : ""}" style="--member-order:${index};--member-row:${row};--member-column:${column}">
+              ${role ? "" : `<span class="about-member__icon">${linkIcon(gender === "female" ? "memberFemale" : "member")}</span>`}
+              <div class="about-member__content">
+                <span class="about-member__name">${name}</span>
+                ${role ? `<span class="about-member__role">${role}</span>` : ""}
+                ${linkedin ? `<a class="about-member__linkedin" href="${linkedin}" target="_blank" rel="noopener noreferrer" aria-label="${name} on LinkedIn">${linkIcon("linkedin")}<span>LinkedIn</span><span class="about-member__linkedin-arrow" aria-hidden="true">↗</span></a>` : ""}
+              </div>
             </li>`).join("")}
         </ul>
       </section>`;

@@ -623,9 +623,18 @@ window.CourseHub.api = (() => {
     return request("/api/notifications/read-all", { method: "POST" });
   }
 
-  function listAuditLogs({ page = 1, pageSize = 50, query = "" } = {}) {
+  function listAuditLogs({ page = 1, pageSize = 50, query = "", operation = "", role = "", statusCode = "", fromDate = "", toDate = "" } = {}) {
     const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
     if (query.trim()) params.set("query", query.trim());
+    if (operation) params.set("operation", operation);
+    if (role) params.set("role", role);
+    if (statusCode) params.set("statusCode", String(statusCode));
+    if (fromDate) params.set("fromUtc", new Date(`${fromDate}T00:00:00`).toISOString());
+    if (toDate) {
+      const endExclusive = new Date(`${toDate}T00:00:00`);
+      endExclusive.setDate(endExclusive.getDate() + 1);
+      params.set("toUtc", endExclusive.toISOString());
+    }
     return request(`/api/admin/audit-logs?${params.toString()}`);
   }
 

@@ -27,6 +27,7 @@ window.CourseHub.features.admin = (() => {
   let auditLogsError = "";
   let auditLogsQuery = "";
   let auditLogsPage = 1;
+  let auditLogsFilters = { operation: "", role: "", statusCode: "", fromDate: "", toDate: "" };
   let analyticsData = null;
   let analyticsLoading = false;
   let analyticsError = "";
@@ -157,14 +158,15 @@ window.CourseHub.features.admin = (() => {
   }
   let editingResourceId = null;
 
-  async function loadAuditLogs({ page = auditLogsPage, query = auditLogsQuery } = {}) {
+  async function loadAuditLogs({ page = auditLogsPage, query = auditLogsQuery, filters = auditLogsFilters } = {}) {
     if (auditLogsLoading) return;
     auditLogsLoading = true;
     auditLogsError = "";
     auditLogsPage = page;
     auditLogsQuery = query;
+    auditLogsFilters = { ...auditLogsFilters, ...filters };
     try {
-      auditLogs = await api.listAuditLogs({ page, pageSize: 10, query });
+      auditLogs = await api.listAuditLogs({ page, pageSize: 10, query, ...auditLogsFilters });
     } catch (error) {
       auditLogsError = error.message || "تعذر تحميل سجل التغييرات";
     } finally {
@@ -184,9 +186,14 @@ window.CourseHub.features.admin = (() => {
         <div><h2 class="font-bold">سجل التغييرات</h2><p class="text-xs text-mu mt-1">${Number(page.totalCount || 0)} عملية مسجلة</p></div>
         <button class="btn2 !px-3 !py-2" type="button" onclick="App.loadAuditLogs({force:true})">تحديث</button>
       </div>
-      <form class="flex flex-wrap gap-2 mb-4" onsubmit="App.searchAuditLogs(event)">
-        <input class="input flex-1 min-w-56" name="query" value="${e(auditLogsQuery)}" placeholder="ابحث باسم المنفذ أو الكود أو المسار" aria-label="البحث في سجل التغييرات">
-        <button class="btn2" type="submit">بحث</button>
+      <form class="admin-audit-filters mb-4" onsubmit="App.searchAuditLogs(event)">
+        <label class="admin-audit-filters__search"><span>بحث</span><input class="input" name="query" value="${e(auditLogsQuery)}" placeholder="اسم المنفذ أو الكود أو المسار" aria-label="البحث في سجل التغييرات"></label>
+        <label><span>العملية</span><select class="input" name="operation"><option value="" ${!auditLogsFilters.operation ? "selected" : ""}>كل العمليات</option><option value="create" ${auditLogsFilters.operation === "create" ? "selected" : ""}>إضافة / تنفيذ</option><option value="edit" ${auditLogsFilters.operation === "edit" ? "selected" : ""}>تعديل</option><option value="delete" ${auditLogsFilters.operation === "delete" ? "selected" : ""}>حذف</option></select></label>
+        <label><span>الصلاحية</span><select class="input" name="role"><option value="" ${!auditLogsFilters.role ? "selected" : ""}>كل الصلاحيات</option><option value="Student" ${auditLogsFilters.role === "Student" ? "selected" : ""}>طالب</option><option value="CohortAdmin" ${auditLogsFilters.role === "CohortAdmin" ? "selected" : ""}>أدمن دفعة</option><option value="Admin" ${auditLogsFilters.role === "Admin" ? "selected" : ""}>أدمن النظام</option></select></label>
+        <label><span>كود النتيجة</span><input class="input" name="statusCode" type="number" min="100" max="599" inputmode="numeric" value="${e(auditLogsFilters.statusCode)}" placeholder="مثال: 200"></label>
+        <label><span>من تاريخ</span><input class="input" name="fromDate" type="date" value="${e(auditLogsFilters.fromDate)}"></label>
+        <label><span>إلى تاريخ</span><input class="input" name="toDate" type="date" value="${e(auditLogsFilters.toDate)}"></label>
+        <div class="admin-audit-filters__actions"><button class="btn" type="submit">${utils.icon("filter_alt")} تطبيق</button><button class="btn2" type="button" onclick="App.resetAuditLogFilters()">مسح الفلاتر</button></div>
       </form>
       ${auditLogsError ? `<p class="text-er text-sm mb-3">${e(auditLogsError)}</p>` : ""}
       ${!page.items?.length ? `<p class="text-center text-mu py-8">لا توجد تغييرات مسجلة حتى الآن.</p>` : `<div class="admin-audit-table-wrap"><table class="admin-table admin-table--mobile-cards admin-audit-table text-sm"><colgroup><col class="admin-audit-col-actor"><col class="admin-audit-col-role"><col class="admin-audit-col-action"><col class="admin-audit-col-path"><col class="admin-audit-col-result"><col class="admin-audit-col-date"></colgroup><thead><tr class="text-right text-mu border-b border-ov"><th>المنفذ</th><th>الصلاحية</th><th>العملية</th><th>المسار</th><th>النتيجة</th><th>التاريخ والوقت</th></tr></thead><tbody>
@@ -198,9 +205,28 @@ window.CourseHub.features.admin = (() => {
 
   function searchAuditLogs(event) {
     event.preventDefault();
-    const query = String(new FormData(event.currentTarget).get("query") || "").trim();
+    const values = new FormData(event.currentTarget);
+    const query = String(values.get("query") || "").trim();
+    const filters = {
+      operation: String(values.get("operation") || ""),
+      role: String(values.get("role") || ""),
+      statusCode: String(values.get("statusCode") || ""),
+      fromDate: String(values.get("fromDate") || ""),
+      toDate: String(values.get("toDate") || ""),
+    };
+    if (filters.fromDate && filters.toDate && filters.fromDate > filters.toDate) {
+      utils.toast("تاريخ البداية لازم يكون قبل تاريخ النهاية.", "err");
+      return;
+    }
     auditLogs = null;
-    loadAuditLogs({ page: 1, query });
+    loadAuditLogs({ page: 1, query, filters });
+  }
+
+  function resetAuditLogFilters() {
+    auditLogs = null;
+    auditLogsQuery = "";
+    auditLogsFilters = { operation: "", role: "", statusCode: "", fromDate: "", toDate: "" };
+    loadAuditLogs({ page: 1, query: "", filters: auditLogsFilters });
   }
 
   async function loadCohortAdmins(force = false) {
@@ -406,18 +432,18 @@ window.CourseHub.features.admin = (() => {
           </div>
           ${page.items.map((student) => `
           <div class="admin-student-grid admin-student-row" data-student-code="${e(student.studentCode)}">
-              <span class="student-name-cell" data-label="الطالب"><a class="text-p underline" href="#profile/${encodeURIComponent(student.id)}">${e(student.fullName)}</a><small>${e(student.email)}</small></span>
+              <span class="student-name-cell" data-label="الطالب"><a class="text-p underline" href="#profile/${encodeURIComponent(student.id)}" title="${e(student.fullName)}">${e(student.fullName)}</a><small title="${e(student.email)}">${e(student.email)}</small></span>
               <span class="mono student-code-cell" data-label="الكود" dir="ltr">${e(student.studentCode)}</span>
               <span class="mono student-year-cell" data-label="سنة الالتحاق">${e(student.enrollmentYear)}</span>
               <span class="student-level-cell" data-label="المستوى">${student.suggestedLevel ? `Year ${e(student.suggestedLevel)}` : "—"}</span>
               <span class="student-specialization-cell" data-label="التخصص">${e(student.specialization?.name || "—")}</span>
               <span class="mono student-files-cell" data-label="الملفات المرفوعة">${e(student.uploadedFileCount)}</span>
-              <span class="student-status-cell" data-label="الحساب">${student.isBanned ? "محظور" : student.isActive ? "نشط" : "موقوف"}</span>
+              <span class="student-status-cell ${student.isBanned ? "is-banned" : student.isActive ? "is-active" : "is-paused"}" data-label="الحساب">${student.isBanned ? "محظور" : student.isActive ? "نشط" : "موقوف"}</span>
               <span class="student-action-cell" data-label="إجراءات">
-                ${store.isSystemAdmin() ? `<button class="btn2 !px-2 !py-1 ${student.isBanned ? "btn2--success" : "btn2--danger"}" onclick="App.setManagedStudentBan('${e(student.id)}',${!student.isBanned},this)">${student.isBanned ? "رفع الحظر" : student.hasKnownIp ? "حظر الحساب وIP" : "حظر الحساب"}</button>` : ""}
-                <button class="btn2 !px-2 !py-1 ${student.isActive ? "btn2--danger" : "btn2--success"}" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${student.isActive ? "إيقاف" : "تفعيل"}</button>
-                ${!store.isCohortAdmin() ? `<button class="btn2 !px-2 !py-1" onclick="App.promoteStudentToCohortAdmin('${e(student.studentCode)}',this)">ترقية</button>
-                <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.deleteManagedStudent('${e(student.id)}',this)">حذف نهائي</button>` : ""}
+                ${store.isSystemAdmin() ? `<button type="button" class="btn2 admin-student-action-btn ${student.isBanned ? "btn2--success" : "btn2--danger"}" onclick="App.setManagedStudentBan('${e(student.id)}',${!student.isBanned},this)">${utils.icon(student.isBanned ? "lock_open" : "block")}<span>${student.isBanned ? "رفع الحظر" : student.hasKnownIp ? "حظر الحساب وIP" : "حظر الحساب"}</span></button>` : ""}
+                <button type="button" class="btn2 admin-student-action-btn ${student.isActive ? "btn2--danger" : "btn2--success"}" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${utils.icon(student.isActive ? "pause_circle" : "play_circle")}<span>${student.isActive ? "إيقاف" : "تفعيل"}</span></button>
+                ${!store.isCohortAdmin() ? `<button type="button" class="btn2 btn2--edit admin-student-action-btn" onclick="App.promoteStudentToCohortAdmin('${e(student.studentCode)}',this)">${utils.icon("admin_panel_settings")}<span>ترقية</span></button>
+                <button type="button" class="btn2 btn2--danger admin-student-action-btn" onclick="App.deleteManagedStudent('${e(student.id)}',this)">${utils.icon("delete_forever")}<span>حذف نهائي</span></button>` : ""}
               </span>
             </div>`).join("")}
           <p id="admin-student-search-empty" class="text-center text-mu py-5" ${matchingRows.length ? "hidden" : ""}>لا يوجد طالب بهذا الكود.</p>
@@ -623,7 +649,7 @@ window.CourseHub.features.admin = (() => {
     const adminTabs = [
       { key: "res", label: "الملفات", count: getManagedResources().length, icon: "folder_open" },
       { key: "changes", label: "طلبات الملفات", icon: "edit_note" },
-      { key: "reports", label: "بلاغات الملفات", icon: "flag" },
+      { key: "reports", label: "بلاغات الملفات", icon: "report" },
       { key: "students", label: "طلاب الدفعة", icon: "groups" },
       { key: "cohortPeers", label: "أدمنز دفعتي", icon: "admin_panel_settings" },
       { key: "sub", label: "المواد", count: state.subjects.length, icon: "menu_book" },
@@ -634,16 +660,23 @@ window.CourseHub.features.admin = (() => {
       { key: "release", label: "إشعار إصدار", icon: "campaign" },
     ].filter((item) => allowedTabs.includes(item.key));
     return `
-      <div>
-        <h1 class="text-2xl font-extrabold mb-4">لوحة الأدمن</h1>
-        <nav class="admin-tabs" aria-label="أقسام لوحة الأدمن">
-          ${adminTabs.map((item) => `<button type="button" aria-current="${tab === item.key ? "page" : "false"}" class="admin-tab ${tab === item.key ? "admin-tab--active" : ""}" onclick="App.setAdminTab('${item.key}')"><span class="admin-tab__icon">${utils.icon(item.icon)}</span><span class="admin-tab__label">${item.label}</span>${item.count !== undefined ? `<span class="admin-tab__count">${item.count}</span>` : ""}</button>`).join("")}
-        </nav>
-        <label class="admin-mobile-nav">
-          <span class="admin-mobile-nav__label">قسم لوحة الأدمن</span>
-          <span class="admin-mobile-nav__control"><select class="input" aria-label="اختيار قسم لوحة الأدمن" onchange="App.setAdminTab(this.value)">${adminTabs.map((item) => `<option value="${item.key}" data-icon="${item.icon}" ${tab === item.key ? "selected" : ""}>${item.label}</option>`).join("")}</select></span>
-        </label>
-        ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "analytics" ? renderAnalytics() : tab === "audit" ? renderAuditLogs() : tab === "release" ? renderReleaseAnnouncement() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
+      <div class="admin-layout">
+        <aside class="admin-sidebar" aria-label="التنقل في لوحة الأدمن">
+          <div class="admin-sidebar__panel">
+            <div class="admin-sidebar__heading">أقسام لوحة الأدمن</div>
+            <nav class="admin-tabs" aria-label="أقسام لوحة الأدمن">
+              ${adminTabs.map((item) => `<button type="button" aria-current="${tab === item.key ? "page" : "false"}" class="admin-tab ${tab === item.key ? "admin-tab--active" : ""}" onclick="App.setAdminTab('${item.key}')"><span class="admin-tab__icon">${utils.icon(item.icon)}</span><span class="admin-tab__label">${item.label}</span>${item.count !== undefined ? `<span class="admin-tab__count">${item.count}</span>` : ""}</button>`).join("")}
+            </nav>
+          </div>
+        </aside>
+        <section class="admin-content">
+          <h1 class="text-2xl font-extrabold mb-4">لوحة الأدمن</h1>
+          <label class="admin-mobile-nav">
+            <span class="admin-mobile-nav__label">قسم لوحة الأدمن</span>
+            <span class="admin-mobile-nav__control"><select class="input" aria-label="اختيار قسم لوحة الأدمن" onchange="App.setAdminTab(this.value)">${adminTabs.map((item) => `<option value="${item.key}" data-icon="${item.icon}" ${tab === item.key ? "selected" : ""}>${item.label}</option>`).join("")}</select></span>
+          </label>
+          ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "analytics" ? renderAnalytics() : tab === "audit" ? renderAuditLogs() : tab === "release" ? renderReleaseAnnouncement() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
+        </section>
       </div>
     `;
   }
@@ -1037,6 +1070,7 @@ window.CourseHub.features.admin = (() => {
       loadAuditLogs,
       reloadAnalytics,
       searchAuditLogs,
+      resetAuditLogFilters,
       confirmDelete,
       submitSpecialization,
       editSpecialization,
