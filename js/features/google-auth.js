@@ -8,6 +8,8 @@ window.CourseHub.features.googleAuth = (() => {
   let initializedClientId = "";
   let submitting = false;
   let resizeTimer = 0;
+  let observedButtonShell = null;
+  let buttonSizeObserver = null;
 
   function renderButton() {
     const host = document.getElementById("google-signin-button");
@@ -35,7 +37,16 @@ window.CourseHub.features.googleAuth = (() => {
     if (setupNote) setupNote.hidden = true;
     const isRegister = window.CourseHub.store.authTab.get() === "register";
     const isDark = document.documentElement.dataset.theme === "dark";
-    const width = Math.min(400, Math.max(220, Math.floor(host.clientWidth || 360)));
+    const shell = host.parentElement;
+    if (shell && shell !== observedButtonShell && typeof ResizeObserver !== "undefined") {
+      buttonSizeObserver?.disconnect();
+      observedButtonShell = shell;
+      buttonSizeObserver = new ResizeObserver(scheduleButtonResize);
+      buttonSizeObserver.observe(shell);
+    }
+    const availableWidth = Math.floor(shell?.getBoundingClientRect().width || host.clientWidth);
+    if (availableWidth < 1) return;
+    const width = Math.min(400, Math.max(1, availableWidth - 2));
     const useFullLabel = width >= 400;
     const buttonText = isRegister
       ? (useFullLabel ? "signup_with" : "signup")

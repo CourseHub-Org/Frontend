@@ -26,8 +26,7 @@
   width: min(100%, 25rem);
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
-  border-radius: 999px;
+  overflow: visible;
   place-items: center;
   padding: 0;
   border: 0;
@@ -43,8 +42,7 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  overflow: hidden;
-  border-radius: 999px;
+  overflow: visible;
   min-height: 0;
   margin-inline: auto;
   padding: 0;
@@ -53,7 +51,11 @@
   box-shadow: none;
 }
 .google-signin-button[hidden] { display: none; }
-.google-signin-button iframe { display: block; width: 100% !important; max-width: 100% !important; border-radius: 999px; }
+.google-signin-button iframe {
+  display: block;
+  max-width: 100%;
+  flex: 0 1 auto;
+}
 @media (max-width: 480px) {
   .google-signin-shell { width: 100%; }
 }
