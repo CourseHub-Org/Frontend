@@ -120,6 +120,10 @@ html[data-theme="dark"] .page-search:focus-within .page-search__icon {
   gap: 0.55rem;
 }
 
+/* The page is RTL, so lower flex order values appear first from the right. */
+.subjects-filters > [data-filter-menu="year"] { order: -2; }
+.subjects-filters > [data-filter-menu="dept"] { order: -1; }
+
 .subject-filter {
   position: relative;
 }
