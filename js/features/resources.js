@@ -56,6 +56,7 @@ window.CourseHub.features.resources = (() => {
     fileSequence++;
     openResourceFilterMenu = null;
     resourceSubjectSearchQuery = "";
+    if (window.CourseHub.router?.currentRoute?.() !== "file") window.CourseHub.notes?.unmount();
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = null;
   });
@@ -95,7 +96,7 @@ window.CourseHub.features.resources = (() => {
         <p>المادة · ${e(resource.subject?.name || "—")}</p>
         <p>الرافع · ${resource.uploader?.id ? `<a class="text-p underline" href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(resource.uploader.fullName || "—")}</a>` : e(resource.uploader?.fullName || "—")}</p>
         <p>الاسم · ${e(resource.fileName || "—")}</p>
-        <p>التاريخ · ${e((resource.uploadedAt || "").slice(0, 10))}</p>
+        <p>التاريخ · ${e(utils.formatDate(resource.uploadedAt))}</p>
         <button type="button" class="btn2">إغلاق</button>`;
       dialog.querySelector("button").onclick = () => dialog.close();
       dialog.querySelector("a[href^='#profile/']")?.addEventListener("click", () => dialog.close());
@@ -106,6 +107,7 @@ window.CourseHub.features.resources = (() => {
   }
 
   function renderFile(id, mode) {
+    window.CourseHub.notes?.unmount();
     window.CourseHub.pdfPreview?.dispose();
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     previewUrl = null;
@@ -191,7 +193,7 @@ window.CourseHub.features.resources = (() => {
       const uploaderLink = resource.uploader?.id
         ? `<a href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(uploaderName)}</a>`
         : `<strong>${e(uploaderName)}</strong>`;
-      const uploadedDate = (resource.uploadedAt || "").slice(0, 10);
+      const uploadedDate = utils.formatDate(resource.uploadedAt);
       const fileMeta = [
         resource.subject?.name,
         resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize),
@@ -355,6 +357,15 @@ window.CourseHub.features.resources = (() => {
 
   // Keep the same fuzzy matching used by the upload form so typos and partial
   // course names still surface the closest subject choices.
+  const SUBJECT_SEARCH_ALIASES = {
+    cloud: ["كلاود", "كلود", "clod", "klawd", "kloud"],
+    data: ["دا", "داتا", "deta"],
+    "data structures": ["داتا ستركتشرز", "داتا ستراكشرز", "داتا ستركتشر", "داتا ستراكشر", "data structure", "datastructures", "datastructure", "danters", "دانترز"],
+    database: ["داتابيز", "داتا بيز", "داتا بيس", "قواعد البيانات", "databse"],
+    "artificial intelligence": ["ذكاء اصطناعي", "ذكاء صناعي", "ارتيفيشال انتليجنس", "artifical intelligence"],
+    "computer networks": ["شبكات الكمبيوتر", "شبكات الحاسب", "شبكات", "كمبيوتر نتوركس"],
+  };
+
   function normalize(value) {
     return String(value ?? "")
       .toLowerCase()
@@ -364,6 +375,39 @@ window.CourseHub.features.resources = (() => {
       .replace(/ة/g, "ه")
       .replace(/\s+/g, " ")
       .trim();
+  }
+
+  function englishToArabic(value) {
+    let text = normalize(value).replace(/[^a-z0-9]+/g, " ").trim();
+    const groups = [
+      [/tion/g, "شن"], [/sion/g, "جن"], [/cture/g, "كتشر"], [/sh/g, "ش"],
+      [/ch/g, "تش"], [/th/g, "ث"], [/ph/g, "ف"], [/qu/g, "ك"],
+      [/ou/g, "او"], [/oo/g, "و"], [/ee|ea/g, "ي"], [/ng/g, "نج"],
+    ];
+    for (const [pattern, replacement] of groups) text = text.replace(pattern, replacement);
+    const letters = { a: "ا", b: "ب", c: "ك", d: "د", e: "ي", f: "ف", g: "ج", h: "ه", i: "ي", j: "ج", k: "ك", l: "ل", m: "م", n: "ن", o: "و", p: "ب", q: "ك", r: "ر", s: "س", t: "ت", u: "و", v: "ف", w: "و", x: "كس", y: "ي", z: "ز" };
+    return [...text].map((char) => letters[char] || char).join("");
+  }
+
+  function arabicToEnglish(value) {
+    const letters = { ا: "a", ب: "b", ت: "t", ث: "th", ج: "j", ح: "h", خ: "kh", د: "d", ذ: "dh", ر: "r", ز: "z", س: "s", ش: "sh", ص: "s", ض: "d", ط: "t", ظ: "z", ع: "a", غ: "gh", ف: "f", ق: "q", ك: "k", ل: "l", م: "m", ن: "n", ه: "h", و: "w", ي: "y", ء: "", ؤ: "w", ئ: "y" };
+    return [...normalize(value)].map((char) => letters[char] ?? char).join("");
+  }
+
+  function searchForms(value) {
+    const normalized = normalize(value);
+    const forms = [normalized];
+    if (/[\u0600-\u06ff]/i.test(normalized)) forms.push(normalize(arabicToEnglish(normalized)));
+    if (/[a-z]/i.test(normalized)) forms.push(normalize(englishToArabic(normalized)));
+    return [...new Set(forms.filter(Boolean))];
+  }
+
+  function subjectSearchTexts(subject) {
+    const name = normalize(subject.name || "");
+    const aliases = Object.entries(SUBJECT_SEARCH_ALIASES)
+      .filter(([canonical]) => name.includes(canonical))
+      .flatMap(([, values]) => values);
+    return [subject.name || "", subject.code || "", englishToArabic(subject.name || ""), ...aliases];
   }
 
   function editDistance(a, b) {
@@ -401,13 +445,13 @@ window.CourseHub.features.resources = (() => {
   }
 
   function smartSearch(query, subjects, getTexts, { limit = 50, threshold = 0.34 } = {}) {
-    const normalizedQuery = normalize(query);
-    if (!normalizedQuery) return [];
-    const maxScore = normalizedQuery.length < 3 ? 0 : threshold;
+    const normalizedQueries = searchForms(query);
+    if (!normalizedQueries.length) return [];
+    const maxScore = Math.max(...normalizedQueries.map((value) => value.length)) < 3 ? 0 : threshold;
     return subjects
       .map((subject) => ({
         subject,
-        score: Math.min(...getTexts(subject).map((text) => windowScore(normalizedQuery, normalize(text)))),
+        score: Math.min(...normalizedQueries.flatMap((normalizedQuery) => getTexts(subject).map((text) => windowScore(normalizedQuery, normalize(text))))),
       }))
       .filter((result) => result.score <= maxScore)
       .sort((a, b) => a.score - b.score)
@@ -419,7 +463,7 @@ window.CourseHub.features.resources = (() => {
     const subjects = store.getState().subjects || [];
     const allOption = { id: "all", name: "كل المواد", code: "" };
     const matches = query.trim()
-      ? smartSearch(query, subjects, (subject) => [subject.name, subject.code || ""])
+      ? smartSearch(query, subjects, subjectSearchTexts)
       : [...subjects].sort((a, b) => String(a.name).localeCompare(String(b.name), "ar"));
     resourceSubjectMatches = [allOption, ...matches];
     if (!matches.length && query.trim()) {
@@ -516,9 +560,6 @@ window.CourseHub.features.resources = (() => {
               <h3 class="resource-title font-bold" title="${e(resource.title)}" aria-label="${e(resource.title)}">${e(displayTitle)}</h3>
             </div>
             <div class="resource-card__quick">
-              <button type="button" class="resource-icon-button" data-tooltip="إبلاغ عن الملف" aria-label="إبلاغ عن الملف"
-                data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}"
-                onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("report")}</button>
               ${resource.externalUrl ? "" : `<button type="button" class="resource-icon-button" data-offline-icon data-offline-id="${e(resource.id)}" data-tooltip="حفظ أوفلاين" aria-label="حفظ أوفلاين" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")}</button>`}
               <div class="resource-like" data-tooltip="لايك · 0">
                 ${isOwner ? `<span class="resource-icon-button resource-like__readonly" aria-hidden="true">${icon("favorite")}</span>` :
@@ -541,7 +582,7 @@ window.CourseHub.features.resources = (() => {
             ${resource.uploader?.id ? `<a class="resource-card__author" href="#profile/${encodeURIComponent(resource.uploader.id)}">${icon("person")} <span>${e(resource.uploader.fullName)}</span></a>` : `<span></span>`}
             ${resource.approvedBy?.id ? `<a class="resource-card__author text-xs" href="#profile/${encodeURIComponent(resource.approvedBy.id)}">${icon("verified")} <span>وافق: ${e(resource.approvedBy.fullName || "الأدمن")}</span></a>` : ""}
           </div>
-          <span class="resource-card__filemeta mono" dir="ltr">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e((resource.uploadedAt || "").slice(0, 10))}</span>
+          <span class="resource-card__filemeta mono" dir="ltr">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e(utils.formatDate(resource.uploadedAt))}</span>
         </div>
         <footer class="resource-card__footer">
           <div class="resource-card__actions">
@@ -551,8 +592,9 @@ window.CourseHub.features.resources = (() => {
               <button type="button" class="btn2" data-card-review="${e(resource.id)}" data-tooltip="اكتب أو شوف التقييمات">${icon("rate_review")} تقييم</button>
             </div>
             <div class="resource-card__tools">
-              <button class="resource-icon-button" data-tooltip="معلومات الملف" aria-label="معلومات الملف" onclick="App.showResourceInfo('${resource.id}')">${icon("info")}</button>
+              <button class="resource-icon-button" data-tooltip="إبلاغ عن الملف" aria-label="إبلاغ عن الملف" data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}" onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("report")}</button>
               <button class="resource-icon-button" data-tooltip="مشاركة" aria-label="مشاركة" onclick="App.shareFile('${resource.id}')">${icon("share")}</button>
+              <button class="resource-icon-button" data-tooltip="معلومات الملف" aria-label="معلومات الملف" onclick="App.showResourceInfo('${resource.id}')">${icon("info")}</button>
               ${showManage ? `<a class="resource-icon-button resource-icon-button--edit" data-tooltip="تعديل" aria-label="تعديل" href="#file/${resource.id}/edit">${icon("edit")}</a>
                 <button class="resource-icon-button resource-icon-button--delete" data-tooltip="حذف" aria-label="حذف" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">${icon("delete")}</button>` : ""}
             </div>
@@ -606,7 +648,7 @@ window.CourseHub.features.resources = (() => {
     const subjects = store.getSubjectsForFilters(store.resourceFilters);
     const currentId = String(store.resourceFilters.subjectId || "all");
     const matches = query.trim()
-      ? smartSearch(query, subjects, (subject) => [subject.name, subject.code || ""])
+      ? smartSearch(query, subjects, subjectSearchTexts)
       : [...subjects].sort((a, b) => String(a.name).localeCompare(String(b.name), "ar"));
 
     const allActive = currentId === "all";
@@ -680,14 +722,23 @@ window.CourseHub.features.resources = (() => {
     `;
   }
 
+  function isGeneralSpecialization(specialization) {
+    return normalize(specialization?.code || "") === "gen" || normalize(specialization?.name || "") === "general";
+  }
+
   function renderResourceFiltersBar() {
     const filters = store.resourceFilters;
-    const deptItems = store.getUniqueSpecializations().map((sp) => ({
+    const earlyYearSelected = ["Year 1", "Year 2"].includes(filters.year);
+    const specializations = store.getUniqueSpecializations();
+    const selectedDeptIsGeneral = specializations.some((sp) => String(sp.id) === String(filters.dept) && isGeneralSpecialization(sp));
+    const deptItems = specializations.filter((sp) => !earlyYearSelected || isGeneralSpecialization(sp)).map((sp) => ({
       value: sp.id,
       label: sp.code,
       subtitle: sp.name && sp.name !== sp.code ? sp.name : "",
     }));
-    const yearItems = config.YEARS.map((value) => ({ value, label: value }));
+    const yearItems = config.YEARS
+      .filter((value) => filters.dept === "all" || selectedDeptIsGeneral || ["Year 3", "Year 4"].includes(value))
+      .map((value) => ({ value, label: value }));
     const termItems = config.TERMS.map((value) => ({ value, label: value }));
     const categoryItems = config.CATEGORIES.map((item) => ({ value: item.value, label: item.label }));
     const hasActive =
@@ -698,8 +749,8 @@ window.CourseHub.features.resources = (() => {
       filters.category !== "all";
 
     return `
-      ${resourceFilterDropdownHtml("dept", "تخصصات", "كل التخصصات", deptItems, filters.dept, "school")}
       ${resourceFilterDropdownHtml("year", "السنة الدراسية", "كل السنوات", yearItems, filters.year, "calendar_today")}
+      ${resourceFilterDropdownHtml("dept", "تخصصات", "كل التخصصات", deptItems, filters.dept, "school")}
       ${resourceFilterDropdownHtml("term", "الفصل الدراسي", "كل الفصول", termItems, filters.term, "date_range")}
       ${resourceFilterDropdownHtml("category", "النوع", "كل الأنواع", categoryItems, filters.category, "category")}
       ${hasActive ? `<button type="button" class="subject-filter__reset" onclick="App.resetResourceFilters()">${icon("close")} مسح الفلاتر</button>` : ""}
@@ -755,14 +806,17 @@ window.CourseHub.features.resources = (() => {
   function selectResourceFilter(key, value) {
     openResourceFilterMenu = null;
     if (key === "subjectId") resourceSubjectSearchQuery = "";
+    const previousSubjectId = store.resourceFilters.subjectId;
     setResourceFilter(key, value);
-    if (key === "subjectId") {
-      const selected = value === "all" ? null : store.getState().subjects.find((subject) => String(subject.id) === String(value));
+    if (key === "subjectId" || previousSubjectId !== store.resourceFilters.subjectId) {
+      resourceSubjectSearchQuery = "";
       const input = document.getElementById("resource-subject-search");
       const list = document.getElementById("resource-filter-subject-options");
       const menu = document.getElementById("resource-filter-menu-subjectId");
       if (input) {
-        input.value = selected?.name || "";
+        const current = store.resourceFilters.subjectId;
+        const currentSubject = current === "all" ? null : store.getState().subjects.find((subject) => String(subject.id) === String(current));
+        input.value = currentSubject?.name || "";
         input.setAttribute("aria-expanded", "false");
       }
       if (list) list.innerHTML = resourceSubjectDropdownOptionsHtml("");
@@ -834,13 +888,29 @@ window.CourseHub.features.resources = (() => {
 
   function setResourceFilter(key, value) {
     store.resourceFilters[key] = value;
+    let subjectFilterChanged = false;
+    if (key === "year" && ["Year 1", "Year 2"].includes(value)) {
+      const selectedSpecialization = store.getUniqueSpecializations().find((sp) => String(sp.id) === String(store.resourceFilters.dept));
+      if (store.resourceFilters.dept !== "all" && !isGeneralSpecialization(selectedSpecialization))
+        store.resourceFilters.dept = "all";
+      const selectedSubjectId = store.resourceFilters.subjectId;
+      if (selectedSubjectId !== "all" && !store.getSubjectsForFilters(store.resourceFilters).some((subject) => String(subject.id) === String(selectedSubjectId))) {
+        store.resourceFilters.subjectId = "all";
+        subjectFilterChanged = true;
+      }
+    }
+    const selectedSpecialization = key === "dept"
+      ? store.getUniqueSpecializations().find((sp) => String(sp.id) === String(value))
+      : null;
+    if (key === "dept" && value !== "all" && !isGeneralSpecialization(selectedSpecialization) && ["Year 1", "Year 2"].includes(store.resourceFilters.year))
+      store.resourceFilters.year = "all";
     resourcePage = 1;
-    if (["query", "subjectId", "category"].includes(key)) searchResults = null;
+    if (["query", "subjectId", "category"].includes(key) || subjectFilterChanged) searchResults = null;
     refreshResourceResults();
 
     // Searchable filters are sent to the Live API instead of relying only
     // on a local demo/search dataset. Other academic filters remain local.
-    if (["query", "subjectId", "category"].includes(key)) {
+    if (["query", "subjectId", "category"].includes(key) || subjectFilterChanged) {
       if (location.hash.startsWith("#resources")) {
         searchSequence += 1; // Invalidate any in-flight search using older filters.
         if (searchTimer) clearTimeout(searchTimer);
@@ -865,17 +935,33 @@ window.CourseHub.features.resources = (() => {
         refreshResourceResults();
         return;
       }
-      const resources = [];
-      let page = 1;
-      let totalPages = 1;
-      do {
-        const result = await api.searchResources({ query, subjectId, category, page, pageSize: 50, order: "desc" });
-        if (requestId !== searchSequence) return;
-        resources.push(...(Array.isArray(result) ? result : result?.items || []));
-        totalPages = Number(result?.totalPages) || 1;
-        page++;
-      } while (page <= totalPages);
-      searchResults = resources;
+      const allSubjects = (store.getState().subjects || []).filter((subject) => subject.isActive !== false);
+      const matchedSubjects = query
+        ? smartSearch(query, allSubjects, subjectSearchTexts, { limit: 8 })
+        : [];
+      const searches = [{ query, subjectId, category }];
+      for (const subject of matchedSubjects) {
+        const id = String(subject.id);
+        if (!searches.some((search) => String(search.subjectId || "") === id && !search.query))
+          searches.push({ query: "", subjectId: id, category });
+      }
+      const resultSets = await Promise.all(searches.map(async (search) => {
+        const items = [];
+        let page = 1;
+        let totalPages = 1;
+        do {
+          const result = await api.searchResources({ ...search, page, pageSize: 50, order: "desc" });
+          if (requestId !== searchSequence) return [];
+          items.push(...(Array.isArray(result) ? result : result?.items || []));
+          totalPages = Number(result?.totalPages) || 1;
+          page++;
+        } while (page <= totalPages);
+        return items;
+      }));
+      if (requestId !== searchSequence) return;
+      const unique = new Map();
+      resultSets.flat().forEach((resource) => unique.set(String(resource.id), resource));
+      searchResults = [...unique.values()].sort((a, b) => new Date(b.uploadedAt || 0) - new Date(a.uploadedAt || 0));
       refreshResourceResults();
     } catch (error) {
       if (requestId === searchSequence) {
@@ -916,6 +1002,8 @@ window.CourseHub.features.resources = (() => {
       const metadata = {
         fileName: resolvedName,
         contentType: resource?.contentType || contentType,
+        id: resource?.id || id,
+        title: resource?.title || resolvedName,
       };
 
       if (!download) {

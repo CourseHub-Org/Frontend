@@ -3,9 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>CourseHub · مكتبتك الدراسية</title>
+  <title>CourseHub | مكتبتك الدراسية للموارد الجامعية</title>
   <meta name="theme-color" content="#0759c7" />
-  <meta name="description" content="CourseHub منصة مستقلة لتنظيم ومشاركة الموارد الدراسية." />
+  <meta name="description" content="CourseHub، مكتبتك الدراسية لتنظيم واكتشاف ومشاركة المحاضرات والملخصات والامتحانات الجامعية." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://coursehub-org.github.io/Frontend/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ar_EG" />
+  <meta property="og:site_name" content="CourseHub" />
+  <meta property="og:title" content="CourseHub | مكتبتك الدراسية للموارد الجامعية" />
+  <meta property="og:description" content="نظّم واكتشف وشارك المحاضرات والملخصات والامتحانات الجامعية في CourseHub." />
+  <meta property="og:url" content="https://coursehub-org.github.io/Frontend/" />
+  <meta property="og:image" content="https://coursehub-org.github.io/Frontend/assets/coursehub-logo.webp" />
+  <meta name="twitter:card" content="summary" />
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "CourseHub",
+      "alternateName": "CourseHub | مكتبتك الدراسية",
+      "url": "https://coursehub-org.github.io/Frontend/",
+      "description": "CourseHub مكتبتك الدراسية لتنظيم واكتشاف ومشاركة الموارد الجامعية."
+    }
+  </script>
   <link rel="manifest" href="manifest.webmanifest?v=coursehub-launch-icon-4" />
   <link rel="icon" type="image/webp" href="assets/coursehub-logo.webp?v=brand-3" />
   <link rel="icon" type="image/png" sizes="192x192" href="assets/coursehub-install-icon-192.png" />
@@ -79,19 +99,19 @@
 
   <!-- One stylesheet per feature -->
   <link rel="stylesheet" href="css/features/home.css?v=coursehub-brand-2" />
-  <link rel="stylesheet" href="css/features/auth.css?v=google-button-clean-3" />
+  <link rel="stylesheet" href="css/features/auth.css?v=google-button-fit-20261228" />
   <link rel="stylesheet" href="css/features/login.css?v=coursehub-brand-2" />
   <link rel="stylesheet" href="css/features/register.css?v=coursehub-brand-2" />
   <link rel="stylesheet" href="css/features/subjects.css?v=subjects-redesign-4" />
-  <link rel="stylesheet" href="css/features/resources.css?v=feedback-like-red-2" />
-  <link rel="stylesheet" href="css/features/notes.css?v=study-notes-device-13" />
+  <link rel="stylesheet" href="css/features/resources.css?v=preview-html-20261228" />
+  <link rel="stylesheet" href="css/features/notes.css?v=notes-image-zoom-responsive-20261228" />
   <link rel="stylesheet" href="css/features/leaderboard.css?v=top-three-podium-1" />
   <link rel="stylesheet" href="css/features/upload.css?v=upload-mobile-layout-1" />
   <link rel="stylesheet" href="css/features/profile.css?v=profile-card-4" />
   <link rel="stylesheet" href="css/features/contact.css?v=contact-page-1" />
   <link rel="stylesheet" href="css/features/about.css?v=about-team-cards-4" />
   <link rel="stylesheet" href="css/features/terms.css?v=terms-page-2" />
-  <link rel="stylesheet" href="css/features/admin.css?v=release-notifications-1" />
+  <link rel="stylesheet" href="css/features/admin.css?v=registered-users-summary-20261228" />
   <link rel="stylesheet" href="css/features/notifications.css?v=notification-list-lines-1" />
 
   <!-- Generic helpers last so they can override feature rules -->
@@ -156,17 +176,17 @@
   <script src="js/config.js?v=material-link-category-1"></script>
   <script src="js/error-messages.js?v=google-name-digits-1"></script>
   <script src="js/dialogs.js?v=shared-dialogs-1"></script>
-  <script src="js/utils.js?v=shared-loading-feedback-1"></script>
+  <script src="js/utils.js?v=english-locale-20261228"></script>
   <script src="js/api.js?v=audit-filters-1"></script>
   <script src="js/offline-store.js?v=study-notes-device-13"></script>
-  <script src="js/notes.js?v=study-notes-device-13"></script>
+  <script src="js/notes.js?v=notes-image-zoom-responsive-20261228"></script>
   <script src="js/store.js?v=academic-filter-scope-1"></script>
   <script src="js/offline.js?v=shared-dialogs-1"></script>
   <script src="js/pwa.js?v=pwa-opening-2"></script>
   <script src="js/ui.js?v=mobile-landscape-icons-1"></script>
   <script src="js/network-status.js?v=small-offline-pill-2"></script>
   <script src="js/data.js?v=pagination-12-1"></script>
-  <script src="js/features/notifications.js?v=notification-cairo-time-1"></script>
+  <script src="js/features/notifications.js?v=english-dates-20261228"></script>
 
   <!-- Feature modules: one file per area -->
   <script src="js/features/home.js?v=home-seasonal-cleanup-1"></script>
@@ -176,11 +196,11 @@
   <script src="js/features/auth.js?v=logout-danger-confirm-1"></script>
   <script src="js/pdf-preview.js?v=pdf-resume-refresh-1"></script>
   <script src="js/feedback.js?v=semantic-action-colors-1"></script>
-  <script src="js/reports.js?v=report-icon-1"></script>
-  <script src="js/questions.js?v=1"></script>
+  <script src="js/reports.js?v=english-dates-20261228"></script>
+  <script src="js/questions.js?v=english-dates-20261228"></script>
   <script src="js/leaderboard.js?v=leaderboard-render-fix-1"></script>
-  <script src="js/changes.js?v=admin-page-size-10"></script>
-  <script src="js/features/resources.js?v=study-notes-device-13"></script>
+  <script src="js/changes.js?v=english-dates-20261228"></script>
+  <script src="js/features/resources.js?v=year-before-specialty-20261228"></script>
   <script src="js/features/subjects.js?v=academic-filter-scope-1"></script>
   <script src="js/features/upload.js?v=upload-mobile-layout-1"></script>
   <script src="js/personal-files.js?v=semantic-action-colors-2"></script>
@@ -190,7 +210,7 @@
   <script src="js/features/about.js?v=about-team-cards-4"></script>
   <script src="js/features/terms.js?v=coursehub-team-1"></script>
   <script src="js/features/privacy.js?v=visitor-analytics-1"></script>
-  <script src="js/features/admin.js?v=release-notice-list-lines-1"></script>
+  <script src="js/features/admin.js?v=release-delivery-all-20261228"></script>
   <script src="js/analytics.js?v=visitor-analytics-1"></script>
 
   <!-- Routing + bootstrap (must be last) -->

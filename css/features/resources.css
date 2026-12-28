@@ -438,9 +438,9 @@
 .resource-icon-button--delete:hover { border-color: var(--button-danger-hover); background: var(--button-danger-hover); color: #fff; }
 .resource-icon-button .i { font-size: 1.15rem; line-height: 1; }
 .resource-icon-button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
-.resource-icon-button.card-feedback-like.on { color: var(--button-danger); border-color: transparent; background: transparent; }
+.resource-icon-button.card-feedback-like.on { color: var(--color-danger); border-color: transparent; background: transparent; }
 .card-feedback-like.on .i { font-variation-settings: "FILL" 1, "wght" 550, "GRAD" 0, "opsz" 24; }
-.resource-card__tools { align-items: flex-start; }
+.resource-card__tools { align-items: flex-start; direction: ltr; }
 .resource-like { display: flex; flex-direction: column; align-items: center; gap: 0.15rem; }
 .resource-like__count { font-size: 0.75rem; line-height: 1; color: var(--color-muted); font-variant-numeric: tabular-nums; }
 .resource-like__readonly { cursor: default; }
@@ -580,8 +580,9 @@
   justify-content: center;
   width: 100%;
   min-height: 4rem;
-  max-height: min(74vh, 68rem);
-  overflow: auto;
+  max-height: none;
+  overflow-x: auto;
+  overflow-y: visible;
   padding: .85rem;
   background: #e5e7eb;
   overscroll-behavior: contain;
@@ -682,7 +683,7 @@
   .pdf-preview__zoom-button { width: 1.9rem; min-width: 1.9rem; min-height: 2rem; }
   .pdf-preview__fit { min-height: 2rem; padding-inline: .42rem; }
   .pdf-preview__refresh { min-height: 2rem; padding-inline: .45rem; }
-  .pdf-preview__viewport { max-height: 72vh; padding: .45rem; }
+  .pdf-preview__viewport { max-height: none; padding: .45rem; }
 }
 
 html[data-theme="dark"] .pdf-preview__viewport { background: #111a27; }
@@ -930,8 +931,8 @@ html[data-theme="dark"] .pdf-preview__viewport { background: #111a27; }
   background: color-mix(in srgb, var(--button-danger) 8%, var(--color-surface));
   color: var(--button-danger);
 }
-.feedback-form [data-like].on { border-color: var(--button-danger); background: var(--button-danger); color: #fff; }
-.feedback-form [data-like]:hover { border-color: var(--button-danger); }
+.feedback-form [data-like].on { border-color: var(--color-danger); background: var(--color-danger); color: #fff; }
+.feedback-form [data-like]:hover { border-color: var(--color-danger); }
 .feedback-form label { display: grid; gap: .4rem; color: var(--color-text); font-size: .78rem; font-weight: 700; }
 .feedback-form textarea { resize: vertical; }
 #resource-questions > form { padding: .9rem; border: 1px solid var(--color-outline); border-radius: .9rem; background: var(--color-surface-light); }
@@ -1056,6 +1057,14 @@ html[data-theme="dark"] .feedback-likers-list li {
   background: #fff;
 }
 
+@media (max-width: 600px) {
+  .file-preview-overlay { padding: max(.45rem, env(safe-area-inset-top)) .45rem max(.45rem, env(safe-area-inset-bottom)); }
+  .file-preview { width: 100%; height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - .9rem); border-radius: .8rem; }
+  .file-preview__bar { flex: 0 0 auto; min-height: 3.1rem; padding: .55rem; }
+  .file-preview__bar > span { min-width: 0; overflow-wrap: anywhere; font-size: .86rem; }
+  .file-preview__bar .btn2 { flex: 0 0 auto; min-height: 2.35rem; padding-inline: .65rem; }
+}
+
 html[data-theme="dark"] .file-preview__image { background: #111a27; }
 
 .file-detail-loading,
@@ -1090,10 +1099,10 @@ html[data-theme="dark"] .file-preview__image { background: #111a27; }
 }
 .wifi-retry-card__button:hover { border-color: var(--color-primary); color: var(--color-primary); }
 
-.card-feedback-like.on { color: var(--button-danger); border-color: var(--color-outline); }
+.card-feedback-like.on { color: var(--color-danger); border-color: var(--color-outline); }
 
 html[data-theme="dark"] .resource-card__quick .resource-like:has(.card-feedback-like.on) { border-color: var(--color-outline); background: var(--color-surface); }
 html[data-theme="dark"] .resource-icon-button.card-feedback-like.on,
 html[data-theme="dark"] .feedback-form .btn2.on,
-html[data-theme="dark"] .card-feedback-like.on { color: var(--button-danger); }
-html[data-theme="dark"] .feedback-form [data-like].on { color: #fff; background: var(--button-danger); border-color: var(--button-danger); }
+html[data-theme="dark"] .card-feedback-like.on { color: var(--color-danger); }
+html[data-theme="dark"] .feedback-form [data-like].on { color: #fff; background: var(--color-danger); border-color: var(--color-danger); }

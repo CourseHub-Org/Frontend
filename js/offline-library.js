@@ -100,8 +100,8 @@
       excerpt.textContent = window.CourseHub.notes.toPlainText(note.text).slice(0, 180) || "ملاحظة فاضية";
       const meta = document.createElement("span");
       meta.className = "offline-note-card__meta";
-      const updated = note.updatedAt ? new Date(note.updatedAt).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "";
-      meta.textContent = `${excerpt.textContent.length} حرف${updated ? ` · آخر تعديل ${updated}` : ""}`;
+      const updated = note.updatedAt ? window.CourseHub.utils.formatDateTime(note.updatedAt) : "";
+      meta.textContent = `${window.CourseHub.utils.formatNumber(excerpt.textContent.length)} حرف${updated ? ` · آخر تعديل ${updated}` : ""}`;
       const edit = document.createElement("button");
       edit.type = "button";
       edit.className = "offline-btn offline-btn--secondary offline-note-card__open";
@@ -206,6 +206,14 @@
       image.src = objectUrl;
       image.alt = file.title;
       preview.append(image);
+    } else if (/\.html?$/i.test(file.fileName) || /text\/html/i.test(file.contentType || "")) {
+      const frame = document.createElement("iframe");
+      frame.className = "offline-view__html-frame";
+      frame.title = file.title;
+      frame.setAttribute("sandbox", "allow-scripts allow-forms allow-modals allow-popups allow-downloads");
+      frame.setAttribute("referrerpolicy", "no-referrer");
+      frame.srcdoc = await file.blob.text();
+      preview.append(frame);
     } else {
       const note = document.createElement("p");
       note.className = "offline-card__subject";
@@ -278,7 +286,7 @@
       const meta = document.createElement("div");
       meta.className = "offline-card__meta";
       const sizeText = formatSize(file.blob?.size);
-      const dateText = file.savedAt ? String(file.savedAt).slice(0, 10) : "";
+      const dateText = file.savedAt ? window.CourseHub.utils.formatDate(file.savedAt) : "";
       meta.textContent = [sizeText, dateText].filter(Boolean).join(" · ") || "محفوظ على الجهاز";
 
       const actions = document.createElement("div");

@@ -66,7 +66,7 @@ window.CourseHub.changes = (() => {
         ${rows.length ? rows.map(r => `
           <article class="feedback-entry grid gap-2">
             <div class="flex flex-wrap justify-between gap-2"><strong>${e(r.title)}</strong><span class="tag">${e(statuses[r.status] || r.status)}</span></div>
-            <p class="text-mu">${e(kinds[r.kind] || r.kind)} · ${e(r.subject)} · ${e((r.createdAt || "").slice(0, 10))}</p>
+            <p class="text-mu">${e(kinds[r.kind] || r.kind)} · ${e(r.subject)} · ${e(utils.formatDate(r.createdAt))}</p>
             ${admin ? `<p class="text-mu">\u0635\u0627\u062d\u0628 \u0627\u0644\u0637\u0644\u0628 \u00b7 ${r.requesterId ? `<a class="tag tag--uploader" href="#profile/${encodeURIComponent(r.requesterId)}">${e(r.requester)}</a>` : e(r.requester)}</p>` : ""}
             ${admin && r.reviewedById ? `<p class="text-mu">${r.status === "Approved" ? "\u0648\u0627\u0641\u0642 \u0639\u0644\u0649 \u0627\u0644\u0637\u0644\u0628" : "\u0631\u0627\u062c\u0639 \u0627\u0644\u0637\u0644\u0628"} \u00b7 <a class="tag tag--uploader" href="#profile/${encodeURIComponent(r.reviewedById)}">${e(r.reviewedBy || "\u062d\u0633\u0627\u0628 \u0627\u0644\u0623\u062f\u0645\u0646")}</a></p>` : ""}
             ${r.rejectionReason ? `<p><strong>سبب الرفض</strong> · ${e(r.rejectionReason)}</p>` : ""}

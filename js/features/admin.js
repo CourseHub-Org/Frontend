@@ -130,6 +130,13 @@ window.CourseHub.features.admin = (() => {
           <div class="admin-analytics__controls"><span class="admin-analytics__range">${utils.icon("calendar_month")} آخر 14 يوم</span><button class="admin-analytics__refresh" type="button" onclick="App.reloadAnalytics()">${utils.icon("refresh")} تحديث الأرقام</button></div>
         </header>
         ${analyticsError ? `<p class="admin-analytics__error">${e(analyticsError)}</p>` : ""}
+        <section class="admin-user-summary" aria-label="إجمالي حسابات النظام">
+          <div class="admin-user-summary__heading"><div><span class="admin-analytics__eyebrow">مجتمع CourseHub</span><h3>حسابات النظام</h3><p>إجمالي الحسابات المسجلة موزعة حسب نوع المستخدم.</p></div><span class="admin-user-summary__total">${utils.icon("groups")} <strong>${number(data.registeredUsers ?? ((data.students || 0) + (data.admins || 0)))}</strong><small>حساب مسجل</small></span></div>
+          <div class="admin-user-summary__cards">
+            <article class="admin-user-summary__card admin-user-summary__card--students"><span class="admin-user-summary__icon" aria-hidden="true">${utils.icon("school")}</span><div><span>الطلاب</span><strong>${number(data.students ?? 0)}</strong><small>حساب طالب مسجل</small></div><span class="admin-user-summary__mark" aria-hidden="true">01</span></article>
+            <article class="admin-user-summary__card admin-user-summary__card--admins"><span class="admin-user-summary__icon" aria-hidden="true">${utils.icon("admin_panel_settings")}</span><div><span>الأدمنز</span><strong>${number(data.admins ?? 0)}</strong><small>حساب أدمن مسجل</small></div><span class="admin-user-summary__mark" aria-hidden="true">02</span></article>
+          </div>
+        </section>
         <div class="admin-analytics__kpis">
           ${cards.map((card, index) => `<article class="admin-kpi-card admin-kpi-card--${index + 1}">
             <div class="admin-kpi-card__top"><span class="admin-kpi-card__icon" aria-hidden="true">${utils.icon(card.icon)}</span><span class="admin-kpi-card__trend">${sparkline(series(card.key))}</span></div>
@@ -141,16 +148,16 @@ window.CourseHub.features.admin = (() => {
         <section class="admin-analytics__chart-card">
           <div class="admin-analytics__chart-head">
             <div><span class="admin-analytics__eyebrow">الاتجاه العام</span><h3>حركة الزوار</h3><p>عدد الزوار يوم بيوم خلال آخر أسبوعين.</p></div>
-            <div class="admin-analytics__chart-summary"><span>أعلى يوم</span><strong>${peakDay ? `${number(peakDay.visitors)} <small>زائر</small>` : "—"}</strong><small>${peakDay?.date ? e(peakDay.date.slice(5)) : ""}</small></div>
+            <div class="admin-analytics__chart-summary"><span>أعلى يوم</span><strong>${peakDay ? `${number(peakDay.visitors)} <small>زائر</small>` : "—"}</strong><small>${peakDay?.date ? e(utils.formatDate(peakDay.date, { month: "2-digit", day: "2-digit" })) : ""}</small></div>
           </div>
           <div class="admin-analytics__chart" role="img" aria-label="رسم بياني لحركة الزوار خلال آخر 14 يوم">
             <svg class="admin-analytics__chart-svg" viewBox="0 0 1000 244" preserveAspectRatio="none" aria-hidden="true">
               <defs><linearGradient id="admin-visitors-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#0876e5" stop-opacity=".24"/><stop offset="100%" stop-color="#0876e5" stop-opacity=".015"/></linearGradient></defs>
               ${gridValues.map((value, index) => { const y = chartTop + index * ((chartBottom - chartTop) / 4); return `<line x1="${chartLeft}" x2="${chartRight}" y1="${y}" y2="${y}" class="admin-analytics__gridline"/><text x="7" y="${y + 4}" class="admin-analytics__gridlabel">${number(value)}</text>`; }).join("")}
-              ${areaPath ? `<path d="${areaPath}" fill="url(#admin-visitors-fill)"/><path d="${linePath}" class="admin-analytics__line"/>${chartPoints.map((point) => `<circle cx="${point.x}" cy="${point.y}" r="4.5" class="admin-analytics__point"><title>${e(point.day.date)}: ${number(point.day.visitors)} زائر</title></circle>`).join("")}` : `<text x="500" y="120" text-anchor="middle" class="admin-analytics__empty">مفيش بيانات كفاية لعرض الاتجاه</text>`}
+              ${areaPath ? `<path d="${areaPath}" fill="url(#admin-visitors-fill)"/><path d="${linePath}" class="admin-analytics__line"/>${chartPoints.map((point) => `<circle cx="${point.x}" cy="${point.y}" r="4.5" class="admin-analytics__point"><title>${e(utils.formatDate(point.day.date))}: ${number(point.day.visitors)} زائر</title></circle>`).join("")}` : `<text x="500" y="120" text-anchor="middle" class="admin-analytics__empty">مفيش بيانات كفاية لعرض الاتجاه</text>`}
             </svg>
           </div>
-          <div class="admin-analytics__axis" style="grid-template-columns:repeat(${Math.max(1, daily.length)},minmax(0,1fr))" aria-hidden="true">${daily.map((day) => `<span>${e(String(day.date || "").slice(5))}</span>`).join("")}</div>
+          <div class="admin-analytics__axis" style="grid-template-columns:repeat(${Math.max(1, daily.length)},minmax(0,1fr))" aria-hidden="true">${daily.map((day) => `<span>${e(utils.formatDate(day.date, { month: "2-digit", day: "2-digit" }))}</span>`).join("")}</div>
           <div class="admin-analytics__chart-foot"><span><i></i>عدد الزوار</span><span>المجموع اليومي: <b>${number(daily.reduce((sum, day) => sum + Number(day.visitors || 0), 0))}</b></span></div>
         </section>
         <p class="admin-analytics__privacy">${utils.icon("shield_lock")} المعرّف عشوائي ومحفوظ على جهاز الزائر؛ مسح بيانات المتصفح قد يظهره كزائر جديد.</p>
@@ -190,14 +197,14 @@ window.CourseHub.features.admin = (() => {
         <label class="admin-audit-filters__search"><span>بحث</span><input class="input" name="query" value="${e(auditLogsQuery)}" placeholder="اسم المنفذ أو الكود أو المسار" aria-label="البحث في سجل التغييرات"></label>
         <label><span>العملية</span><select class="input" name="operation"><option value="" ${!auditLogsFilters.operation ? "selected" : ""}>كل العمليات</option><option value="create" ${auditLogsFilters.operation === "create" ? "selected" : ""}>إضافة / تنفيذ</option><option value="edit" ${auditLogsFilters.operation === "edit" ? "selected" : ""}>تعديل</option><option value="delete" ${auditLogsFilters.operation === "delete" ? "selected" : ""}>حذف</option></select></label>
         <label><span>الصلاحية</span><select class="input" name="role"><option value="" ${!auditLogsFilters.role ? "selected" : ""}>كل الصلاحيات</option><option value="Student" ${auditLogsFilters.role === "Student" ? "selected" : ""}>طالب</option><option value="CohortAdmin" ${auditLogsFilters.role === "CohortAdmin" ? "selected" : ""}>أدمن دفعة</option><option value="Admin" ${auditLogsFilters.role === "Admin" ? "selected" : ""}>أدمن النظام</option></select></label>
-        <label><span>كود النتيجة</span><input class="input" name="statusCode" type="number" min="100" max="599" inputmode="numeric" value="${e(auditLogsFilters.statusCode)}" placeholder="مثال: 200"></label>
-        <label><span>من تاريخ</span><input class="input" name="fromDate" type="date" value="${e(auditLogsFilters.fromDate)}"></label>
-        <label><span>إلى تاريخ</span><input class="input" name="toDate" type="date" value="${e(auditLogsFilters.toDate)}"></label>
+        <label><span>كود النتيجة</span><input class="input" lang="en" name="statusCode" type="number" min="100" max="599" inputmode="numeric" value="${e(auditLogsFilters.statusCode)}" placeholder="مثال: 200"></label>
+        <label><span>من تاريخ</span><input class="input" lang="en" name="fromDate" type="date" value="${e(auditLogsFilters.fromDate)}"></label>
+        <label><span>إلى تاريخ</span><input class="input" lang="en" name="toDate" type="date" value="${e(auditLogsFilters.toDate)}"></label>
         <div class="admin-audit-filters__actions"><button class="btn" type="submit">${utils.icon("filter_alt")} تطبيق</button><button class="btn2" type="button" onclick="App.resetAuditLogFilters()">مسح الفلاتر</button></div>
       </form>
       ${auditLogsError ? `<p class="text-er text-sm mb-3">${e(auditLogsError)}</p>` : ""}
       ${!page.items?.length ? `<p class="text-center text-mu py-8">لا توجد تغييرات مسجلة حتى الآن.</p>` : `<div class="admin-audit-table-wrap"><table class="admin-table admin-table--mobile-cards admin-audit-table text-sm"><colgroup><col class="admin-audit-col-actor"><col class="admin-audit-col-role"><col class="admin-audit-col-action"><col class="admin-audit-col-path"><col class="admin-audit-col-result"><col class="admin-audit-col-date"></colgroup><thead><tr class="text-right text-mu border-b border-ov"><th>المنفذ</th><th>الصلاحية</th><th>العملية</th><th>المسار</th><th>النتيجة</th><th>التاريخ والوقت</th></tr></thead><tbody>
-        ${page.items.map((item) => `<tr class="border-b border-ov/60"><td data-label="المنفذ"><div class="admin-audit-actor"><a class="text-p underline" href="#profile/${encodeURIComponent(item.actorId)}">${e(item.actorName)}</a><code class="admin-audit-actor-id mono" dir="ltr">${e(item.actorId)}</code></div></td><td data-label="الصلاحية">${e(item.actorRole)}</td><td data-label="العملية"><span class="admin-audit-action-label">${e(methodLabels[item.httpMethod] || item.httpMethod)}</span><code class="admin-audit-method mono" dir="ltr">${e(item.httpMethod)}</code></td><td data-label="المسار"><code class="admin-audit-path mono" dir="ltr" title="${e(item.path)}">${e(item.path)}</code></td><td data-label="النتيجة"><span class="admin-audit-status">${e(item.statusCode)}</span></td><td data-label="التاريخ والوقت" class="admin-audit-date" dir="ltr">${e(new Date(item.occurredAtUtc).toLocaleString())}</td></tr>`).join("")}
+        ${page.items.map((item) => `<tr class="border-b border-ov/60"><td data-label="المنفذ"><div class="admin-audit-actor"><a class="text-p underline" href="#profile/${encodeURIComponent(item.actorId)}">${e(item.actorName)}</a><code class="admin-audit-actor-id mono" dir="ltr">${e(item.actorId)}</code></div></td><td data-label="الصلاحية">${e(item.actorRole)}</td><td data-label="العملية"><span class="admin-audit-action-label">${e(methodLabels[item.httpMethod] || item.httpMethod)}</span><code class="admin-audit-method mono" dir="ltr">${e(item.httpMethod)}</code></td><td data-label="المسار"><code class="admin-audit-path mono" dir="ltr" title="${e(item.path)}">${e(item.path)}</code></td><td data-label="النتيجة"><span class="admin-audit-status">${e(item.statusCode)}</span></td><td data-label="التاريخ والوقت" class="admin-audit-date" dir="ltr">${e(utils.formatDateTime(item.occurredAtUtc))}</td></tr>`).join("")}
       </tbody></table></div>`}
       <div class="flex items-center justify-between mt-4 text-sm"><span class="text-mu">صفحة ${e(page.page || 1)} من ${e(page.totalPages || 1)}</span><div class="flex gap-2"><button class="btn2 !px-3 !py-1" type="button" ${page.page <= 1 ? "disabled" : ""} onclick="App.loadAuditLogs({page:${Math.max(1, (page.page || 1) - 1)}})">السابق</button><button class="btn2 !px-3 !py-1" type="button" ${page.page >= page.totalPages ? "disabled" : ""} onclick="App.loadAuditLogs({page:${Math.min(page.totalPages || 1, (page.page || 1) + 1)}})">التالي</button></div></div>
     </section>`;
@@ -415,13 +422,13 @@ window.CourseHub.features.admin = (() => {
       loadManagedStudents();
       return `<div class="card text-center py-8 text-mu">جارٍ تحميل طلاب الدفعة…</div>`;
     }
-    if (!rows.length) return `<div class="card text-center py-8 text-mu">لا يوجد طلاب في هذه الدفعة.</div>`;
+    if (!rows.length) return `<div class="card text-center py-8 text-mu"><strong class="block text-2xl text-p mb-1">0</strong>إجمالي الطلاب المسجلين في هذه الدفعة</div>`;
     const matchingRows = rows.filter((student) => !adminStudentQuery || String(student.studentCode || "").replace(/\s/g, "").includes(adminStudentQuery));
     const page = paginateAdminData(matchingRows, "students");
 
     return `
       <label class="card grid gap-2 mb-3 text-sm font-semibold" for="admin-student-code-search">
-        البحث بكود الطالب
+        <span class="flex items-center justify-between gap-3"><span>البحث بكود الطالب</span><span class="admin-student-total">إجمالي الطلاب المسجلين: <b>${utils.formatNumber(rows.length)}</b></span></span>
         <input id="admin-student-code-search" class="input" type="search" inputmode="numeric" dir="ltr" value="${e(adminStudentQuery)}" placeholder="اكتب الكود الجامعي" oninput="App.filterManagedStudentsByCode(this.value)">
       </label>
       <div class="card admin-student-table-holder">
@@ -581,9 +588,10 @@ window.CourseHub.features.admin = (() => {
 
   function renderReleaseAnnouncement() {
     return `<section class="card grid gap-3" dir="rtl">
-      <div><h2 class="text-xl font-bold">إشعار إصدار جديد</h2><p class="text-sm text-mu mt-1">الإشعار بيظهر باسم CourseHub في مركز التنبيهات. اختار الفئة واكتب ملخص الإصدار.</p></div>
+      <div><h2 class="text-xl font-bold">إشعار إصدار جديد</h2><p class="text-sm text-mu mt-1">اختار طريقة الإرسال والمستلمين، واكتب ملخص الإصدار.</p></div>
       <form class="grid gap-3" onsubmit="App.broadcastReleaseAnnouncement(event)">
-        <label>المستلمين<select class="input" name="audience" required><option value="students">الطلاب</option><option value="admins">الأدمنز</option></select></label>
+        <label>طريقة الإرسال<select class="input" name="delivery" required><option value="notification">إشعار داخل الموقع</option><option value="email">إشعار بالبريد الإلكتروني</option><option value="both">إشعار داخل الموقع والبريد معًا</option></select><small class="text-mu">البريد يُرسل للحسابات النشطة التي أكدت عنوانها.</small></label>
+        <label>المستلمين<select class="input" name="audience" required><option value="students">الطلاب</option><option value="admins">الأدمنز</option><option value="all">الجميع: الطلاب والأدمنز</option></select></label>
         <label>عنوان الإشعار<input class="input" name="title" required maxlength="150" placeholder="نزل تحديث جديد لـ CourseHub"></label>
         <label>الجديد في الإصدار<textarea class="input" name="message" required maxlength="500" rows="6" placeholder="اكتب كل نقطة في سطر لوحدها، وابدأها بـ - أو •. مثال:\n- ملاحظاتك بتتحفظ على جهازك\n- تقدر تستخدمها من غير إنترنت"></textarea><small class="text-mu">ابدأ كل نقطة بـ - أو • عشان تظهر مرتبة تحت بعض في الإشعار.</small></label>
         <label>رابط داخلي اختياري<input class="input" name="link" maxlength="300" placeholder="#home"></label>
@@ -596,20 +604,27 @@ window.CourseHub.features.admin = (() => {
     event.preventDefault();
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
-    const audienceName = values.audience === "admins" ? "الأدمنز" : "الطلاب";
-    if (!await utils.confirm(`هيوصل إشعار باسم CourseHub لكل ${audienceName} النشطين. متأكد إن النص جاهز للإرسال؟`, {
-      title: "إرسال إشعار إصدار", confirmText: "إرسال الإشعار",
+    const audienceName = values.audience === "admins" ? "الأدمنز" : values.audience === "all" ? "الطلاب والأدمنز" : "الطلاب";
+    const deliveryName = values.delivery === "email" ? "بريد إلكتروني" : values.delivery === "both" ? "إشعار داخل الموقع وبريد إلكتروني" : "إشعار داخل الموقع";
+    if (!await utils.confirm(`هيتم إرسال ${deliveryName} لكل ${audienceName} النشطين. متأكد إن النص جاهز للإرسال؟`, {
+      title: "إرسال إشعار إصدار", confirmText: "تأكيد الإرسال",
     })) return;
     const button = form.querySelector('button[type="submit"]');
     utils.setLoading(button, true, "جارٍ الإرسال...");
     try {
       const result = await api.broadcastReleaseNotification({
+        delivery: values.delivery,
         audience: values.audience,
         title: String(values.title || "").trim(),
         message: String(values.message || "").trim(),
         link: String(values.link || "").trim() || null,
       });
-      utils.toast(`وصل الإشعار إلى ${result.recipientCount} ${audienceName}.`, "ok");
+      const message = values.delivery === "email"
+        ? `تم تجهيز البريد الإلكتروني للإرسال إلى ${result.emailQueuedCount} من ${audienceName}.`
+        : values.delivery === "both"
+          ? `تم نشر الإشعار إلى ${result.recipientCount} من ${audienceName} وتجهيز ${result.emailQueuedCount} بريدًا للإرسال.`
+          : `وصل الإشعار إلى ${result.recipientCount} ${audienceName}.`;
+      utils.toast(message, "ok");
       form.reset();
     } catch (error) {
       utils.toast(error.message || "تعذر إرسال الإشعار.", "err");

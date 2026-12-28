@@ -667,6 +667,15 @@ html[data-theme="dark"] .offline-empty__icon {
   min-width: 0;
 }
 
+.offline-view__html-frame {
+  display: block;
+  width: 100%;
+  min-height: min(72vh, 52rem);
+  border: 1px solid var(--color-outline);
+  border-radius: .75rem;
+  background: #fff;
+}
+
 .study-orientation-tip {
   display: none;
   align-items: center;

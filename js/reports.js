@@ -67,7 +67,7 @@ window.CourseHub.reports = (() => {
       if (!host.isConnected) return;
       host.innerHTML = `
         <h2 class="text-xl font-bold">بلاغات الملفات</h2>
-        <p class="text-mu">${data.totalCount} بلاغ</p>
+        <p class="text-mu">${utils.formatNumber(data.totalCount)} بلاغ</p>
         ${data.items.length ? data.items.map(r => `
           <article class="feedback-entry grid gap-2">
             <div class="flex flex-wrap justify-between gap-2">
@@ -76,7 +76,7 @@ window.CourseHub.reports = (() => {
             </div>
             ${r.reason && r.reason !== "Other" ? `<p><strong>السبب</strong> · ${e(reasons[r.reason] || r.reason)}</p>` : ""}
             <p class="feedback-review"><strong>${r.reason && r.reason !== "Other" ? "التفاصيل" : "سبب البلاغ"}</strong> · ${e(r.details)}</p>
-            <p class="text-mu">المبلّغ · ${e(r.reporter)} · ${e((r.createdAt || "").slice(0, 10))}</p>
+            <p class="text-mu">المبلّغ · ${e(r.reporter)} · ${e(utils.formatDate(r.createdAt))}</p>
             <div class="flex flex-wrap gap-2">
               ${["Accepted", "Dismissed", "Pending"].filter(s => s !== r.status).map(s =>
                 `<button type="button" class="btn2" data-report-id="${r.id}" data-status="${s}">${e(statuses[s])}</button>`).join("")}

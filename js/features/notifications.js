@@ -70,7 +70,7 @@ window.CourseHub.features.notifications = (() => {
     const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
     const iso = hasTimezone ? raw : `${raw.replace(" ", "T")}Z`;
     const date = new Date(iso);
-    return Number.isNaN(date.getTime()) ? raw : date.toLocaleString("ar-EG", { timeZone: "Africa/Cairo" });
+    return Number.isNaN(date.getTime()) ? utils.englishDigits(raw) : utils.formatDateTime(date);
   }
 
   async function refreshSummary() {

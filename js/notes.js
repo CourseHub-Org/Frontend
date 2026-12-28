@@ -1,8 +1,9 @@
 window.CourseHub = window.CourseHub || {};
 window.CourseHub.notes = (() => {
   const store = window.CourseHubOfflineStore;
+  const utils = window.CourseHub.utils;
   const limit = 5000;
-  const allowedTags = new Set(["P", "DIV", "BR", "STRONG", "B", "EM", "I", "U", "UL", "OL", "LI", "H3", "BLOCKQUOTE"]);
+  const allowedTags = new Set(["P", "DIV", "BR", "STRONG", "B", "EM", "I", "U", "UL", "OL", "LI", "H3", "BLOCKQUOTE", "HR", "PRE", "CODE", "MARK", "IMG"]);
   let activeCleanup = null;
 
   function sanitize(html) {
@@ -19,8 +20,12 @@ window.CourseHub.notes = (() => {
         }
         [...node.attributes].forEach(attribute => {
           if (node.tagName === "OL" && attribute.name === "start" && /^\d{1,5}$/.test(attribute.value)) return;
+          if (node.tagName === "IMG" && attribute.name === "src" && /^data:image\/(png|jpeg|gif|webp);base64,[a-z\d+/=]+$/i.test(attribute.value)) return;
+          if (node.tagName === "IMG" && attribute.name === "alt") return;
+          if (attribute.name === "data-indent" && /^[1-6]$/.test(attribute.value)) return;
           node.removeAttribute(attribute.name);
         });
+        if (node.tagName === "IMG" && !node.hasAttribute("src")) { node.remove(); return; }
         clean(node);
       });
     }
@@ -35,6 +40,7 @@ window.CourseHub.notes = (() => {
     box.querySelectorAll("ol").forEach(list => [...list.children].filter(item => item.tagName === "LI").forEach((item, index) => {
       item.insertBefore(document.createTextNode(`${index + 1}. `), item.firstChild);
     }));
+    box.querySelectorAll("img").forEach(image => image.replaceWith(document.createTextNode(image.alt || "[صورة]")));
     box.querySelectorAll("br, p, div, li, h3, blockquote").forEach(node => node.append(document.createTextNode("\n")));
     return (box.textContent || "").replace(/\n{3,}/g, "\n\n").trim();
   }
@@ -80,10 +86,17 @@ window.CourseHub.notes = (() => {
           <button type="button" data-command="insertOrderedList" aria-label="قائمة مرقمة" title="قائمة مرقمة"><span class="i" aria-hidden="true">format_list_numbered</span></button>
           <button type="button" data-command="formatBlock" data-value="H3" aria-label="عنوان فرعي" title="عنوان فرعي"><span class="i" aria-hidden="true">title</span></button>
           <button type="button" data-command="formatBlock" data-value="BLOCKQUOTE" aria-label="اقتباس" title="اقتباس"><span class="i" aria-hidden="true">format_quote</span></button>
+          <button type="button" data-action="rule" aria-label="خط فاصل" title="خط فاصل"><span class="i" aria-hidden="true">horizontal_rule</span></button>
+          <button type="button" data-action="code" aria-label="تنسيق كود" title="تنسيق كود"><span class="i" aria-hidden="true">code</span></button>
+          <button type="button" data-action="highlight" aria-label="تظليل النص" title="تظليل النص"><span class="i" aria-hidden="true">ink_highlighter</span></button>
+          <button type="button" data-action="image" aria-label="إضافة صورة" title="إضافة صورة"><span class="i" aria-hidden="true">image</span></button>
+          <button type="button" data-action="indent" aria-label="زيادة المسافة البادئة" title="زيادة المسافة البادئة"><span class="i" aria-hidden="true">format_indent_increase</span></button>
+          <button type="button" data-action="outdent" aria-label="تقليل المسافة البادئة" title="تقليل المسافة البادئة"><span class="i" aria-hidden="true">format_indent_decrease</span></button>
           <button type="button" data-command="undo" aria-label="تراجع عن الكتابة" title="تراجع"><span class="i" aria-hidden="true">undo</span></button>
         </div>
+        <input class="study-notes__image-input" type="file" accept="image/*" hidden>
         <div class="study-notes__editor" id="study-notes-editor" contenteditable="true" role="textbox" aria-labelledby="study-notes-editor-label" aria-multiline="true" data-placeholder="اكتب فكرة، سؤال، أو حاجة ترجع لها بعدين..."></div>
-        <footer class="study-notes__foot"><span class="study-notes__status" role="status" aria-live="polite">بتتحفظ على الجهاز تلقائيًا</span><span class="study-notes__count">0 / ${limit.toLocaleString("en-US")}</span></footer>
+        <footer class="study-notes__foot"><span class="study-notes__status" role="status" aria-live="polite">بتتحفظ على الجهاز تلقائيًا</span><span class="study-notes__count">0 / ${utils.formatNumber(limit)}</span></footer>
         <div class="study-notes__actions">
           <button type="button" class="study-notes__action study-notes__action--copy"><span class="i" aria-hidden="true">content_copy</span>نسخ الكل</button>
           <button type="button" class="study-notes__action study-notes__action--download"><span class="i" aria-hidden="true">download</span>تنزيل TXT</button>
@@ -98,20 +111,37 @@ window.CourseHub.notes = (() => {
     const editor = root.querySelector(".study-notes__editor");
     const status = root.querySelector(".study-notes__status");
     const count = root.querySelector(".study-notes__count");
+    const imageInput = root.querySelector(".study-notes__image-input");
+    let protectedHighlights = new Set();
+    let drag = null;
+    let dockPosition = null;
     const setOpen = (open, focus = false) => {
       if (!open && document.activeElement === editor) editor.blur();
       panel.hidden = !open;
       launcher.setAttribute("aria-expanded", String(open));
       launcher.setAttribute("aria-label", open ? "إغلاق ملاحظات الملف" : "فتح ملاحظات الملف");
+      if (!open) {
+        dockPosition = null;
+        panel.style.position = "";
+        panel.style.left = "";
+        panel.style.top = "";
+        panel.style.right = "";
+        panel.style.bottom = "";
+      }
+      if (open && dockPosition) requestAnimationFrame(() => {
+        if (!root.isConnected || root.classList.contains("is-keyboard-open")) return;
+        placePanel(dockPosition.left, dockPosition.top);
+      });
       if (open && focus) editor.focus();
     };
     root.querySelector(".study-notes__heading p").textContent = title || "ملف دراسي";
     try {
       const saved = await store.getNote(resourceId);
       editor.innerHTML = sanitize(saved?.text || "");
-      status.textContent = saved?.updatedAt ? `آخر حفظ ${new Date(saved.updatedAt).toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" })} · على الجهاز` : "بتتحفظ على الجهاز تلقائيًا";
+      protectedHighlights = new Set(editor.querySelectorAll("mark"));
+      status.textContent = saved?.updatedAt ? `آخر حفظ ${utils.formatTime(saved.updatedAt)} · على الجهاز` : "بتتحفظ على الجهاز تلقائيًا";
     } catch (_) { status.textContent = "التخزين المحلي مش متاح حاليًا"; editor.contentEditable = "false"; }
-    count.textContent = `${plainText(editor.innerHTML).length.toLocaleString("en-US")} / ${limit.toLocaleString("en-US")}`;
+    count.textContent = `${utils.formatNumber(plainText(editor.innerHTML).length)} / ${utils.formatNumber(limit)}`;
     if (options.open) setOpen(true);
 
     let timer = 0;
@@ -133,14 +163,38 @@ window.CourseHub.notes = (() => {
       }
     }
     editor.addEventListener("input", () => {
+      if (protectedHighlights.size) {
+        [...editor.querySelectorAll("mark")].filter(mark => !protectedHighlights.has(mark)).forEach(mark => mark.replaceWith(...mark.childNodes));
+        const containsProtectedHighlight = element => [...protectedHighlights].some(mark => mark.isConnected && element.contains(mark));
+        [...editor.querySelectorAll("span[style*='background-color'], font[color]")].forEach(element => {
+          if (containsProtectedHighlight(element)) return;
+          if (element.tagName === "SPAN" && element.style.backgroundColor === "rgb(255, 237, 133)") {
+            element.style.removeProperty("background-color");
+            if (!element.getAttribute("style")?.trim()) element.replaceWith(...element.childNodes);
+          } else if (element.tagName === "FONT" && ["#302b12", "rgb(48, 43, 18)"].includes(element.getAttribute("color")?.toLowerCase())) {
+            element.removeAttribute("color");
+            if (!element.attributes.length) element.replaceWith(...element.childNodes);
+          }
+        });
+      }
       const length = plainText(editor.innerHTML).length;
-      count.textContent = `${length.toLocaleString("en-US")} / ${limit.toLocaleString("en-US")}`;
+      count.textContent = `${utils.formatNumber(length)} / ${utils.formatNumber(limit)}`;
       status.textContent = length > limit ? "وصلت الحد الأقصى؛ امسح شوية نص عشان نحفظ." : "تغييرك هيتحفظ تلقائيًا";
       clearTimeout(timer);
       if (length <= limit) timer = setTimeout(save, 500);
     });
     editor.addEventListener("beforeinput", event => {
       if ((event.inputType === "insertParagraph" || event.inputType === "deleteContentBackward") && exitEmptyListItem(editor)) {
+        event.preventDefault();
+        editor.dispatchEvent(new Event("input", { bubbles: true }));
+        return;
+      }
+      if (event.inputType === "insertParagraph" && splitListItemAtCaret(editor)) {
+        event.preventDefault();
+        editor.dispatchEvent(new Event("input", { bubbles: true }));
+        return;
+      }
+      if (event.inputType === "insertParagraph" && exitEmptyBlock(editor, "BLOCKQUOTE")) {
         event.preventDefault();
         editor.dispatchEvent(new Event("input", { bubbles: true }));
         return;
@@ -156,7 +210,7 @@ window.CourseHub.notes = (() => {
       if (plainText(editor.innerHTML).length - replaced >= limit && event.inputType !== "insertFromPaste") event.preventDefault();
     });
     editor.addEventListener("keydown", event => {
-      if ((event.key === "Enter" || event.key === "Backspace") && exitEmptyListItem(editor)) {
+      if ((event.key === "Enter" || event.key === "Backspace") && (exitEmptyListItem(editor) || (event.key === "Enter" && exitEmptyBlock(editor, "BLOCKQUOTE")))) {
         event.preventDefault();
         editor.dispatchEvent(new Event("input", { bubbles: true }));
         return;
@@ -178,8 +232,18 @@ window.CourseHub.notes = (() => {
       }
     });
     editor.addEventListener("paste", event => {
+      const clipboard = event.clipboardData;
+      const imageItem = [...(clipboard?.items || [])].find(item => item.kind === "file" && item.type.startsWith("image/"));
+      const pastedImage = imageItem?.getAsFile() || [...(clipboard?.files || [])].find(file => file.type.startsWith("image/"));
+      if (pastedImage) {
+        event.preventDefault();
+        const selection = window.getSelection();
+        const range = selection?.rangeCount && editor.contains(selection.anchorNode) ? selection.getRangeAt(0).cloneRange() : null;
+        insertImageFile(pastedImage, "صورة ملصقة", range);
+        return;
+      }
       event.preventDefault();
-      const pasted = event.clipboardData?.getData("text/plain") || "";
+      const pasted = clipboard?.getData("text/plain") || "";
       const selection = window.getSelection();
       const replaced = selection?.rangeCount ? selection.toString().length : 0;
       const room = Math.max(0, limit - (plainText(editor.innerHTML).length - replaced));
@@ -191,18 +255,60 @@ window.CourseHub.notes = (() => {
       button.addEventListener("pointerdown", event => event.preventDefault());
       button.addEventListener("click", () => {
         editor.focus();
+        if (button.dataset.action === "image") { imageInput.click(); return; }
+        if (button.dataset.action === "rule") { document.execCommand("insertHorizontalRule"); editor.dispatchEvent(new Event("input", { bubbles: true })); return; }
+        if (button.dataset.action === "indent" || button.dataset.action === "outdent") { adjustIndent(editor, button.dataset.action === "indent" ? 1 : -1); editor.dispatchEvent(new Event("input", { bubbles: true })); return; }
+        if (button.dataset.action === "code") { toggleCodeAtCaret(editor); editor.dispatchEvent(new Event("input", { bubbles: true })); return; }
+        if (button.dataset.action === "highlight") {
+          toggleHighlightAtSelection(editor);
+          protectedHighlights = new Set(editor.querySelectorAll("mark"));
+          editor.dispatchEvent(new Event("input", { bubbles: true }));
+          return;
+        }
         let value = button.dataset.value || undefined;
         const listTag = button.dataset.command === "insertUnorderedList" ? "UL"
           : button.dataset.command === "insertOrderedList" ? "OL" : "";
         const headingHandled = button.dataset.command === "formatBlock" && value === "H3"
           ? toggleHeadingAtCaret(editor)
           : false;
-        if (!headingHandled && (!listTag || !toggleListAtCaret(editor, listTag))) {
+        const quoteHandled = button.dataset.command === "formatBlock" && value === "BLOCKQUOTE" ? toggleQuoteAtCaret(editor) : false;
+        if (!headingHandled && !quoteHandled && (!listTag || !toggleListAtCaret(editor, listTag))) {
           document.execCommand(button.dataset.command, false, value);
         }
         editor.dispatchEvent(new Event("input", { bubbles: true }));
         updateToolbarState();
       });
+    });
+    function insertImageFile(file, alt = file?.name || "صورة", targetRange = null) {
+      if (!file || !file.type.startsWith("image/")) return;
+      if (file.size > 3 * 1024 * 1024) { status.textContent = "حجم الصورة لازم يكون أقل من 3 ميجابايت"; return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        editor.focus();
+        const image = document.createElement("img");
+        image.src = reader.result;
+        image.alt = alt || "صورة";
+        const selection = window.getSelection();
+        let range = targetRange && editor.contains(targetRange.commonAncestorContainer) ? targetRange : null;
+        if (!range && selection?.rangeCount && editor.contains(selection.anchorNode)) range = selection.getRangeAt(0).cloneRange();
+        if (range) {
+          range.deleteContents();
+          range.insertNode(image);
+        } else editor.append(image);
+        const caret = document.createRange();
+        caret.setStartAfter(image);
+        caret.collapse(true);
+        selection?.removeAllRanges();
+        selection?.addRange(caret);
+        image.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        editor.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      reader.readAsDataURL(file);
+    }
+    imageInput.addEventListener("change", () => {
+      const file = imageInput.files?.[0];
+      imageInput.value = "";
+      insertImageFile(file);
     });
     function updateToolbarState() {
       const selection = window.getSelection();
@@ -220,7 +326,29 @@ window.CourseHub.notes = (() => {
       });
     }
     document.addEventListener("selectionchange", updateToolbarState);
+    function placePanel(left, top) {
+      const maxLeft = Math.max(0, innerWidth - panel.offsetWidth);
+      const maxTop = Math.max(0, innerHeight - panel.offsetHeight);
+      dockPosition = { left: Math.max(0, Math.min(maxLeft, left)), top: Math.max(0, Math.min(maxTop, top)) };
+      Object.assign(panel.style, { position: "fixed", left: `${dockPosition.left}px`, top: `${dockPosition.top}px`, right: "auto", bottom: "auto" });
+    }
+    function startDrag(event) {
+      if ((event.pointerType === "mouse" && event.button !== 0) || event.target.closest("button")) return;
+      const bounds = panel.getBoundingClientRect();
+      drag = { x: event.clientX, y: event.clientY, left: bounds.left, top: bounds.top };
+      event.currentTarget.setPointerCapture?.(event.pointerId);
+      event.preventDefault();
+    }
+    function moveDrag(event) {
+      if (!drag) return;
+      placePanel(drag.left + event.clientX - drag.x, drag.top + event.clientY - drag.y);
+    }
+    function endDrag() { drag = null; }
     launcher.addEventListener("click", () => setOpen(panel.hidden));
+    root.querySelector(".study-notes__head").addEventListener("pointerdown", startDrag);
+    window.addEventListener("pointermove", moveDrag);
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
     root.querySelector(".study-notes__close").addEventListener("click", () => setOpen(false));
     root.querySelector(".study-notes__action--copy").addEventListener("click", async event => {
       const button = event.currentTarget;
@@ -265,7 +393,7 @@ window.CourseHub.notes = (() => {
     root.querySelector(".study-notes__action--html").addEventListener("click", () => {
       if (!plainText(editor.innerHTML)) { status.textContent = "اكتب ملاحظاتك الأول"; return; }
       const safeTitle = String(title || "ملف CourseHub").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
-      const html = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ملاحظاتي على ${safeTitle}</title><style>body{max-width:760px;margin:40px auto;padding:0 20px;font:18px/1.9 system-ui,sans-serif;color:#1b2737}h1{font-size:1.35rem;color:#0759c7;border-bottom:1px solid #d5e4f5;padding-bottom:12px}ul,ol{padding-inline-start:2rem}blockquote{margin:1rem 0;padding:.5rem 1rem;border-inline-start:4px solid #0759c7;background:#eef5ff}p,h3,li{unicode-bidi:plaintext}</style><h1>ملاحظاتي على: ${safeTitle}</h1>${sanitize(editor.innerHTML)}</html>`;
+      const html = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ملاحظاتي على ${safeTitle}</title><style>body{max-width:760px;margin:40px auto;padding:0 20px;font:18px/1.9 system-ui,sans-serif;color:#1b2737}h1{font-size:1.35rem;color:#0759c7;border-bottom:1px solid #d5e4f5;padding-bottom:12px}ul,ol{padding-inline-start:2rem}blockquote{margin:1rem 0;padding:.5rem 1rem;border-inline-start:4px solid #0759c7;background:#eef5ff}p,h3,li{unicode-bidi:plaintext}img{display:block;width:min(100%,26rem);max-width:min(100%,26rem);height:auto;max-height:32rem;margin:.75rem auto;border-radius:.7rem;object-fit:contain;object-position:center}</style><h1>ملاحظاتي على: ${safeTitle}</h1>${sanitize(editor.innerHTML)}</html>`;
       const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
       const link = document.createElement("a");
       link.href = url;
@@ -278,7 +406,7 @@ window.CourseHub.notes = (() => {
       const confirmed = await window.CourseHub.dialogs.confirm("تمسح كل ملاحظات الملف ده؟", { title: "مسح الملاحظات", danger: true, confirmText: "مسح الكل" });
       if (!confirmed) return;
       editor.replaceChildren();
-      count.textContent = `0 / ${limit.toLocaleString("en-US")}`;
+      count.textContent = `0 / ${utils.formatNumber(limit)}`;
       await save();
       editor.focus();
     });
@@ -295,13 +423,15 @@ window.CourseHub.notes = (() => {
           top: `${viewport.offsetTop}px`, left: `${viewport.offsetLeft}px`, right: "auto", bottom: "auto",
           width: `${viewport.width}px`, height: `${viewport.height}px`,
         });
+        Object.assign(panel.style, { position: "", left: "", top: "", right: "", bottom: "" });
       } else {
-        root.style.top = "";
+        root.style.width = "";
+        root.style.height = "";
         root.style.left = "";
         root.style.right = "";
         root.style.bottom = "";
-        root.style.width = "";
-        root.style.height = "";
+        root.style.top = "";
+        if (dockPosition && !panel.hidden) placePanel(dockPosition.left, dockPosition.top);
       }
     }
     editor.addEventListener("focus", () => { setTimeout(updateKeyboardViewport, 80); });
@@ -315,6 +445,9 @@ window.CourseHub.notes = (() => {
       document.removeEventListener("selectionchange", updateToolbarState);
       window.visualViewport?.removeEventListener("resize", updateKeyboardViewport);
       window.visualViewport?.removeEventListener("scroll", updateKeyboardViewport);
+      window.removeEventListener("pointermove", moveDrag);
+      window.removeEventListener("pointerup", endDrag);
+      window.removeEventListener("pointercancel", endDrag);
       root.remove();
       activeCleanup = null;
     };
@@ -356,6 +489,36 @@ window.CourseHub.notes = (() => {
     selection.addRange(range);
   }
 
+  function placeCaretAtStart(node) {
+    const selection = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    range.collapse(true);
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  function splitListItemAtCaret(editor) {
+    const selection = window.getSelection();
+    if (!selection?.rangeCount || !selection.isCollapsed) return false;
+    const range = selection.getRangeAt(0);
+    const anchor = range.startContainer.nodeType === Node.ELEMENT_NODE ? range.startContainer : range.startContainer.parentElement;
+    const item = anchor?.closest("li");
+    const list = item?.parentElement;
+    if (!item || !editor.contains(item) || !["UL", "OL"].includes(list?.tagName)) return false;
+
+    const trailingRange = document.createRange();
+    trailingRange.selectNodeContents(item);
+    try { trailingRange.setStart(range.startContainer, range.startOffset); }
+    catch (_) { return false; }
+    const nextItem = document.createElement("li");
+    nextItem.append(trailingRange.extractContents());
+    if (!nextItem.childNodes.length) nextItem.append(document.createElement("br"));
+    item.after(nextItem);
+    placeCaretAtStart(nextItem);
+    return true;
+  }
+
   function replaceListItem(item, tagName, number) {
     const source = item.parentElement;
     if (!source || !["UL", "OL"].includes(source.tagName)) return false;
@@ -393,6 +556,33 @@ window.CourseHub.notes = (() => {
     return true;
   }
 
+  function ensureEditableBlock(editor) {
+    const current = currentBlock(editor);
+    if (current) return current;
+    const selection = window.getSelection();
+    if (!selection?.rangeCount) return null;
+    const range = selection.getRangeAt(0);
+    if (!editor.contains(range.startContainer)) return null;
+
+    let directChild = range.startContainer;
+    while (directChild && directChild.parentNode !== editor && directChild !== editor) directChild = directChild.parentNode;
+    const paragraph = document.createElement("p");
+    if (directChild && directChild !== editor && directChild.parentNode === editor) {
+      editor.insertBefore(paragraph, directChild);
+      paragraph.append(directChild);
+    } else {
+      const reference = range.startContainer === editor ? editor.childNodes[range.startOffset] || null : null;
+      editor.insertBefore(paragraph, reference);
+      paragraph.append(document.createElement("br"));
+      const caret = document.createRange();
+      caret.selectNodeContents(paragraph);
+      caret.collapse(false);
+      selection.removeAllRanges();
+      selection.addRange(caret);
+    }
+    return paragraph;
+  }
+
   function toggleListAtCaret(editor, tagName) {
     const selection = window.getSelection();
     if (!selection?.rangeCount) return false;
@@ -406,12 +596,14 @@ window.CourseHub.notes = (() => {
     }
 
     const caret = blockBeforeCaret(editor);
-    if (!caret || !["P", "DIV", "H3", "BLOCKQUOTE"].includes(caret.block.tagName)) return false;
+    const block = caret?.block || ensureEditableBlock(editor);
+    if (!block || !["P", "DIV", "H3", "BLOCKQUOTE"].includes(block.tagName)) return false;
     const itemFromBlock = document.createElement("li");
-    while (caret.block.firstChild) itemFromBlock.append(caret.block.firstChild);
+    while (block.firstChild) itemFromBlock.append(block.firstChild);
+    if (!itemFromBlock.childNodes.length) itemFromBlock.append(document.createElement("br"));
     const replacement = document.createElement(tagName.toLowerCase());
     replacement.append(itemFromBlock);
-    caret.block.replaceWith(replacement);
+    block.replaceWith(replacement);
     placeCaretAtEnd(itemFromBlock);
     return true;
   }
@@ -448,6 +640,116 @@ window.CourseHub.notes = (() => {
     }
     placeCaretAtEnd(target);
     return true;
+  }
+
+  function currentBlock(editor) {
+    const selection = window.getSelection();
+    const anchor = selection?.anchorNode?.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection?.anchorNode?.parentElement;
+    let block = anchor;
+    while (block && block !== editor && !["P", "DIV", "LI", "H3", "BLOCKQUOTE", "PRE"].includes(block.tagName)) block = block.parentElement;
+    return block && block !== editor && editor.contains(block) ? block : null;
+  }
+
+  function adjustIndent(editor, delta) {
+    const selection = window.getSelection();
+    if (!currentBlock(editor)) document.execCommand("formatBlock", false, "P");
+    const range = selection?.rangeCount ? selection.getRangeAt(0) : null;
+    let blocks = [];
+    if (range && !range.collapsed) {
+      blocks = [...editor.querySelectorAll("p, div, li, h3, blockquote, pre")]
+        .filter(block => !block.querySelector("p, div, li, h3, blockquote, pre") && range.intersectsNode(block));
+    }
+    if (!blocks.length) {
+      const block = currentBlock(editor);
+      if (block && block !== editor) blocks = [block];
+    }
+    blocks.forEach(block => {
+      const current = Number(block.dataset.indent || 0);
+      const next = Math.max(0, Math.min(6, current + delta));
+      if (next) block.dataset.indent = String(next);
+      else block.removeAttribute("data-indent");
+    });
+  }
+
+  function toggleQuoteAtCaret(editor) {
+    const block = currentBlock(editor);
+    if (!block) { document.execCommand("formatBlock", false, "BLOCKQUOTE"); return true; }
+    const replacement = document.createElement(block.tagName === "BLOCKQUOTE" ? "p" : "blockquote");
+    while (block.firstChild) replacement.append(block.firstChild);
+    block.replaceWith(replacement);
+    placeCaretAtEnd(replacement);
+    return true;
+  }
+
+  function exitEmptyBlock(editor, tagName) {
+    const block = currentBlock(editor);
+    if (!block || block.tagName !== tagName || block.textContent.trim() || block.querySelector("img,hr,ul,ol")) return false;
+    const paragraph = document.createElement("p");
+    paragraph.append(document.createElement("br"));
+    block.after(paragraph);
+    block.remove();
+    placeCaretAtEnd(paragraph);
+    return true;
+  }
+
+  function toggleCodeAtCaret(editor) {
+    const block = currentBlock(editor);
+    if (block?.tagName === "PRE") {
+      const paragraph = document.createElement("p");
+      paragraph.textContent = block.textContent;
+      block.replaceWith(paragraph);
+      placeCaretAtEnd(paragraph);
+      return;
+    }
+    const selection = window.getSelection();
+    const text = selection?.toString();
+    if (text) {
+      const code = document.createElement("code");
+      code.textContent = text;
+      selection.getRangeAt(0).deleteContents();
+      selection.getRangeAt(0).insertNode(code);
+      placeCaretAtEnd(code);
+      return;
+    }
+    document.execCommand("formatBlock", false, "PRE");
+  }
+
+  function toggleHighlightAtSelection(editor) {
+    const selection = window.getSelection();
+    if (!selection?.rangeCount || selection.isCollapsed || !editor.contains(selection.anchorNode)) return;
+    const range = selection.getRangeAt(0);
+    const parent = selection.anchorNode.nodeType === Node.ELEMENT_NODE ? selection.anchorNode : selection.anchorNode.parentElement;
+    const mark = parent?.closest("mark");
+    if (mark && editor.contains(mark)) {
+      const formattingParents = [];
+      let ancestor = mark.parentElement;
+      while (ancestor && ancestor !== editor && ["SPAN", "FONT"].includes(ancestor.tagName) && ancestor.childNodes.length === 1) {
+        formattingParents.push(ancestor);
+        ancestor = ancestor.parentElement;
+      }
+      const caretAnchor = document.createTextNode("");
+      mark.after(caretAnchor);
+      mark.replaceWith(...mark.childNodes);
+      const caret = document.createRange();
+      caret.setStart(caretAnchor, 0);
+      caret.collapse(true);
+      editor.blur();
+      editor.focus({ preventScroll: true });
+      selection.removeAllRanges();
+      selection.addRange(caret);
+      formattingParents.forEach(wrapper => { if (wrapper.isConnected) wrapper.replaceWith(...wrapper.childNodes); });
+      return;
+    }
+    const wrapper = document.createElement("mark");
+    try { range.surroundContents(wrapper); }
+    catch (_) { wrapper.append(range.extractContents()); range.insertNode(wrapper); }
+    const caret = document.createRange();
+    caret.setStartAfter(wrapper);
+    caret.collapse(true);
+    editor.blur();
+    editor.focus({ preventScroll: true });
+    selection.removeAllRanges();
+    selection.addRange(caret);
   }
 
   function exitEmptyListItem(editor) {

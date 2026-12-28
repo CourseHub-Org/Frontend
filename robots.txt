@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://coursehub-org.github.io/Frontend/sitemap.xml

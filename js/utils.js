@@ -35,11 +35,50 @@ window.CourseHub.utils = (() => {
     return `<span class="i" aria-hidden="true">${name}</span>`;
   }
 
+  const englishDigits = (value) => String(value ?? "").replace(/[٠-٩۰-۹]/g, (digit) => {
+    const code = digit.charCodeAt(0);
+    return String(code - (code >= 0x6f0 ? 0x6f0 : 0x660));
+  });
+
+  function formatNumber(value, options = {}) {
+    const number = Number(value);
+    return Number.isFinite(number) ? new Intl.NumberFormat("en-US", options).format(number) : englishDigits(value);
+  }
+
+  function formatDateTime(value, options = {}) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return englishDigits(value);
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: "Africa/Cairo", dateStyle: "medium", timeStyle: "short", ...options,
+    }).format(date);
+  }
+
+  function formatDate(value, options = {}) {
+    if (value === null || value === undefined || value === "") return "";
+    const raw = String(value ?? "");
+    const dateOnly = raw.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    const date = dateOnly
+      ? new Date(Date.UTC(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]), 12))
+      : new Date(value);
+    if (Number.isNaN(date.getTime())) return englishDigits(value);
+    const dateOptions = { timeZone: "UTC", dateStyle: "medium", ...options };
+    if (options.month || options.day || options.year) delete dateOptions.dateStyle;
+    return new Intl.DateTimeFormat("en-US", dateOptions).format(date);
+  }
+
+  function formatTime(value, options = {}) {
+    const date = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(date.getTime())) return englishDigits(value);
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: "Africa/Cairo", hour: "numeric", minute: "2-digit", ...options,
+    }).format(date);
+  }
+
   /** Format bytes as a human-friendly size (KB/MB). */
   function formatFileSize(bytes) {
     if (!bytes && bytes !== 0) return "—";
-    if (bytes > 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(1) + " MB";
-    return Math.max(1, Math.round(bytes / 1024)) + " KB";
+    if (bytes > 1024 * 1024) return formatNumber(bytes / (1024 * 1024), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + " MB";
+    return formatNumber(Math.max(1, Math.round(bytes / 1024))) + " KB";
   }
 
   /** Only display a complete calendar year, never legacy values like 4 or 66. */
@@ -169,7 +208,7 @@ window.CourseHub.utils = (() => {
     return null;
   }
 
-  function createPreviewOverlay(filename, mountContent) {
+  function createPreviewOverlay(filename, mountContent, onClose = null) {
     document.querySelectorAll(".file-preview-overlay").forEach((node) => node.remove());
 
     const overlay = document.createElement("div");
@@ -196,6 +235,7 @@ window.CourseHub.utils = (() => {
     const close = () => {
       overlay.remove();
       document.removeEventListener("keydown", onKeyDown);
+      onClose?.();
     };
     const onKeyDown = (event) => {
       if (event.key === "Escape") close();
@@ -245,7 +285,7 @@ window.CourseHub.utils = (() => {
    * Preview an HTML file in an isolated sandboxed iframe.
    * Scripts may run but cannot access the CourseHub page, storage or token.
    */
-  function openHtmlPreview(blob, filename) {
+  function openHtmlPreview(blob, filename, resource = null) {
     const displayName = filename || "preview.html";
     const reader = new FileReader();
     reader.onerror = () => toast("تعذر قراءة ملف HTML.", "err");
@@ -262,7 +302,10 @@ window.CourseHub.utils = (() => {
         frame.title = displayName;
         frame.srcdoc = html;
         dialog.append(frame);
-      });
+      }, () => window.CourseHub.notes?.unmount());
+      window.CourseHub.notes?.mount(resource?.id || `html-${displayName}`, resource?.title || displayName);
+      const notes = document.querySelector("body > .study-notes");
+      if (notes) notes.style.zIndex = "70";
     };
     reader.readAsText(blob);
   }
@@ -270,7 +313,7 @@ window.CourseHub.utils = (() => {
   /** Open a resource inline using the best viewer for its type. */
   function openFilePreview(blob, filename, resource = null) {
     const kind = fileKind(filename, blob, resource);
-    if (kind === "html") return openHtmlPreview(blob, filename);
+    if (kind === "html") return openHtmlPreview(blob, filename, resource);
     if (kind === "pdf") return openPdfPreview(blob, filename);
     if (kind === "image") return openImagePreview(blob, filename);
     return downloadBlob(blobWithMime(blob, filename), null, true);
@@ -292,6 +335,11 @@ window.CourseHub.utils = (() => {
     $,
     escapeHtml,
     icon,
+    englishDigits,
+    formatNumber,
+    formatDateTime,
+    formatDate,
+    formatTime,
     formatFileSize,
     formatAcademicYear,
     toast,
