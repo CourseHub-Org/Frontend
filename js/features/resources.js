@@ -67,10 +67,20 @@ window.CourseHub.features.resources = (() => {
       await navigator.clipboard.writeText(link.href);
       utils.toast("تم نسخ رابط الملف", "ok");
     } catch (_) {
-      await utils.prompt("انسخ الرابط من الحقل بالأسفل.", {
-        title: "نسخ رابط الملف", defaultValue: link.href, readOnly: true,
-        confirmText: "إغلاق", hideCancel: true,
-      });
+      const field = document.createElement("textarea");
+      field.value = link.href;
+      field.setAttribute("readonly", "");
+      field.style.position = "fixed";
+      field.style.insetInlineStart = "-9999px";
+      field.style.opacity = "0";
+      document.body.append(field);
+      field.focus();
+      field.select();
+      field.setSelectionRange(0, field.value.length);
+      let copied = false;
+      try { copied = document.execCommand("copy"); } catch (_) { copied = false; }
+      field.remove();
+      utils.toast(copied ? "تم نسخ رابط الملف" : "تعذر نسخ الرابط، حاول تاني.", copied ? "ok" : "err");
     }
   }
 
@@ -177,26 +187,30 @@ window.CourseHub.features.resources = (() => {
       const related = isRelated ? [] : await api.listRelatedFiles(id);
       if (sequence !== fileSequence || !host.isConnected) return;
       const files = Array.isArray(related) ? related : [];
+      const uploaderName = resource.uploader?.fullName || "طالب CourseHub";
+      const uploaderLink = resource.uploader?.id
+        ? `<a href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(uploaderName)}</a>`
+        : `<strong>${e(uploaderName)}</strong>`;
+      const uploadedDate = (resource.uploadedAt || "").slice(0, 10);
       const fileMeta = [
         resource.subject?.name,
         resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize),
-        (resource.uploadedAt || "").slice(0, 10),
       ].filter(Boolean).join(" · ");
 
       host.className = "file-detail-layout";
       host.innerHTML = `
-        <section class="file-hero-card">
+        <section class="file-hero-card file-post-card">
           ${resource.parentResourceId ? `<a class="file-hero-back" href="#file/${resource.parentResourceId}">${icon("arrow_forward")} الرجوع للملف الأصلي</a>` : ""}
+          <header class="file-post-author"><span class="file-post-author__avatar" aria-hidden="true">${icon("person")}</span><div class="file-post-author__copy">${uploaderLink}<span>شارك ملفًا دراسيًا${uploadedDate ? ` · <time datetime="${e(resource.uploadedAt)}">${e(uploadedDate)}</time>` : ""}</span></div><span class="file-post-author__badge">${icon("school")} مورد دراسي</span></header>
           <div class="file-hero-card__headline"><span class="file-hero-card__icon" aria-hidden="true">${icon(resource.externalUrl ? "link" : "description")}</span><div class="file-hero-card__copy">
-            <span class="file-hero-card__eyebrow">${resource.externalUrl ? "رابط دراسي" : "ملف دراسي"}</span><h1>${e(resource.title)}</h1>
-            <p class="file-hero-card__meta">الرافع · ${resource.uploader?.id ? `<a href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(resource.uploader.fullName || "—")}</a>` : e(resource.uploader?.fullName || "—")}<span aria-hidden="true">·</span>${e(fileMeta)}</p>
+            <span class="file-hero-card__eyebrow">${e(categoryLabel(resource.category))}</span><h1>${e(resource.title)}</h1>
+            <p class="file-hero-card__meta">${e(fileMeta)}</p>
           </div></div>
           ${resource.description ? `<p class="file-hero-card__description">${e(resource.description)}</p>` : ""}
           <div class="file-hero-card__action-bar"><div class="file-hero-card__primary-actions">
             ${resource.externalUrl ? `<a class="btn" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Google Drive</a>` : `<button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل الملف</button><button class="btn2 btn2--success" data-offline-id="${e(resource.id)}" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")} حفظ أوفلاين</button>`}
           </div><div class="file-hero-card__secondary-actions">
-            <button class="btn2" onclick="App.shareFile('${resource.id}')">${icon("share")} نسخ الرابط</button>
-            <button type="button" class="btn2" data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}" onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("flag")} إبلاغ</button>
+            <button type="button" class="btn2" data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}" onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("report")} إبلاغ</button>
           </div></div>
         </section>
 
@@ -210,10 +224,16 @@ window.CourseHub.features.resources = (() => {
           <div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div>
         </section>`}
 
-        <section class="file-community-section" aria-labelledby="file-community-title"><header class="file-detail-section-heading"><span class="file-detail-section-heading__icon" aria-hidden="true">${icon("forum")}</span><div><h2 id="file-community-title">شارك في الملف</h2><p>اسأل عن المحتوى أو قيّمه عشان تساعد باقي الطلبة.</p></div></header>
+        <nav class="file-post-social-actions" aria-label="التفاعل مع الملف">
+          <button type="button" onclick="document.getElementById('resource-feedback')?.scrollIntoView({behavior:'smooth',block:'start'})">${icon("favorite")} تفاعل</button>
+          <button type="button" onclick="document.getElementById('resource-questions')?.scrollIntoView({behavior:'smooth',block:'start'})">${icon("forum")} سؤال أو تعليق</button>
+          <button type="button" onclick="App.shareFile('${resource.id}')">${icon("share")} مشاركة</button>
+        </nav>
+
+        <section class="file-community-section" aria-labelledby="file-community-title"><header class="file-detail-section-heading"><span class="file-detail-section-heading__icon" aria-hidden="true">${icon("forum")}</span><div><h2 id="file-community-title">التفاعل والنقاش</h2><p>شارك رأيك أو اسأل عن نقطة في المحتوى.</p></div></header>
         <div class="file-community-grid">
-          <section id="resource-questions" class="card file-community-card">جارٍ تحميل الأسئلة...</section>
           <section id="resource-feedback" class="card file-community-card" aria-label="اللايكات والتقييمات">جارٍ تحميل التقييمات...</section>
+          <section id="resource-questions" class="card file-community-card">جارٍ تحميل الأسئلة...</section>
         </div>
         </section>
 
@@ -497,7 +517,7 @@ window.CourseHub.features.resources = (() => {
             <div class="resource-card__quick">
               <button type="button" class="resource-icon-button" data-tooltip="إبلاغ عن الملف" aria-label="إبلاغ عن الملف"
                 data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}"
-                onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("flag")}</button>
+                onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("report")}</button>
               ${resource.externalUrl ? "" : `<button type="button" class="resource-icon-button" data-offline-icon data-offline-id="${e(resource.id)}" data-tooltip="حفظ أوفلاين" aria-label="حفظ أوفلاين" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")}</button>`}
               <div class="resource-like" data-tooltip="لايك · 0">
                 ${isOwner ? `<span class="resource-icon-button resource-like__readonly" aria-hidden="true">${icon("favorite")}</span>` :

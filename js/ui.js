@@ -88,7 +88,7 @@ window.CourseHub.ui = (() => {
       ["leaderboard", "ترتيب الطلاب", "leaderboard"],
       ["upload", "رفع ملف", "upload_file"],
       ...(store.isAdmin() ? [["admin", "لوحة الأدمن", "admin_panel_settings"]] : []),
-      ["offline", "ملفاتي أوفلاين", "offline_pin"],
+      ["offline", "ملفاتي أوفلاين", "bookmark"],
       ["contact", "تواصل معانا", "contact_page"],
     ];
 
@@ -217,7 +217,7 @@ window.CourseHub.ui = (() => {
   }
 
   function initMobileChromeScroll() {
-    const mobileViewport = window.matchMedia("(max-width: 767px)");
+    const mobileViewport = window.matchMedia("(max-width: 767px), (orientation: landscape) and (hover: none) and (pointer: coarse)");
     let lastY = window.scrollY;
     let direction = 0;
     let distance = 0;

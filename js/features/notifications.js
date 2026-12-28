@@ -47,7 +47,7 @@ window.CourseHub.features.notifications = (() => {
         </header>
         ${data.items?.length ? `<div class="notification-center__list">${data.items.map((item) => `
           <article class="notification-item ${item.readAtUtc ? "" : "is-unread"}">
-            <span class="notification-item__icon" aria-hidden="true">${icon(item.kind === "Release" ? "system_update" : item.kind === "ResourceFeedback" ? "favorite" : item.kind === "ResourceQuestion" ? "help" : item.kind === "QuestionAnswer" ? "forum" : item.kind === "ResourceReport" ? "flag" : "task_alt")}</span>
+            <span class="notification-item__icon" aria-hidden="true">${icon(item.kind === "Release" ? "system_update" : item.kind === "ResourceFeedback" ? "favorite" : item.kind === "ResourceQuestion" ? "help" : item.kind === "QuestionAnswer" ? "forum" : item.kind === "ResourceReport" ? "report" : "task_alt")}</span>
             <div class="notification-item__body">
               <div class="flex flex-wrap items-center gap-2"><h2 class="font-bold">${e(item.title)}</h2>${item.readAtUtc ? "" : `<span class="tag tag--blue">\u062c\u062f\u064a\u062f</span>`}</div>
               <p class="text-mu mt-1">${e(item.message)}</p>

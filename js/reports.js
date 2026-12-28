@@ -26,7 +26,7 @@ window.CourseHub.reports = (() => {
         <p class="text-mu">${e(title)}</p>
         <label>سبب البلاغ <textarea class="input" name="details" required maxlength="1000" rows="4" placeholder="اكتب سبب البلاغ والمشكلة عشان الأدمن يقدر يراجعها"></textarea></label>
         <div class="flex flex-wrap gap-2">
-          <button class="btn" type="submit">${icon("flag")} إرسال البلاغ</button>
+          <button class="btn" type="submit">${icon("report")} إرسال البلاغ</button>
           <button class="btn2" type="button" data-close>إلغاء</button>
         </div>
       </form>`;
