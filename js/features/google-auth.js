@@ -7,6 +7,7 @@ window.CourseHub.features.googleAuth = (() => {
   const utils = window.CourseHub.utils;
   let initializedClientId = "";
   let submitting = false;
+  let resizeTimer = 0;
 
   function renderButton() {
     const host = document.getElementById("google-signin-button");
@@ -35,7 +36,11 @@ window.CourseHub.features.googleAuth = (() => {
     const isRegister = window.CourseHub.store.authTab.get() === "register";
     const isDark = document.documentElement.dataset.theme === "dark";
     const width = Math.min(400, Math.max(220, Math.floor(host.clientWidth || 360)));
-    const buttonConfig = `${clientId}|${isRegister ? "register" : "login"}|${isDark ? "dark" : "light"}|${width}`;
+    const useFullLabel = width >= 400;
+    const buttonText = isRegister
+      ? (useFullLabel ? "signup_with" : "signup")
+      : (useFullLabel ? "signin_with" : "signin");
+    const buttonConfig = `${clientId}|${isRegister ? "register" : "login"}|${isDark ? "dark" : "light"}|${width}|${buttonText}`;
     if (host.dataset.googleButtonConfig === buttonConfig && host.childElementCount) return;
 
     host.innerHTML = "";
@@ -43,8 +48,7 @@ window.CourseHub.features.googleAuth = (() => {
       type: "standard",
       theme: isDark ? "filled_black" : "outline",
       size: "large",
-      // Keep the provider label compact so it fits when mobile browsers are zoomed in.
-      text: isRegister ? "signup" : "signin",
+      text: buttonText,
       shape: "pill",
       logo_alignment: "left",
       locale: "ar",
@@ -52,6 +56,14 @@ window.CourseHub.features.googleAuth = (() => {
     });
     host.dataset.googleButtonConfig = buttonConfig;
   }
+
+  function scheduleButtonResize() {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(renderButton, 120);
+  }
+
+  window.addEventListener("resize", scheduleButtonResize, { passive: true });
+  window.visualViewport?.addEventListener("resize", scheduleButtonResize, { passive: true });
 
   async function handleCredential(response) {
     if (submitting) return;
