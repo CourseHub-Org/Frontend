@@ -42,7 +42,9 @@
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  overflow: visible;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 999px;
   min-height: 0;
   margin-inline: auto;
   padding: 0;
@@ -51,10 +53,14 @@
   box-shadow: none;
 }
 .google-signin-button[hidden] { display: none; }
+.google-signin-button:focus-within {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+}
 .google-signin-button iframe {
   display: block;
   max-width: 100%;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   border: 0;
   border-radius: 999px;
   clip-path: inset(0 round 999px);
