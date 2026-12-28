@@ -46,7 +46,7 @@ window.CourseHub.features.googleAuth = (() => {
     host.innerHTML = "";
     window.google.accounts.id.renderButton(host, {
       type: "standard",
-      theme: isDark ? "filled_black" : "outline",
+      theme: "filled_blue",
       size: "large",
       text: buttonText,
       shape: "pill",
