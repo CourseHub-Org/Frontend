@@ -46,7 +46,11 @@ window.CourseHub.personalFiles = (() => {
       list.querySelectorAll("[data-personal-form]").forEach(form => form.onsubmit = event => submit(event, form, host));
       list.querySelectorAll("[data-remove-personal]").forEach(button => button.onclick = async () => {
         if (!await utils.confirm("تمسح النسخة الشخصية من الجهاز ده؟", { title: "حذف النسخة الشخصية", danger: true, confirmText: "حذف النسخة" })) return;
-        try { await local.remove(button.dataset.removePersonal); await render(host); }
+        try {
+          await local.remove(button.dataset.removePersonal);
+          await render(host);
+          await window.CourseHub.offline?.updateButtons();
+        }
         catch (_) { utils.toast("تعذر حذف النسخة الشخصية", "err"); }
       });
     } catch (_) { if (list) list.textContent = "تعذر تحميل الملفات الشخصية."; }

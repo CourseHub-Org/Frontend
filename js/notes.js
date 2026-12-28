@@ -146,23 +146,63 @@ window.CourseHub.notes = (() => {
 
     let timer = 0;
     let saveSequence = 0;
-    async function save() {
+    let savePromise = null;
+    let revision = 0;
+    let savedRevision = 0;
+    const hasUnsavedChanges = () => savedRevision < revision;
+    function handleBeforeUnload(event) {
+      if (!hasUnsavedChanges()) return;
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    function handleVisibilityChange() {
+      if (document.visibilityState === "hidden" && hasUnsavedChanges()) void save();
+    }
+    function handlePageHide() {
+      if (hasUnsavedChanges()) void save();
+    }
+    function save() {
       clearTimeout(timer);
+      timer = 0;
+      if (savePromise) {
+        return hasUnsavedChanges() ? savePromise.then(() => save()) : savePromise;
+      }
       const sequence = ++saveSequence;
+      const targetRevision = revision;
       const value = sanitize(editor.innerHTML);
       const text = plainText(value);
-      if (text.length > limit) { status.textContent = "وصلت الحد الأقصى؛ امسح شوية نص عشان نحفظ."; return; }
-      status.textContent = "بيتحفظ...";
-      try {
-        if (text) await store.putNote(resourceId, value, title);
-        else await store.removeNote(resourceId);
-        window.dispatchEvent(new CustomEvent("coursehub:note-saved", { detail: { resourceId: String(resourceId), title: title || "ملف دراسي" } }));
-        if (sequence === saveSequence) status.textContent = "اتحفظ على الجهاز";
-      } catch (_) {
-        if (sequence === saveSequence) status.textContent = "ماقدرناش نحفظ الملاحظة. جرّب تاني.";
+      if (text.length > limit) {
+        status.textContent = "وصلت الحد الأقصى؛ امسح شوية نص عشان نحفظ.";
+        return Promise.resolve(false);
       }
+      status.textContent = "بيتحفظ...";
+      const operation = (async () => {
+        try {
+          if (text) await store.putNote(resourceId, value, title);
+          else await store.removeNote(resourceId);
+          if (targetRevision > savedRevision) savedRevision = targetRevision;
+          window.dispatchEvent(new CustomEvent("coursehub:note-saved", { detail: { resourceId: String(resourceId), title: title || "ملف دراسي" } }));
+          if (sequence === saveSequence) {
+            status.textContent = hasUnsavedChanges() ? "تغييرك هيتحفظ تلقائيًا" : "اتحفظ على الجهاز";
+          }
+          return true;
+        } catch (_) {
+          if (sequence === saveSequence) status.textContent = "ماقدرناش نحفظ الملاحظة. جرّب تاني.";
+          return false;
+        }
+      })();
+      savePromise = operation;
+      operation.then(
+        () => { if (savePromise === operation) savePromise = null; },
+        () => { if (savePromise === operation) savePromise = null; },
+      );
+      return operation;
     }
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
     editor.addEventListener("input", () => {
+      revision += 1;
       if (protectedHighlights.size) {
         [...editor.querySelectorAll("mark")].filter(mark => !protectedHighlights.has(mark)).forEach(mark => mark.replaceWith(...mark.childNodes));
         const containsProtectedHighlight = element => [...protectedHighlights].some(mark => mark.isConnected && element.contains(mark));
@@ -181,7 +221,7 @@ window.CourseHub.notes = (() => {
       count.textContent = `${utils.formatNumber(length)} / ${utils.formatNumber(limit)}`;
       status.textContent = length > limit ? "وصلت الحد الأقصى؛ امسح شوية نص عشان نحفظ." : "تغييرك هيتحفظ تلقائيًا";
       clearTimeout(timer);
-      if (length <= limit) timer = setTimeout(save, 500);
+      if (length <= limit) timer = setTimeout(() => { timer = 0; void save(); }, 500);
     });
     editor.addEventListener("beforeinput", event => {
       if ((event.inputType === "insertParagraph" || event.inputType === "deleteContentBackward") && exitEmptyListItem(editor)) {
@@ -250,7 +290,7 @@ window.CourseHub.notes = (() => {
       const text = pasted.slice(0, room);
       document.execCommand("insertText", false, text);
     });
-    editor.addEventListener("blur", () => { if (timer) save(); });
+    editor.addEventListener("blur", () => { if (hasUnsavedChanges()) void save(); });
     root.querySelectorAll(".study-notes__toolbar button").forEach(button => {
       button.addEventListener("pointerdown", event => event.preventDefault());
       button.addEventListener("click", () => {
@@ -406,6 +446,7 @@ window.CourseHub.notes = (() => {
       const confirmed = await window.CourseHub.dialogs.confirm("تمسح كل ملاحظات الملف ده؟", { title: "مسح الملاحظات", danger: true, confirmText: "مسح الكل" });
       if (!confirmed) return;
       editor.replaceChildren();
+      revision += 1;
       count.textContent = `0 / ${utils.formatNumber(limit)}`;
       await save();
       editor.focus();
@@ -439,8 +480,11 @@ window.CourseHub.notes = (() => {
     window.visualViewport?.addEventListener("resize", updateKeyboardViewport);
     window.visualViewport?.addEventListener("scroll", updateKeyboardViewport);
     activeCleanup = () => {
-      if (timer) save();
+      if (hasUnsavedChanges()) void save();
       clearTimeout(timer);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("selectionchange", updateToolbarState);
       window.visualViewport?.removeEventListener("resize", updateKeyboardViewport);

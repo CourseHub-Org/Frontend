@@ -80,6 +80,7 @@ window.CourseHub.ui = (() => {
   /** Header with logo, navigation and auth actions. */
   function header(activeRoute) {
     const user = store.getCurrentUser();
+    const offlineCount = Math.max(0, Number(window.CourseHub.offline?.count?.()) || 0);
     const navItems = [
       ["home", "الرئيسية", "home"],
       ["subjects", "المواد", "menu_book"],
@@ -88,7 +89,7 @@ window.CourseHub.ui = (() => {
       ["leaderboard", "ترتيب الطلاب", "leaderboard"],
       ["upload", "رفع ملف", "upload_file"],
       ...(store.isAdmin() ? [["admin", "لوحة الأدمن", "admin_panel_settings"]] : []),
-      ["offline", "ملفاتي أوفلاين", "bookmark"],
+      ["offline", "ملفاتي أوفلاين", "bookmarks"],
       ["contact", "تواصل معانا", "contact_page"],
     ];
 
@@ -98,7 +99,8 @@ window.CourseHub.ui = (() => {
           (route === "resources" && activeRoute === "file") ||
           (route === "subjects" && activeRoute === "subject");
         const href = route === "offline" ? "offline.html" : "#" + route;
-        return `<a href="${href}" class="nav-link${active ? " is-active" : ""}" ${active ? 'aria-current="page"' : ""} onclick="CourseHub.ui.closeMobileNav()">${icon(symbol)}<span>${label}</span></a>`;
+        const badge = route === "offline" ? `<span class="nav-link__count" data-offline-count>${offlineCount}</span>` : "";
+        return `<a href="${href}" class="nav-link${active ? " is-active" : ""}" ${active ? 'aria-current="page"' : ""} onclick="CourseHub.ui.closeMobileNav()">${icon(symbol)}<span>${label}</span>${badge}</a>`;
       })
       .join("");
 

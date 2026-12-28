@@ -92,6 +92,23 @@ html[data-theme="dark"] .pill:hover,
 html[data-theme="dark"] .smart-item:hover { background-color: var(--color-surface-light); }
 html[data-theme="dark"] .nav-link.is-active,
 html[data-theme="dark"] .pill.on { color: #fff !important; }
+html[data-theme="dark"] .nav-link__count {
+  background: rgba(8, 174, 226, .2);
+  color: #8bd3ff;
+}
+html[data-theme="dark"] .resource-card__quick .resource-offline-button:hover,
+html[data-theme="dark"] .resource-card__quick .resource-offline-button.is-saved,
+html[data-theme="dark"] .offline-save-button.is-saved {
+  color: var(--color-primary-text);
+  background: rgba(8, 118, 229, .16);
+  border-color: rgba(85, 157, 229, .32);
+}
+html[data-theme="dark"] .resource-card__quick .resource-offline-button.is-saved:hover,
+html[data-theme="dark"] .offline-save-button.is-saved:hover {
+  color: var(--color-primary-text);
+  background: rgba(8, 118, 229, .24);
+  border-color: rgba(85, 157, 229, .45);
+}
 html[data-theme="dark"] .smart-item:hover { color: var(--color-primary-text); }
 html[data-theme="dark"] .admin-students-header { border-bottom-color: var(--color-outline); }
 html[data-theme="dark"] .file-preview__frame { background: #111a27; }
