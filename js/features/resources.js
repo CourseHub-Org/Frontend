@@ -250,6 +250,7 @@ window.CourseHub.features.resources = (() => {
         </section>`}`;
       window.CourseHub.questions?.mount(host.querySelector("#resource-questions"), resource.id);
       window.CourseHub.feedback?.mount(host.querySelector("#resource-feedback"), resource.id);
+      window.CourseHub.notes?.mount(resource.id, resource.title);
       if (resource.externalUrl) return;
       const preview = document.getElementById("file-preview");
       const previewToggle = document.getElementById("file-preview-toggle");

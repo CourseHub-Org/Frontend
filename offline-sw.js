@@ -1,4 +1,4 @@
-const CACHE = "coursehub-offline-shell-v15";
+const CACHE = "coursehub-offline-shell-v28";
 const base = new URL("./", self.location.href);
 const localUrl = path => new URL(path, base).href;
 

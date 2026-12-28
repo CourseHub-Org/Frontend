@@ -25,6 +25,10 @@ window.CourseHub.pdfPreview = (() => {
     if (viewer.copyPdfText) document.removeEventListener("copy", viewer.copyPdfText);
     viewer.observer?.disconnect();
     clearTimeout(viewer.resizeTimer);
+    clearTimeout(viewer.resumeTimer);
+    document.removeEventListener("visibilitychange", viewer.onVisible);
+    window.removeEventListener("pageshow", viewer.onPageShow);
+    window.removeEventListener("focus", viewer.onFocus);
     viewer.renderTask?.cancel();
     if (viewer.loadingTask) viewer.loadingTask.destroy().catch(() => {});
   }
@@ -106,6 +110,7 @@ window.CourseHub.pdfPreview = (() => {
           <output class="pdf-preview__zoom-level" data-zoom-level aria-live="polite">82٪</output>
           <button type="button" class="btn2 pdf-preview__zoom-button" data-zoom-in aria-label="تكبير المعاينة" title="تكبير المعاينة">+</button>
           <button type="button" class="btn2 pdf-preview__fit" data-fit-width>ملء العرض</button>
+          <button type="button" class="btn2 pdf-preview__refresh" data-refresh aria-label="تحديث معاينة PDF" title="إعادة تحميل صفحة PDF">تحديث</button>
         </div>
       </div>
       <div class="pdf-preview__viewport" dir="ltr"></div>
@@ -127,6 +132,7 @@ window.CourseHub.pdfPreview = (() => {
     const zoomIn = host.querySelector("[data-zoom-in]");
     const zoomLevel = host.querySelector("[data-zoom-level]");
     const fitWidth = host.querySelector("[data-fit-width]");
+    const refresh = host.querySelector("[data-refresh]");
     const viewport = host.querySelector(".pdf-preview__viewport");
     viewport.classList.add("is-loading");
     viewport.setAttribute("role", "status");
@@ -144,6 +150,8 @@ window.CourseHub.pdfPreview = (() => {
         if (viewer.closed || !host.isConnected) return;
         const revision = ++viewer.revision;
         viewer.renderTask?.cancel();
+        viewport.replaceChildren();
+        viewport.classList.add("is-loading");
         previousButtons.forEach((button) => { button.disabled = viewer.page <= 1; });
         nextButtons.forEach((button) => { button.disabled = viewer.page >= viewer.pdf.numPages; });
         pageNumber.value = String(viewer.page);
@@ -238,6 +246,8 @@ window.CourseHub.pdfPreview = (() => {
         viewer.zoom = 1;
         renderPage();
       };
+      refresh.onclick = () => renderPage();
+      viewer.renderPage = renderPage;
       pageNumber.disabled = false;
       go.disabled = false;
       jump.onsubmit = (event) => {
@@ -258,6 +268,19 @@ window.CourseHub.pdfPreview = (() => {
       pageNumber.oninput = () => pageNumber.setCustomValidity("");
       await renderPage();
       if (viewer.closed) return;
+      const scheduleResumeRender = () => {
+        if (viewer.closed || document.visibilityState === "hidden") return;
+        clearTimeout(viewer.resumeTimer);
+        viewer.resumeTimer = setTimeout(() => {
+          if (!viewer.closed && host.isConnected && viewer.pdf) renderPage();
+        }, 180);
+      };
+      viewer.onVisible = () => { if (document.visibilityState === "visible") scheduleResumeRender(); };
+      viewer.onPageShow = scheduleResumeRender;
+      viewer.onFocus = scheduleResumeRender;
+      document.addEventListener("visibilitychange", viewer.onVisible);
+      window.addEventListener("pageshow", viewer.onPageShow);
+      window.addEventListener("focus", viewer.onFocus);
       viewer.selectPageText = (event) => {
         if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== "a") return;
         const selection = window.getSelection();
@@ -299,5 +322,6 @@ window.CourseHub.pdfPreview = (() => {
   }
 
   window.addEventListener("hashchange", dispose);
-  return { mount, dispose };
+  function refresh() { return active?.renderPage?.(); }
+  return { mount, dispose, refresh };
 })();

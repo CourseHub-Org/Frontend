@@ -3,6 +3,8 @@
   const list = document.getElementById("offline-list");
   const view = document.getElementById("offline-view");
   const status = document.getElementById("offline-status");
+  const notesList = document.getElementById("offline-notes-list");
+  const notesCount = document.getElementById("offline-notes-count");
   const themeToggle = document.getElementById("offline-theme-toggle");
   const libraryTools = document.getElementById("offline-library-tools");
   const searchInput = document.getElementById("offline-search-input");
@@ -11,6 +13,7 @@
   let objectUrl = null;
   let activeId = null;
   let savedFiles = [];
+  let generalNotesReady = Promise.resolve();
 
   const ICONS = {
     sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>',
@@ -76,8 +79,49 @@
     list.replaceChildren(box);
   }
 
+  async function renderNotes() {
+    if (!notesList) return;
+    const notes = await store.listNotes();
+    notes.sort((a, b) => String(b.updatedAt || "").localeCompare(String(a.updatedAt || "")));
+    if (notesCount) notesCount.textContent = `${notes.length} ${notes.length === 1 ? "ملاحظة" : "ملاحظات"}`;
+    if (!notes.length) {
+      notesList.innerHTML = '<p class="offline-notes__empty">أي ملاحظة تكتبها وإنت بتقرأ ملف هتظهر هنا، وتقدر ترجع لها أوفلاين.</p>';
+      return;
+    }
+    notesList.replaceChildren();
+    notes.forEach(note => {
+      const card = document.createElement("article");
+      card.className = "offline-note-card";
+      const heading = document.createElement("h3");
+      heading.className = "offline-note-card__title";
+      heading.textContent = note.title || `ملاحظات على الملف ${note.resourceId}`;
+      const excerpt = document.createElement("p");
+      excerpt.className = "offline-note-card__excerpt";
+      excerpt.textContent = window.CourseHub.notes.toPlainText(note.text).slice(0, 180) || "ملاحظة فاضية";
+      const meta = document.createElement("span");
+      meta.className = "offline-note-card__meta";
+      const updated = note.updatedAt ? new Date(note.updatedAt).toLocaleString("ar-EG", { dateStyle: "medium", timeStyle: "short" }) : "";
+      meta.textContent = `${excerpt.textContent.length} حرف${updated ? ` · آخر تعديل ${updated}` : ""}`;
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "offline-btn offline-btn--secondary offline-note-card__open";
+      edit.textContent = "فتح وتعديل";
+      edit.onclick = () => window.CourseHub.notes.mount(note.resourceId, note.title, { open: true });
+      card.append(heading, excerpt, meta, edit);
+      notesList.append(card);
+    });
+  }
+  window.addEventListener("coursehub:note-saved", () => { renderNotes().catch(showError); });
+
+  function showGeneralNotes() {
+    generalNotesReady = window.CourseHub.notes?.mount("offline:general", "ملاحظاتي العامة") || Promise.resolve();
+    return generalNotesReady;
+  }
+  showGeneralNotes();
+
   if (!store.hasOwner()) {
     status.textContent = "لم يتم تسجيل الدخول بعد";
+    renderNotes().catch(showError);
     renderEmpty({
       icon: ICONS.lock,
       title: "لا يوجد حساب محفوظ على هذا الجهاز",
@@ -88,7 +132,8 @@
     return;
   }
 
-  function closeView() {
+  function closeView(restoreGeneralNotes = true) {
+    window.CourseHub.notes?.unmount();
     window.CourseHub.pdfPreview.dispose();
     if (objectUrl) URL.revokeObjectURL(objectUrl);
     objectUrl = null;
@@ -96,6 +141,7 @@
     view.replaceChildren();
     view.hidden = true;
     document.querySelectorAll(".offline-card.is-selected").forEach(el => el.classList.remove("is-selected"));
+    if (restoreGeneralNotes) showGeneralNotes();
   }
 
   function button(label, className, iconSvg, handler) {
@@ -109,9 +155,10 @@
   }
 
   async function open(id) {
+    await generalNotesReady;
     const file = await store.get(id);
     if (!file) return;
-    closeView();
+    closeView(false);
     activeId = String(file.id);
     view.hidden = false;
 
@@ -137,6 +184,7 @@
     download.innerHTML = `${ICONS.download}<span>تحميل نسخة</span>`;
     actions.append(download, button("إغلاق المعاينة", "offline-btn offline-btn--secondary", ICONS.close, closeView));
     header.append(info, actions);
+    await window.CourseHub.notes?.mount(file.id, file.title);
 
     const studyTip = document.createElement("p");
     studyTip.className = "study-orientation-tip";
@@ -260,6 +308,7 @@
   async function render() {
     savedFiles = await store.list();
     savedFiles.sort((a, b) => String(b.savedAt || "").localeCompare(String(a.savedAt || "")));
+    await renderNotes();
     status.textContent = savedFiles.length ? `${savedFiles.length} ملف محفوظ أوفلاين` : "لا توجد ملفات محفوظة";
     if (libraryTools) libraryTools.hidden = savedFiles.length === 0;
 
