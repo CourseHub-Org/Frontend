@@ -44,9 +44,10 @@ window.CourseHub.features.googleAuth = (() => {
     if (host.dataset.googleButtonConfig === buttonConfig && host.childElementCount) return;
 
     host.innerHTML = "";
+    host.dataset.googleLabel = isRegister ? "التسجيل باستخدام Google" : "تسجيل الدخول باستخدام Google";
     window.google.accounts.id.renderButton(host, {
       type: "standard",
-      theme: isDark ? "filled_black" : "outline",
+      theme: "filled_black",
       size: "large",
       text: buttonText,
       shape: "pill",
