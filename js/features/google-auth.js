@@ -43,7 +43,8 @@ window.CourseHub.features.googleAuth = (() => {
       type: "standard",
       theme: isDark ? "filled_black" : "outline",
       size: "large",
-      text: isRegister ? "signup_with" : "signin_with",
+      // Keep the provider label compact so it fits when mobile browsers are zoomed in.
+      text: isRegister ? "signup" : "signin",
       shape: "pill",
       logo_alignment: "left",
       locale: "ar",

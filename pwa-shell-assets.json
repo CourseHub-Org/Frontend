@@ -50,7 +50,7 @@
   "js/features/home.js?v=home-seasonal-cleanup-1",
   "js/features/login.js?v=password-visibility-1",
   "js/features/register.js?v=register-level-specialization-1",
-  "js/features/google-auth.js?v=google-button-stable-3",
+  "js/features/google-auth.js?v=google-button-compact-20261228",
   "js/features/auth.js?v=shared-dialogs-1",
   "js/pdf-preview.js?v=pdf-resume-refresh-1",
   "js/feedback.js?v=semantic-action-colors-1",
