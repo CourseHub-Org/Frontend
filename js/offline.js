@@ -1,6 +1,8 @@
 window.CourseHub = window.CourseHub || {};
 window.CourseHub.offline = (() => {
   const local = window.CourseHubOfflineStore;
+  let savedCount = 0;
+  let updateSequence = 0;
   async function prepare() {
     if (!("serviceWorker" in navigator) || !("indexedDB" in window)) {
       throw new Error("الحفظ أوفلاين مش متاح في المتصفح ده.");
@@ -61,27 +63,49 @@ window.CourseHub.offline = (() => {
       await updateButtons();
     }
   }
-  async function updateButtons() {
-    const buttons = document.querySelectorAll("[data-offline-id]");
-    if (!buttons.length) return;
-    const owner = local.owner();
-    const keys = window.CourseHub.store.getCurrentUser() ? await local.keys().catch(() => []) : [];
-    if (owner !== local.owner()) return;
-    const saved = new Set(keys.map(key => String(key).slice(owner.length + 1)));
-    buttons.forEach(button => {
-      const exists = saved.has(button.dataset.offlineId);
-      if (button.hasAttribute("data-offline-icon")) {
-        const label = exists ? "فتح المحفوظ أوفلاين" : "حفظ أوفلاين";
-        button.innerHTML = window.CourseHub.utils.icon(exists ? "bookmark" : "bookmark_add");
-        button.dataset.tooltip = label;
-        button.removeAttribute("title");
-        button.setAttribute("aria-label", label);
-        return;
-      }
-      button.innerHTML = window.CourseHub.utils.icon(exists ? "bookmark" : "bookmark_add") +
-        (exists ? " فتح المحفوظ أوفلاين" : " حفظ أوفلاين");
+  function count() {
+    return savedCount;
+  }
+  function updateNavCounts(total) {
+    savedCount = Math.max(0, Number(total) || 0);
+    document.querySelectorAll("[data-offline-count]").forEach(node => {
+      node.textContent = String(savedCount);
     });
   }
+  function applyButtonState(button, exists) {
+    if (button.hasAttribute("data-offline-icon")) {
+      const label = exists ? "هذا الملف محفوظ بالفعل" : "حفظ في ملفاتي أوفلاين";
+      button.innerHTML = window.CourseHub.utils.icon(exists ? "bookmark_added" : "bookmark_add");
+      button.classList.toggle("is-saved", exists);
+      button.dataset.tooltip = exists ? "هذا الملف محفوظ بالفعل في ملفاتي أوفلاين" : label;
+      button.setAttribute("aria-label", label);
+      button.setAttribute("aria-pressed", String(exists));
+      button.removeAttribute("title");
+      return;
+    }
+    button.innerHTML = window.CourseHub.utils.icon(exists ? "bookmark_added" : "bookmark_add") +
+      (exists ? " فتح في ملفاتي أوفلاين" : " حفظ في ملفاتي أوفلاين");
+    button.classList.toggle("is-saved", exists);
+    button.setAttribute("aria-pressed", String(exists));
+  }
+  async function updateButtons() {
+    const sequence = ++updateSequence;
+    const owner = local.owner();
+    const canRead = Boolean(window.CourseHub.store.getCurrentUser()) && local.hasOwner();
+    const keys = canRead ? await local.keys().catch(() => []) : [];
+    if (sequence !== updateSequence || owner !== local.owner()) return;
+    const saved = new Set(keys.map(key => String(key).slice(owner.length + 1)));
+    updateNavCounts(saved.size);
+    document.querySelectorAll("[data-offline-id]").forEach(button => {
+      applyButtonState(button, saved.has(String(button.dataset.offlineId)));
+    });
+  }
+  window.addEventListener("pageshow", () => { void updateButtons(); });
+  window.addEventListener("focus", () => { void updateButtons(); });
+  window.addEventListener("coursehub:accountchange", () => { void updateButtons(); });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") void updateButtons();
+  });
   // Refresh an existing offline shell when the site is opened online.
   if ("serviceWorker" in navigator && navigator.onLine) {
     navigator.serviceWorker.getRegistration().then(reg => reg?.update()).catch(() => {});
@@ -100,6 +124,7 @@ window.CourseHub.offline = (() => {
       pendingRequestId: resource.pendingRequestId,
       academicYear: resource.academicYear, description: resource.description || "",
       fileName: file.name || resource.fileName || "file.pdf", contentType: file.type, blob: file, savedAt: new Date().toISOString() });
+    await updateButtons();
   }
   async function rememberUpload(file, response, details) {
     if (response?.requestId) {
@@ -125,5 +150,5 @@ window.CourseHub.offline = (() => {
     await saveOwnUpload(content, { id: resource.id, title: resource.title,
       subject: resource.subject?.name || "", fileName: resource.fileName });
   }
-  return { save, updateButtons, saveOwnUpload, rememberUpload, rememberViewed };
+  return { save, count, updateButtons, saveOwnUpload, rememberUpload, rememberViewed };
 })();

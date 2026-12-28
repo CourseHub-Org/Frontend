@@ -210,7 +210,7 @@ window.CourseHub.features.resources = (() => {
           </div></div>
           ${resource.description ? `<p class="file-hero-card__description">${e(resource.description)}</p>` : ""}
           <div class="file-hero-card__action-bar"><div class="file-hero-card__primary-actions">
-            ${resource.externalUrl ? `<a class="btn" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Google Drive</a>` : `<button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل الملف</button><button class="btn2 btn2--success" data-offline-id="${e(resource.id)}" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")} حفظ أوفلاين</button>`}
+            ${resource.externalUrl ? `<a class="btn" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Google Drive</a>` : `<button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل الملف</button><button class="btn2 offline-save-button" data-offline-id="${e(resource.id)}" aria-pressed="false" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")} حفظ في ملفاتي أوفلاين</button>`}
           </div><div class="file-hero-card__secondary-actions">
             <button type="button" class="btn2" data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}" onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("report")} إبلاغ</button>
           </div></div>
@@ -560,7 +560,7 @@ window.CourseHub.features.resources = (() => {
               <h3 class="resource-title font-bold" title="${e(resource.title)}" aria-label="${e(resource.title)}">${e(displayTitle)}</h3>
             </div>
             <div class="resource-card__quick">
-              ${resource.externalUrl ? "" : `<button type="button" class="resource-icon-button" data-offline-icon data-offline-id="${e(resource.id)}" data-tooltip="حفظ أوفلاين" aria-label="حفظ أوفلاين" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")}</button>`}
+              ${resource.externalUrl ? "" : `<button type="button" class="resource-icon-button resource-offline-button" data-offline-icon data-offline-id="${e(resource.id)}" data-tooltip="حفظ في ملفاتي أوفلاين" aria-label="حفظ في ملفاتي أوفلاين" aria-pressed="false" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")}</button>`}
               <div class="resource-like" data-tooltip="لايك · 0">
                 ${isOwner ? `<span class="resource-icon-button resource-like__readonly" aria-hidden="true">${icon("favorite")}</span>` :
                   `<button type="button" class="resource-icon-button card-feedback-like" data-card-like aria-pressed="false" aria-label="لايك">${icon("favorite")}</button>`}
