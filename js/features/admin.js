@@ -58,18 +58,6 @@ window.CourseHub.features.admin = (() => {
     utils.refresh();
   }
 
-  function restoreSearchFocus(selector, value) {
-    const prior = document.querySelector(selector);
-    const cursor = prior?.selectionStart ?? String(value).length;
-    utils.refresh();
-    requestAnimationFrame(() => {
-      const next = document.querySelector(selector);
-      if (!next) return;
-      next.focus();
-      try { next.setSelectionRange(cursor, cursor); } catch (_) {}
-    });
-  }
-
   async function loadAnalytics() {
     if (analyticsLoading) return;
     analyticsLoading = true;
@@ -311,10 +299,35 @@ window.CourseHub.features.admin = (() => {
     `;
   }
 
-  function renderSubjects() {
+  function subjectsResultsHtml() {
     const list = store.getState().subjects;
     const matchingSubjects = list.filter((subject) => !adminSubjectQuery || String(subject.name || "").toLocaleLowerCase().includes(adminSubjectQuery));
     const page = paginateAdminData(matchingSubjects, "subjects");
+
+    return `
+      <table class="admin-table admin-table--mobile-cards w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
+        <th class="py-2">المادة</th><th>الكود</th><th>التخصص</th><th>السنة/الفصل</th><th>إجراءات</th></tr></thead><tbody>
+        ${page.items.map((subject) => {
+          const sp = store.getSpecializationById(subject.specializations?.[0]?.specializationId);
+          return `
+            <tr class="border-b border-ov/60 admin-subject-row" data-subject-name="${e(subject.name)}">
+              <td data-label="المادة" class="py-2 font-semibold">${e(subject.name)}</td>
+              <td data-label="الكود" class="mono">${e(subject.code)}</td>
+              <td data-label="التخصص">${e(sp?.code || "—")}</td>
+              <td data-label="السنة / الفصل">${e(store.subjectYear(subject))} / ${e(store.subjectTerm(subject))}</td>
+              <td data-label="إجراءات" class="py-2"><div class="admin-row-actions">
+                <button class="btn2 btn2--edit !px-2 !py-1" onclick="App.editSubject('${subject.id}')">تعديل</button>
+                <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.confirmDelete('subject','${subject.id}',this)">حذف</button>
+              </div></td>
+            </tr>`;
+        }).join("")}
+        <tr class="admin-table-empty-row"><td colspan="5"><p id="admin-subject-search-empty" class="text-center text-mu py-4" ${matchingSubjects.length ? "hidden" : ""}>لا توجد مادة بهذا الاسم.</p></td></tr>
+      </tbody></table>
+      ${renderAdminDataPagination("subjects", page)}
+    `;
+  }
+
+  function renderSubjects() {
     const specializationOptions = ui.optionsHtml(
       [
         ["", "اختر التخصص"],
@@ -330,25 +343,7 @@ window.CourseHub.features.admin = (() => {
             البحث باسم المادة
             <input id="admin-subject-name-search" class="input" type="search" value="${e(adminSubjectQuery)}" placeholder="اكتب اسم المادة" oninput="App.filterAdminSubjectsByName(this.value)">
           </label>
-          <table class="admin-table admin-table--mobile-cards w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
-            <th class="py-2">المادة</th><th>الكود</th><th>التخصص</th><th>السنة/الفصل</th><th>إجراءات</th></tr></thead><tbody>
-            ${page.items.map((subject) => {
-              const sp = store.getSpecializationById(subject.specializations?.[0]?.specializationId);
-              return `
-                <tr class="border-b border-ov/60 admin-subject-row" data-subject-name="${e(subject.name)}">
-                  <td data-label="المادة" class="py-2 font-semibold">${e(subject.name)}</td>
-                  <td data-label="الكود" class="mono">${e(subject.code)}</td>
-                  <td data-label="التخصص">${e(sp?.code || "—")}</td>
-                  <td data-label="السنة / الفصل">${e(store.subjectYear(subject))} / ${e(store.subjectTerm(subject))}</td>
-                  <td data-label="إجراءات" class="py-2"><div class="admin-row-actions">
-                    <button class="btn2 btn2--edit !px-2 !py-1" onclick="App.editSubject('${subject.id}')">تعديل</button>
-                    <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.confirmDelete('subject','${subject.id}',this)">حذف</button>
-                  </div></td>
-                </tr>`;
-            }).join("")}
-        <tr class="admin-table-empty-row"><td colspan="5"><p id="admin-subject-search-empty" class="text-center text-mu py-4" ${matchingSubjects.length ? "hidden" : ""}>لا توجد مادة بهذا الاسم.</p></td></tr>
-          </tbody></table>
-          ${renderAdminDataPagination("subjects", page)}
+          <div id="admin-subjects-results">${subjectsResultsHtml()}</div>
         </div>
 
         <form class="card h-fit" onsubmit="App.submitSubject(event)">
@@ -413,6 +408,39 @@ window.CourseHub.features.admin = (() => {
       : store.getState().resources;
   }
 
+  function studentsResultsHtml() {
+    const rows = store.getState().adminStudents || [];
+    const matchingRows = rows.filter((student) => !adminStudentQuery || String(student.studentCode || "").replace(/\s/g, "").includes(adminStudentQuery));
+    const page = paginateAdminData(matchingRows, "students");
+
+    return `
+      <div class="admin-students-list" dir="rtl">
+        <div class="admin-student-grid admin-students-header text-mu">
+          <span>الطالب</span><span>الكود</span><span>سنة الالتحاق</span><span>المستوى</span>
+          <span>التخصص</span><span>ملفات مرفوعة</span><span>الحساب</span><span>${store.isCohortAdmin() ? "إجراء" : "إجراءات"}</span>
+        </div>
+        ${page.items.map((student) => `
+        <div class="admin-student-grid admin-student-row" data-student-code="${e(student.studentCode)}">
+            <span class="student-name-cell" data-label="الطالب"><a class="text-p underline" href="#profile/${encodeURIComponent(student.id)}" title="${e(student.fullName)}">${e(student.fullName)}</a><small title="${e(student.email)}">${e(student.email)}</small></span>
+            <span class="mono student-code-cell" data-label="الكود" dir="ltr">${e(student.studentCode)}</span>
+            <span class="mono student-year-cell" data-label="سنة الالتحاق">${e(student.enrollmentYear)}</span>
+            <span class="student-level-cell" data-label="المستوى">${student.suggestedLevel ? `Year ${e(student.suggestedLevel)}` : "—"}</span>
+            <span class="student-specialization-cell" data-label="التخصص">${e(student.specialization?.name || "—")}</span>
+            <span class="mono student-files-cell" data-label="الملفات المرفوعة">${e(student.uploadedFileCount)}</span>
+            <span class="student-status-cell ${student.isBanned ? "is-banned" : student.isActive ? "is-active" : "is-paused"}" data-label="الحساب">${student.isBanned ? "محظور" : student.isActive ? "نشط" : "موقوف"}</span>
+            <span class="student-action-cell" data-label="إجراءات">
+              ${store.isSystemAdmin() ? `<button type="button" class="btn2 admin-student-action-btn ${student.isBanned ? "btn2--success" : "btn2--danger"}" onclick="App.setManagedStudentBan('${e(student.id)}',${!student.isBanned},this)">${utils.icon(student.isBanned ? "lock_open" : "block")}<span>${student.isBanned ? "رفع الحظر" : student.hasKnownIp ? "حظر الحساب وIP" : "حظر الحساب"}</span></button>` : ""}
+              <button type="button" class="btn2 admin-student-action-btn ${student.isActive ? "btn2--danger" : "btn2--success"}" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${utils.icon(student.isActive ? "pause_circle" : "play_circle")}<span>${student.isActive ? "إيقاف" : "تفعيل"}</span></button>
+              ${!store.isCohortAdmin() ? `<button type="button" class="btn2 btn2--edit admin-student-action-btn" onclick="App.promoteStudentToCohortAdmin('${e(student.studentCode)}',this)">${utils.icon("admin_panel_settings")}<span>ترقية</span></button>
+              <button type="button" class="btn2 btn2--danger admin-student-action-btn" onclick="App.deleteManagedStudent('${e(student.id)}',this)">${utils.icon("delete_forever")}<span>حذف نهائي</span></button>` : ""}
+            </span>
+          </div>`).join("")}
+        <p id="admin-student-search-empty" class="text-center text-mu py-5" ${matchingRows.length ? "hidden" : ""}>لا يوجد طالب بهذا الكود.</p>
+      </div>
+      ${renderAdminDataPagination("students", page)}
+    `;
+  }
+
   function renderStudents() {
     const rows = store.getState().adminStudents || [];
     if (studentsLoadError) {
@@ -423,52 +451,27 @@ window.CourseHub.features.admin = (() => {
       return `<div class="card text-center py-8 text-mu">جارٍ تحميل طلاب الدفعة…</div>`;
     }
     if (!rows.length) return `<div class="card text-center py-8 text-mu"><strong class="block text-2xl text-p mb-1">0</strong>إجمالي الطلاب المسجلين في هذه الدفعة</div>`;
-    const matchingRows = rows.filter((student) => !adminStudentQuery || String(student.studentCode || "").replace(/\s/g, "").includes(adminStudentQuery));
-    const page = paginateAdminData(matchingRows, "students");
 
     return `
       <label class="card grid gap-2 mb-3 text-sm font-semibold" for="admin-student-code-search">
         <span class="flex items-center justify-between gap-3"><span>البحث بكود الطالب</span><span class="admin-student-total">إجمالي الطلاب المسجلين: <b>${utils.formatNumber(rows.length)}</b></span></span>
         <input id="admin-student-code-search" class="input" type="search" inputmode="numeric" dir="ltr" value="${e(adminStudentQuery)}" placeholder="اكتب الكود الجامعي" oninput="App.filterManagedStudentsByCode(this.value)">
       </label>
-      <div class="card admin-student-table-holder">
-        <div class="admin-students-list" dir="rtl">
-          <div class="admin-student-grid admin-students-header text-mu">
-            <span>الطالب</span><span>الكود</span><span>سنة الالتحاق</span><span>المستوى</span>
-            <span>التخصص</span><span>ملفات مرفوعة</span><span>الحساب</span><span>${store.isCohortAdmin() ? "إجراء" : "إجراءات"}</span>
-          </div>
-          ${page.items.map((student) => `
-          <div class="admin-student-grid admin-student-row" data-student-code="${e(student.studentCode)}">
-              <span class="student-name-cell" data-label="الطالب"><a class="text-p underline" href="#profile/${encodeURIComponent(student.id)}" title="${e(student.fullName)}">${e(student.fullName)}</a><small title="${e(student.email)}">${e(student.email)}</small></span>
-              <span class="mono student-code-cell" data-label="الكود" dir="ltr">${e(student.studentCode)}</span>
-              <span class="mono student-year-cell" data-label="سنة الالتحاق">${e(student.enrollmentYear)}</span>
-              <span class="student-level-cell" data-label="المستوى">${student.suggestedLevel ? `Year ${e(student.suggestedLevel)}` : "—"}</span>
-              <span class="student-specialization-cell" data-label="التخصص">${e(student.specialization?.name || "—")}</span>
-              <span class="mono student-files-cell" data-label="الملفات المرفوعة">${e(student.uploadedFileCount)}</span>
-              <span class="student-status-cell ${student.isBanned ? "is-banned" : student.isActive ? "is-active" : "is-paused"}" data-label="الحساب">${student.isBanned ? "محظور" : student.isActive ? "نشط" : "موقوف"}</span>
-              <span class="student-action-cell" data-label="إجراءات">
-                ${store.isSystemAdmin() ? `<button type="button" class="btn2 admin-student-action-btn ${student.isBanned ? "btn2--success" : "btn2--danger"}" onclick="App.setManagedStudentBan('${e(student.id)}',${!student.isBanned},this)">${utils.icon(student.isBanned ? "lock_open" : "block")}<span>${student.isBanned ? "رفع الحظر" : student.hasKnownIp ? "حظر الحساب وIP" : "حظر الحساب"}</span></button>` : ""}
-                <button type="button" class="btn2 admin-student-action-btn ${student.isActive ? "btn2--danger" : "btn2--success"}" onclick="App.setManagedStudentActive('${e(student.id)}',${!student.isActive},this)">${utils.icon(student.isActive ? "pause_circle" : "play_circle")}<span>${student.isActive ? "إيقاف" : "تفعيل"}</span></button>
-                ${!store.isCohortAdmin() ? `<button type="button" class="btn2 btn2--edit admin-student-action-btn" onclick="App.promoteStudentToCohortAdmin('${e(student.studentCode)}',this)">${utils.icon("admin_panel_settings")}<span>ترقية</span></button>
-                <button type="button" class="btn2 btn2--danger admin-student-action-btn" onclick="App.deleteManagedStudent('${e(student.id)}',this)">${utils.icon("delete_forever")}<span>حذف نهائي</span></button>` : ""}
-              </span>
-            </div>`).join("")}
-          <p id="admin-student-search-empty" class="text-center text-mu py-5" ${matchingRows.length ? "hidden" : ""}>لا يوجد طالب بهذا الكود.</p>
-        </div>
-        ${renderAdminDataPagination("students", page)}
-      </div>`;
+      <div id="admin-students-results" class="card admin-student-table-holder">${studentsResultsHtml()}</div>`;
   }
 
   function filterManagedStudentsByCode(value) {
     adminStudentQuery = String(value || "").replace(/\s/g, "");
     adminDataPages.students = 1;
-    restoreSearchFocus("#admin-student-code-search", value);
+    const results = document.getElementById("admin-students-results");
+    if (results) results.innerHTML = studentsResultsHtml();
   }
 
   function filterAdminSubjectsByName(value) {
     adminSubjectQuery = String(value || "").trim().toLocaleLowerCase();
     adminDataPages.subjects = 1;
-    restoreSearchFocus("#admin-subject-name-search", value);
+    const results = document.getElementById("admin-subjects-results");
+    if (results) results.innerHTML = subjectsResultsHtml();
   }
 
   async function promoteStudentToCohortAdmin(studentCode, button) {
@@ -489,11 +492,41 @@ window.CourseHub.features.admin = (() => {
     }
   }
 
+  function cohortAdminsResultsHtml() {
+    const matchingCohortAdmins = cohortAdmins.filter((admin) => !cohortAdminQuery || String(admin.studentCode || "").replace(/\s/g, "").includes(cohortAdminQuery));
+    const cohortAdminPage = paginateAdminData(matchingCohortAdmins, "cohortAdmins");
+
+    return `
+      <div class="grid gap-2">
+        ${cohortAdminPage.items.map((admin) => {
+          const isSuperAdmin = admin.adminScope === "System";
+          const isCurrentUser = String(admin.id) === String(store.getCurrentUser()?.id);
+          return `
+          <article class="cohort-admin-card cohort-admin-search-row" data-admin-code="${e(admin.studentCode || "")}">
+            <div class="flex justify-between items-start gap-2"><a class="text-p underline" href="#profile/${encodeURIComponent(admin.id)}">${e(admin.fullName)}</a><span class="tag">${isSuperAdmin ? "Super Admin" : "أدمن دفعة"}</span></div>
+            <div class="text-xs text-mu mt-1" dir="ltr">${e(admin.email)}</div>
+            <div class="cohort-admin-meta">
+              <span>الكود: <b dir="ltr">${e(admin.studentCode || "—")}</b></span>
+              <span>سنة الالتحاق: <b>${e(admin.enrollmentYear || "—")}</b></span>
+              <span>التخصص: <b>${e(admin.specialization?.name || "—")}</b></span>
+            </div>
+            ${isCurrentUser ? `<p class="text-xs text-mu mt-3">لا يمكنك تغيير صلاحيات حسابك من هنا.</p>` : `<div class="mt-3 flex flex-wrap gap-2">
+              ${isSuperAdmin
+                ? `<button class="btn2 btn2--danger !px-2 !py-1" type="button" onclick="App.demoteSystemAdminToCohortAdmin('${e(admin.id)}',this)">إرجاع لـ Cohort Admin</button>`
+                : `<button class="btn2 !px-2 !py-1" type="button" onclick="App.promoteCohortAdminToSystemAdmin('${e(admin.id)}',this)">ترقية لـ Super Admin</button>
+                   <button class="btn2 btn2--danger !px-2 !py-1" type="button" onclick="App.demoteCohortAdmin('${e(admin.id)}',this)">إزالة ترقية الأدمن</button>`}
+            </div>`}
+          </article>`;
+        }).join("")}
+        ${cohortAdmins.length && !matchingCohortAdmins.length ? `<p id="cohort-admin-search-empty" class="text-center text-mu py-4">لا يوجد أدمن بهذا الكود.</p>` : ""}
+      </div>
+      ${renderAdminDataPagination("cohortAdmins", cohortAdminPage)}
+    `;
+  }
+
   function renderCohortAdminForm() {
     const thisYear = new Date().getFullYear();
     if (!cohortAdminsLoaded && !cohortAdminsLoading && !cohortAdminsError) loadCohortAdmins();
-    const matchingCohortAdmins = cohortAdmins.filter((admin) => !cohortAdminQuery || String(admin.studentCode || "").replace(/\s/g, "").includes(cohortAdminQuery));
-    const cohortAdminPage = paginateAdminData(matchingCohortAdmins, "cohortAdmins");
     const specializations = ui.optionsHtml(
       [["", "اختر التخصص"], ...store.getUniqueSpecializations()
         .filter((item) => item.isActive !== false)
@@ -513,30 +546,7 @@ window.CourseHub.features.admin = (() => {
           ${cohortAdmins.length ? `<label class="grid gap-2 mb-3 text-sm font-semibold">ابحث بكود أدمن الدفعة
             <input id="cohort-admin-code-search" class="input" type="search" inputmode="numeric" dir="ltr" value="${e(cohortAdminQuery)}" placeholder="اكتب الكود الجامعي" oninput="App.filterCohortAdminsByCode(this.value)">
           </label>` : ""}
-          <div class="grid gap-2">
-            ${cohortAdminPage.items.map((admin) => {
-              const isSuperAdmin = admin.adminScope === "System";
-              const isCurrentUser = String(admin.id) === String(store.getCurrentUser()?.id);
-              return `
-              <article class="cohort-admin-card cohort-admin-search-row" data-admin-code="${e(admin.studentCode || "")}">
-                <div class="flex justify-between items-start gap-2"><a class="text-p underline" href="#profile/${encodeURIComponent(admin.id)}">${e(admin.fullName)}</a><span class="tag">${isSuperAdmin ? "Super Admin" : "أدمن دفعة"}</span></div>
-                <div class="text-xs text-mu mt-1" dir="ltr">${e(admin.email)}</div>
-                <div class="cohort-admin-meta">
-                  <span>الكود: <b dir="ltr">${e(admin.studentCode || "—")}</b></span>
-                  <span>سنة الالتحاق: <b>${e(admin.enrollmentYear || "—")}</b></span>
-                  <span>التخصص: <b>${e(admin.specialization?.name || "—")}</b></span>
-                </div>
-                ${isCurrentUser ? `<p class="text-xs text-mu mt-3">لا يمكنك تغيير صلاحيات حسابك من هنا.</p>` : `<div class="mt-3 flex flex-wrap gap-2">
-                  ${isSuperAdmin
-                    ? `<button class="btn2 btn2--danger !px-2 !py-1" type="button" onclick="App.demoteSystemAdminToCohortAdmin('${e(admin.id)}',this)">إرجاع لـ Cohort Admin</button>`
-                    : `<button class="btn2 !px-2 !py-1" type="button" onclick="App.promoteCohortAdminToSystemAdmin('${e(admin.id)}',this)">ترقية لـ Super Admin</button>
-                       <button class="btn2 btn2--danger !px-2 !py-1" type="button" onclick="App.demoteCohortAdmin('${e(admin.id)}',this)">إزالة ترقية الأدمن</button>`}
-                </div>`}
-              </article>`;
-            }).join("")}
-            ${cohortAdmins.length && !matchingCohortAdmins.length ? `<p id="cohort-admin-search-empty" class="text-center text-mu py-4">لا يوجد أدمن بهذا الكود.</p>` : ""}
-          </div>
-          ${renderAdminDataPagination("cohortAdmins", cohortAdminPage)}
+          <div id="cohort-admins-results">${cohortAdminsResultsHtml()}</div>
         </section>
 
         <form class="card cohort-admin-form" onsubmit="App.submitCohortAdmin(event)" dir="rtl">
@@ -636,7 +646,8 @@ window.CourseHub.features.admin = (() => {
   function filterCohortAdminsByCode(value) {
     cohortAdminQuery = String(value || "").replace(/\s/g, "");
     adminDataPages.cohortAdmins = 1;
-    restoreSearchFocus("#cohort-admin-code-search", value);
+    const results = document.getElementById("cohort-admins-results");
+    if (results) results.innerHTML = cohortAdminsResultsHtml();
   }
 
   function getAllowedAdminTabKeys() {
