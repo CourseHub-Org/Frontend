@@ -585,7 +585,7 @@ window.CourseHub.features.admin = (() => {
       <form class="grid gap-3" onsubmit="App.broadcastReleaseAnnouncement(event)">
         <label>المستلمين<select class="input" name="audience" required><option value="students">الطلاب</option><option value="admins">الأدمنز</option></select></label>
         <label>عنوان الإشعار<input class="input" name="title" required maxlength="150" placeholder="نزل تحديث جديد لـ CourseHub"></label>
-        <label>الجديد في الإصدار<textarea class="input" name="message" required maxlength="500" rows="4" placeholder="اكتب أهم التغييرات للمستلمين"></textarea></label>
+        <label>الجديد في الإصدار<textarea class="input" name="message" required maxlength="500" rows="6" placeholder="اكتب كل نقطة في سطر لوحدها، وابدأها بـ - أو •. مثال:\n- ملاحظاتك بتتحفظ على جهازك\n- تقدر تستخدمها من غير إنترنت"></textarea><small class="text-mu">ابدأ كل نقطة بـ - أو • عشان تظهر مرتبة تحت بعض في الإشعار.</small></label>
         <label>رابط داخلي اختياري<input class="input" name="link" maxlength="300" placeholder="#home"></label>
         <div><button class="btn" type="submit">${utils.icon("notifications_active")} إرسال الإشعار</button></div>
       </form>

@@ -16,6 +16,54 @@ window.CourseHub.features.notifications = (() => {
     });
   }
 
+  function formatMessage(message) {
+    const text = String(message || "").replace(/\r\n?/g, "\n").trim();
+    if (!text) return { html: "", expandable: false };
+    let lines = text.split("\n");
+    if (lines.length === 1 && (text.match(/(?:^|\s)-\s+/g) || []).length > 1) {
+      lines = text.replace(/^\s*-\s*/, "").split(/\s+-\s+/).map((line) => `- ${line}`);
+    }
+
+    const blocks = [];
+    let listType = "";
+    let listItems = [];
+    let listStart = 1;
+    const flushList = () => {
+      if (!listItems.length) return;
+      const tag = listType === "ordered" ? "ol" : "ul";
+      const start = listType === "ordered" && listStart !== 1 ? ` start="${listStart}"` : "";
+      blocks.push(`<${tag}${start}>${listItems.map((item) => `<li dir="auto">${e(item)}</li>`).join("")}</${tag}>`);
+      listType = "";
+      listItems = [];
+      listStart = 1;
+    };
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line) {
+        flushList();
+        blocks.push('<p class="notification-item__spacer" aria-hidden="true"></p>');
+        continue;
+      }
+      const bullet = line.match(/^(?:[-*•●◦▪])\s+(.+)$/);
+      const ordered = line.match(/^(\d+)[.)]\s+(.+)$/);
+      if (bullet || ordered) {
+        const nextType = bullet ? "unordered" : "ordered";
+        if (listType !== nextType) flushList();
+        if (!listType) {
+          listType = nextType;
+          listStart = ordered ? Number(ordered[1]) : 1;
+        }
+        listItems.push(bullet ? bullet[1] : ordered[2]);
+        continue;
+      }
+      flushList();
+      blocks.push(`<p dir="auto">${e(line)}</p>`);
+    }
+    flushList();
+    return { html: blocks.join(""), expandable: text.length > 220 || lines.length > 4 };
+  }
+
   async function refreshSummary() {
     if (!store.getCurrentUser()?.id || store.isGuest()) {
       unreadCount = 0;
@@ -40,17 +88,18 @@ window.CourseHub.features.notifications = (() => {
       unreadCount = Number(data.unreadCount || 0);
       paintBadge();
       if (!host.isConnected) return;
+      const messageBlocks = (data.items || []).map((item) => formatMessage(item.message));
       host.innerHTML = `
         <header class="notification-center__header">
           <div><h1 class="text-2xl font-bold">\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a</h1><p class="text-mu mt-1">\u0622\u062e\u0631 \u0627\u0644\u062a\u062d\u062f\u064a\u062b\u0627\u062a \u0627\u0644\u0645\u0647\u0645\u0629 \u0644\u062d\u0633\u0627\u0628\u0643.</p></div>
           ${unreadCount ? `<button type="button" class="btn2" data-mark-all>\u0627\u0639\u0644\u0645 \u0643\u0644\u0647\u0627 \u0645\u0642\u0631\u0648\u0621\u0629</button>` : ""}
         </header>
-        ${data.items?.length ? `<div class="notification-center__list">${data.items.map((item) => `
+        ${data.items?.length ? `<div class="notification-center__list">${data.items.map((item, index) => `
           <article class="notification-item ${item.readAtUtc ? "" : "is-unread"}">
             <span class="notification-item__icon" aria-hidden="true">${icon(item.kind === "Release" ? "system_update" : item.kind === "ResourceFeedback" ? "favorite" : item.kind === "ResourceQuestion" ? "help" : item.kind === "QuestionAnswer" ? "forum" : item.kind === "ResourceReport" ? "report" : "task_alt")}</span>
             <div class="notification-item__body">
               <div class="flex flex-wrap items-center gap-2"><h2 class="font-bold">${e(item.title)}</h2>${item.readAtUtc ? "" : `<span class="tag tag--blue">\u062c\u062f\u064a\u062f</span>`}</div>
-              <p class="text-mu mt-1">${e(item.message)}</p>
+              <div class="notification-item__message-wrap mt-1"><div class="notification-item__message ${messageBlocks[index].expandable ? "is-collapsed" : ""}">${messageBlocks[index].html}</div>${messageBlocks[index].expandable ? `<button type="button" class="notification-item__read-more" aria-expanded="false">\u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0645\u0632\u064a\u062f</button>` : ""}</div>
               ${item.actorName ? `<p class="text-xs text-mu mt-2">\u0645\u0646: ${item.actorId ? `<a class="text-p underline" href="#profile/${encodeURIComponent(item.actorId)}">${e(item.actorName)}</a>` : e(item.actorName)}</p>` : ""}
               <time class="notification-item__time" datetime="${e(item.createdAtUtc)}">${e(new Date(item.createdAtUtc).toLocaleString("ar-EG"))}</time>
             </div>
@@ -66,6 +115,14 @@ window.CourseHub.features.notifications = (() => {
         const id = event.currentTarget.dataset.notificationOpen;
         try { await api.markNotificationRead(id); } catch (_) {}
         await refreshSummary();
+      }));
+      host.querySelectorAll(".notification-item__read-more").forEach((button) => button.addEventListener("click", (event) => {
+        const control = event.currentTarget;
+        const message = control.closest(".notification-item__message-wrap")?.querySelector(".notification-item__message");
+        const expanded = control.getAttribute("aria-expanded") !== "true";
+        message?.classList.toggle("is-collapsed", !expanded);
+        control.setAttribute("aria-expanded", String(expanded));
+        control.textContent = expanded ? "\u0639\u0631\u0636 \u0623\u0642\u0644" : "\u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0645\u0632\u064a\u062f";
       }));
       host.querySelectorAll("[data-page]").forEach((button) => button.addEventListener("click", () => loadPage(host, Number(button.dataset.page))));
     } catch (error) {
