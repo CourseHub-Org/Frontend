@@ -274,11 +274,21 @@
 
 .hero-art {
   display: block;
-  width: 11rem;
-  transform: translateX(-12px);
+  width: 9rem;
+  justify-self: center;
   max-width: 100%;
   flex-shrink: 1;
   filter: drop-shadow(0 20px 30px rgba(8, 174, 226, 0.24));
+}
+
+@media (min-width: 1100px) {
+  .hero__visual {
+    display: grid;
+    grid-template-columns: minmax(0, 16.5rem) minmax(0, 1fr);
+    gap: 0.75rem;
+  }
+  /* Center between the stats edge and the outer edge of the hero. */
+  .hero-art { transform: translateX(-1.125rem); }
 }
 
 .hero-art svg {
@@ -356,7 +366,7 @@
     grid-column: 2;
     grid-row: 1;
     justify-self: center;
-    width: min(100%, 8rem);
+    width: min(100%, 7rem);
   }
 }
 
