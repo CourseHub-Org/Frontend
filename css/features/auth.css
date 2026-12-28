@@ -35,6 +35,7 @@
   box-shadow: none;
 }
 .google-signin-button {
+  position: relative;
   display: flex;
   box-sizing: border-box;
   align-items: center;
@@ -52,7 +53,48 @@
   box-shadow: none;
 }
 .google-signin-button[hidden] { display: none; }
-.google-signin-button iframe { display: block; width: 100% !important; max-width: 100% !important; border-radius: 999px; }
+.google-signin-button iframe {
+  display: block;
+  width: 100% !important;
+  max-width: 100% !important;
+  border-radius: 999px;
+  opacity: 0;
+}
+.google-signin-button:has(iframe)::before {
+  content: attr(data-google-label);
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: #0759c7;
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  pointer-events: none;
+}
+.google-signin-button:hover::before {
+  background: #064ba7;
+}
+.google-signin-button:focus-within {
+  outline: 2px solid #38bdf8;
+  outline-offset: 3px;
+}
+.google-signin-button:has(iframe)::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 12px;
+  top: 50%;
+  width: 32px;
+  height: 32px;
+  transform: translateY(-50%);
+  border-radius: 50%;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%230759c7' d='M43.61 24.46c0-1.36-.12-2.66-.35-3.92H24v7.42h11.1a9.5 9.5 0 0 1-4.12 6.23v5.19h6.65c3.89-3.58 5.98-8.86 5.98-14.92zM24 44c5.55 0 10.2-1.84 13.6-4.98l-6.65-5.19c-1.84 1.23-4.18 1.96-6.95 1.96-5.36 0-9.91-3.62-11.54-8.49H5.62v5.34A20.5 20.5 0 0 0 24 44zM12.46 27.3a12.3 12.3 0 0 1 0-7.6v-5.34H5.62a20.5 20.5 0 0 0 0 18.28l6.84-5.34zM24 11.21c3.03 0 5.74 1.04 7.88 3.09l5.9-5.9C34.19 5.05 29.55 4 24 4A20.5 20.5 0 0 0 5.62 14.36l6.84 5.34c1.63-4.87 6.18-8.49 11.54-8.49z'/%3E%3C/svg%3E") center / 20px 20px no-repeat;
+  pointer-events: none;
+  background-color: #c9e2ff;
+}
 @media (max-width: 480px) {
   .google-signin-shell { width: 100%; }
 }
