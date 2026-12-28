@@ -541,6 +541,15 @@
   white-space: nowrap;
 }
 
+.pdf-preview__refresh {
+  min-height: 2.1rem;
+  padding: .3rem .6rem;
+  border-color: color-mix(in srgb, var(--color-primary) 25%, var(--color-outline));
+  color: var(--color-primary);
+  font-size: .72rem;
+  white-space: nowrap;
+}
+
 .pdf-preview__number {
   width: 4.5rem;
   text-align: center;
@@ -672,6 +681,7 @@
   .pdf-preview__zoom { gap: .18rem; }
   .pdf-preview__zoom-button { width: 1.9rem; min-width: 1.9rem; min-height: 2rem; }
   .pdf-preview__fit { min-height: 2rem; padding-inline: .42rem; }
+  .pdf-preview__refresh { min-height: 2rem; padding-inline: .45rem; }
   .pdf-preview__viewport { max-height: 72vh; padding: .45rem; }
 }
 
