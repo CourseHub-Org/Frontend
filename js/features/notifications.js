@@ -64,6 +64,15 @@ window.CourseHub.features.notifications = (() => {
     return { html: blocks.join(""), expandable: text.length > 220 || lines.length > 4 };
   }
 
+  function formatUtcDate(value) {
+    const raw = String(value || "");
+    if (!raw) return "";
+    const hasTimezone = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw);
+    const iso = hasTimezone ? raw : `${raw.replace(" ", "T")}Z`;
+    const date = new Date(iso);
+    return Number.isNaN(date.getTime()) ? raw : date.toLocaleString("ar-EG", { timeZone: "Africa/Cairo" });
+  }
+
   async function refreshSummary() {
     if (!store.getCurrentUser()?.id || store.isGuest()) {
       unreadCount = 0;
@@ -101,7 +110,7 @@ window.CourseHub.features.notifications = (() => {
               <div class="flex flex-wrap items-center gap-2"><h2 class="font-bold">${e(item.title)}</h2>${item.readAtUtc ? "" : `<span class="tag tag--blue">\u062c\u062f\u064a\u062f</span>`}</div>
               <div class="notification-item__message-wrap mt-1"><div class="notification-item__message ${messageBlocks[index].expandable ? "is-collapsed" : ""}">${messageBlocks[index].html}</div>${messageBlocks[index].expandable ? `<button type="button" class="notification-item__read-more" aria-expanded="false">\u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0645\u0632\u064a\u062f</button>` : ""}</div>
               ${item.actorName ? `<p class="text-xs text-mu mt-2">\u0645\u0646: ${item.actorId ? `<a class="text-p underline" href="#profile/${encodeURIComponent(item.actorId)}">${e(item.actorName)}</a>` : e(item.actorName)}</p>` : ""}
-              <time class="notification-item__time" datetime="${e(item.createdAtUtc)}">${e(new Date(item.createdAtUtc).toLocaleString("ar-EG"))}</time>
+              <time class="notification-item__time" datetime="${e(item.createdAtUtc)}">${e(formatUtcDate(item.createdAtUtc))}</time>
             </div>
             ${item.link ? `<a class="btn2 notification-item__open" href="${e(item.link)}" data-notification-open="${e(item.id)}">\u0641\u062a\u062d</a>` : ""}
           </article>`).join("")}</div>` : `<div class="notification-center__empty">${icon("notifications_none")}<p>\u0645\u0641\u064a\u0634 \u062a\u0646\u0628\u064a\u0647\u0627\u062a \u062d\u0627\u0644\u064a\u0627\u064b.</p></div>`}
