@@ -23,10 +23,10 @@
 .google-signin-shell {
   display: grid;
   box-sizing: border-box;
-  width: min(100%, 28rem);
+  width: min(100%, 25rem);
   min-width: 0;
   max-width: 100%;
-  container-type: inline-size;
+  color-scheme: light;
   overflow: visible;
   place-items: center;
   padding: 0;
@@ -63,15 +63,13 @@
   flex: 0 0 auto;
   border: 0;
   border-radius: 999px;
+  color-scheme: light;
 }
-@container (min-width: 27rem) {
-  .google-signin-button {
-    min-height: 44px;
-  }
-  .google-signin-button iframe {
-    transform: scale(1.08);
-    transform-origin: center;
-  }
+.google-signin-button > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
 }
 @media (max-width: 480px) {
   .google-signin-shell { width: 100%; }
