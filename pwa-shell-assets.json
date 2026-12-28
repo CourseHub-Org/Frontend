@@ -15,7 +15,7 @@
   "css/components/pills.css?v=coursehub-brand-2",
   "css/components/tags.css?v=uploader-profile-1",
   "css/components/toast.css?v=inline-error-messages-1",
-  "css/features/home.css?v=coursehub-brand-2",
+  "css/features/home.css?v=home-redesign-v1",
   "css/features/auth.css?v=google-button-framed-1",
   "css/features/login.css?v=coursehub-brand-2",
   "css/features/register.css?v=register-level-specialization-1",
@@ -47,7 +47,7 @@
   "js/network-status.js?v=small-offline-pill-2",
   "js/data.js?v=pagination-12-1",
   "js/features/notifications.js?v=notification-cairo-time-1",
-  "js/features/home.js?v=home-seasonal-cleanup-1",
+  "js/features/home.js?v=home-redesign-v1",
   "js/features/login.js?v=password-visibility-1",
   "js/features/register.js?v=register-level-specialization-1",
   "js/features/google-auth.js?v=google-button-responsive-20261228",
@@ -69,6 +69,6 @@
   "js/features/privacy.js?v=privacy-page-1",
   "js/features/admin.js?v=search-keeps-focus-20261228",
   "js/router.js?v=site-breadcrumbs-1",
-  "js/init.js?v=ai-section-removed-2",
+  "js/init.js?v=home-actions-v1",
   "offline.html"
 ]

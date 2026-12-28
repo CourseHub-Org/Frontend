@@ -15,6 +15,7 @@
 
   /** Global used by inline handlers in feature templates. */
   window.App = {
+    ...features.home.actions,
     ...features.auth.actions,
     ...features.profile.actions,
     ...features.login.actions,
