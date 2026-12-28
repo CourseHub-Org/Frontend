@@ -131,9 +131,9 @@ window.CourseHub.features.admin = (() => {
         </header>
         ${analyticsError ? `<p class="admin-analytics__error">${e(analyticsError)}</p>` : ""}
         <section class="admin-user-summary" aria-label="إجمالي حسابات النظام">
-          <div class="admin-user-summary__heading"><div><span class="admin-analytics__eyebrow">مجتمع CourseHub</span><h3>حسابات النظام</h3><p>إجمالي الحسابات المسجلة موزعة حسب نوع المستخدم.</p></div><span class="admin-user-summary__total">${utils.icon("groups")} <strong>${number(data.registeredUsers ?? ((data.students || 0) + (data.admins || 0)))}</strong><small>حساب مسجل</small></span></div>
+          <div class="admin-user-summary__heading"><div><span class="admin-analytics__eyebrow">مجتمع CourseHub</span><h3>حسابات النظام</h3><p>إجمالي الحسابات المسجلة موزعة حسب نوع المستخدم.</p></div><span class="admin-user-summary__total">${utils.icon("groups")} <strong>${number(data.registeredUsers ?? ((data.users || 0) + (data.admins || 0)))}</strong><small>حساب مسجل</small></span></div>
           <div class="admin-user-summary__cards">
-            <article class="admin-user-summary__card admin-user-summary__card--students"><span class="admin-user-summary__icon" aria-hidden="true">${utils.icon("school")}</span><div><span>الطلاب</span><strong>${number(data.students ?? 0)}</strong><small>حساب طالب مسجل</small></div><span class="admin-user-summary__mark" aria-hidden="true">01</span></article>
+            <article class="admin-user-summary__card admin-user-summary__card--students"><span class="admin-user-summary__icon" aria-hidden="true">${utils.icon("person")}</span><div><span>المستخدمون</span><strong>${number(data.users ?? data.students ?? 0)}</strong><small>حساب مستخدم مسجل</small></div><span class="admin-user-summary__mark" aria-hidden="true">01</span></article>
             <article class="admin-user-summary__card admin-user-summary__card--admins"><span class="admin-user-summary__icon" aria-hidden="true">${utils.icon("admin_panel_settings")}</span><div><span>الأدمنز</span><strong>${number(data.admins ?? 0)}</strong><small>حساب أدمن مسجل</small></div><span class="admin-user-summary__mark" aria-hidden="true">02</span></article>
           </div>
         </section>
