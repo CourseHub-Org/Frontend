@@ -55,6 +55,9 @@
   display: block;
   max-width: 100%;
   flex: 0 1 auto;
+  border: 0;
+  border-radius: 999px;
+  clip-path: inset(0 round 999px);
 }
 @media (max-width: 480px) {
   .google-signin-shell { width: 100%; }

@@ -47,7 +47,7 @@ window.CourseHub.features.googleAuth = (() => {
     const availableWidth = Math.floor(shell?.getBoundingClientRect().width || host.clientWidth);
     if (availableWidth < 1) return;
     const width = Math.min(400, Math.max(1, availableWidth - 2));
-    const useFullLabel = width >= 400;
+    const useFullLabel = width >= 320;
     const buttonText = isRegister
       ? (useFullLabel ? "signup_with" : "signup")
       : (useFullLabel ? "signin_with" : "signin");
@@ -58,7 +58,7 @@ window.CourseHub.features.googleAuth = (() => {
     window.google.accounts.id.renderButton(host, {
       type: "standard",
       theme: "filled_blue",
-      size: "large",
+      size: "medium",
       text: buttonText,
       shape: "pill",
       logo_alignment: "left",
