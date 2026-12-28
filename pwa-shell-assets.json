@@ -46,7 +46,7 @@
   "js/ui.js?v=semantic-action-colors-1",
   "js/network-status.js?v=small-offline-pill-2",
   "js/data.js?v=pagination-12-1",
-  "js/features/notifications.js?v=notification-list-lines-1",
+  "js/features/notifications.js?v=notification-cairo-time-1",
   "js/features/home.js?v=home-seasonal-cleanup-1",
   "js/features/login.js?v=password-visibility-1",
   "js/features/register.js?v=register-level-specialization-1",
