@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>معاينة تصميم مراكز CourseHub</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=Material+Symbols+Outlined&display=swap">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/utilities.css">
+  <link rel="stylesheet" href="css/theme-dark.css">
+  <link rel="stylesheet" href="css/features/leaderboard.css">
+  <style>
+    body { display: block; padding: clamp(1rem, 3vw, 2.5rem); }
+    main { max-width: 68rem; margin: auto; }
+    .preview-note { margin: 0 0 1rem; color: var(--color-muted); font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <p class="preview-note">معاينة التصميم · بيانات توضيحية</p>
+    <section id="preview" class="leaderboard-shell"></section>
+  </main>
+  <script src="js/utils.js"></script>
+  <script>window.CourseHub.store = { getCurrentUser: () => ({ id: "preview" }) };</script>
+  <script src="js/leaderboard.js"></script>
+  <script>
+    const names = ["أحمد محمود", "مريم خالد", "عمر حسن", "سارة علي", "يوسف محمد", "نور عادل", "آية سمير", "كريم سامي", "هنا أحمد", "علي عمر"];
+    const items = names.map((fullName, i) => ({ id: i + 1, rank: i + 1, fullName, score: 248 - i * 19, likes: 180 - i * 12, reviews: 71 - i * 7, acceptedReportCount: 1 }));
+    const host = document.getElementById("preview");
+    function show(scope) {
+      host.innerHTML = CourseHub.leaderboard.renderContent({ items: scope === "global" ? items : items.slice(0, 5) }, scope);
+      host.querySelectorAll("[data-scope]").forEach(button => button.onclick = () => show(button.dataset.scope));
+      host.querySelectorAll("a").forEach(link => link.onclick = event => event.preventDefault());
+    }
+    show("global");
+  </script>
+</body>
+</html>
