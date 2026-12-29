@@ -200,7 +200,7 @@
 .notification-center__eyebrow { display: flex; align-items: center; gap: .5rem; color: var(--color-primary); font-size: .78rem; font-weight: 750; }
 .notification-center__eyebrow span { width: 1.5rem; height: 2px; background: currentColor; border-radius: 2px; }
 .notification-center__title { margin-top: .4rem; }
-.notification-center__title h1 { font-size: clamp(1.8rem, 4vw, 2.55rem); line-height: 1.35; letter-spacing: -.025em; }
+.notification-center__title h1 { font-size: clamp(1.4rem, 3vw, 1.9rem); line-height: 1.35; letter-spacing: -.025em; }
 .notification-center__intro p { margin: .35rem 0 0; font-size: .92rem; }
 .notification-center__actions { display: flex; align-items: center; flex-wrap: wrap; gap: .65rem; }
 .notification-center__actions .notification-center__count { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .7rem; }

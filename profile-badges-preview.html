@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>معاينة شعارات البروفايل</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; padding: clamp(1rem, 5vw, 4rem); background: #101b2a; color: #edf5ff; font-family: system-ui, sans-serif; }
+    main { max-width: 65rem; margin: auto; }
+    h1 { font-size: clamp(1.5rem, 4vw, 2.2rem); margin: 0 0 .35rem; }
+    p { color: #a9bbd1; margin: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 1rem; margin-top: 2rem; }
+    article { border: 1px solid #33465f; background: #1b293b; border-radius: 1.25rem; overflow: hidden; }
+    .art { display: grid; place-items: center; min-height: 12rem; background: radial-gradient(ellipse at center, #304966, #1b293b 75%); }
+    .art svg { width: 8rem; height: 8rem; }
+    .copy { padding: 1rem 1.2rem 1.25rem; }
+    h2 { font-size: 1.1rem; margin: 0 0 .3rem; }
+    small { color: #a9bbd1; }
+    .role-badge--super { animation: gold 2.6s ease-in-out infinite; }
+    .role-badge--batch { animation: blue 2.6s ease-in-out infinite; }
+    @keyframes gold { 50% { filter: drop-shadow(0 0 10px #eebd6380); } }
+    @keyframes blue { 50% { filter: drop-shadow(0 0 10px #60adff80); } }
+    @media (prefers-reduced-motion: reduce) { .role-badge { animation: none; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>شعارات البروفايل</h1>
+    <p>معاينة الشعارات الثلاثة بالحجم الكبير.</p>
+    <div class="grid">
+      <article><div class="art" id="super"></div><div class="copy"><h2>سوبر أدمن</h2><small>التاج الذهبي</small></div></article>
+      <article><div class="art" id="batch"></div><div class="copy"><h2>أدمن الدفعة</h2><small>القبعة الأكاديمية الزرقاء</small></div></article>
+      <article><div class="art" id="student"></div><div class="copy"><h2>طالب</h2><small>الكتاب المفتوح باللون الزمردي</small></div></article>
+    </div>
+  </main>
+  <script>window.CourseHub = { utils: { escapeHtml: value => String(value) } };</script>
+  <script src="js/role-badges.js?v=profile-role-label-7"></script>
+  <script>
+    document.getElementById('super').innerHTML = CourseHub.roleBadges.profileBadge({ role: 'SuperAdmin' });
+    document.getElementById('batch').innerHTML = CourseHub.roleBadges.profileBadge({ role: 'BatchAdmin' });
+    document.getElementById('student').innerHTML = CourseHub.roleBadges.profileBadge({ role: 'Student' });
+  </script>
+</body>
+</html>

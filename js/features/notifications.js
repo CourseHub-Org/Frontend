@@ -357,7 +357,6 @@ window.CourseHub.features.notifications = (() => {
         </header>
         <div class="notification-center__layout">
         <div class="notification-center__feed">
-        <div class="notification-center__section-title"><div><h2>آخر الإشعارات</h2><p>مرتبة من الأحدث للأقدم</p></div><span>${icon("schedule")} الأحدث أولًا</span></div>
         ${data.items?.length ? centerGroups(data.items) : `<div class="notification-center__empty">${icon("notifications_none")}<p>مفيش إشعارات حاليًا.</p></div>`}
         ${data.totalPages > 1 ? `<nav class="flex items-center justify-center gap-3 mt-5" aria-label="\u0635\u0641\u062d\u0627\u062a \u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a"><button class="btn2" type="button" data-page="${currentPage - 1}" ${currentPage <= 1 ? "disabled" : ""}>\u0627\u0644\u0633\u0627\u0628\u0642</button><span>${currentPage} / ${data.totalPages}</span><button class="btn2" type="button" data-page="${currentPage + 1}" ${currentPage >= data.totalPages ? "disabled" : ""}>\u0627\u0644\u062a\u0627\u0644\u064a</button></nav>` : ""}
         </div>

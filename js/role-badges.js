@@ -5,7 +5,7 @@ window.CourseHub.roleBadges = (() => {
   const queued = new Set();
   const queue = [];
   let active = 0;
-  const labels = { super: "السوبر أدمن", batch: "أدمن الدفعة" };
+  const labels = { super: "السوبر أدمن", batch: "أدمن الدفعة", student: "طالب" };
   let badgeSequence = 0;
   const escape = value => window.CourseHub.utils.escapeHtml(value);
   const personId = person => typeof person === "object" && person !== null
@@ -34,22 +34,34 @@ window.CourseHub.roleBadges = (() => {
   function drawBadge(type) {
     if (!labels[type]) return "";
     const superAdmin = type === "super";
-    const metal = superAdmin ? "#e8bd65" : "#c5d7ed";
-    const light = superAdmin ? "#fff0af" : "#f0f7ff";
-    const dark = superAdmin ? "#17191e" : "#142740";
+    const student = type === "student";
+    const metal = superAdmin ? "#e8bd65" : student ? "#54cbb2" : "#c5d7ed";
+    const light = superAdmin ? "#fff0af" : student ? "#c1fff0" : "#f0f7ff";
+    const dark = superAdmin ? "#17191e" : student ? "#103b39" : "#142740";
     const gradient = `role-badge-metal-${++badgeSequence}`;
-    const leaves = Array.from({ length: 11 }, (_, index) => {
-      const t = index / 10;
-      const x = 37 - 15 * Math.sin(t * Math.PI * .74);
-      const y = 79 - 54 * t;
+    const leaves = Array.from({ length: 9 }, (_, index) => {
+      const t = index / 8;
+      const x = 32 - 11 * Math.sin(t * Math.PI * .78);
+      const y = 65 - 39 * t;
       const angle = -10 - 35 * t;
       return `<path d="M0 0 Q2 -3.8 6.5 -3.8 Q4.5 -.8 0 0Z" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)})"/>`;
     }).join("");
     const emblem = superAdmin
       ? `<path d="M30 39 40 47 50 32 60 47 70 39 65 59H35Z M35 62H65V66H35Z"/>
          <circle cx="30" cy="37" r="2.4"/><circle cx="50" cy="30" r="2.7"/><circle cx="70" cy="37" r="2.4"/>`
-      : `<path d="M25 41 50 30 75 41 50 52Z M35 49 50 55 65 49V57Q50 65 35 57Z M72 43H74V58H72Z M71 57H75L76 63H70Z"/>`;
+      : student
+        ? `<path d="M28 39Q39 36 49 44V61Q39 54 28 57Z M51 44Q61 36 72 39V57Q61 54 51 61Z"/>
+           <path d="M50 29 52 34 57 36 52 38 50 43 48 38 43 36 48 34Z"/>`
+        : `<path d="M25 41 50 30 75 41 50 52Z M35 49 50 55 65 49V57Q50 65 35 57Z M72 43H74V58H72Z M71 57H75L76 63H70Z"/>`;
     const star = (x, y, size) => `<path d="M0 -1 .24 -.3 1 -.3 .4 .15 .65 .9 0 .45 -.65 .9 -.4 .15 -1 -.3 -.24 -.3Z" transform="translate(${x} ${y}) scale(${size})"/>`;
+    const caption = superAdmin ? "SUPER ADMIN" : student ? "STUDENT" : "BATCH ADMIN";
+    const curvedCaption = [...caption].map((letter, index) => {
+      const angle = Math.PI / 2 + ((caption.length - 1) / 2 - index) * 4.7 / 34;
+      const x = 50 + 34 * Math.cos(angle);
+      const y = 50 + 34 * Math.sin(angle);
+      const rotation = angle * 180 / Math.PI - 90;
+      return `<text x="0" y="0" transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${rotation.toFixed(2)})" text-anchor="middle" font-family="Arial,sans-serif" font-size="7.2" font-weight="700">${letter}</text>`;
+    }).join("");
     return `<svg class="role-badge role-badge--${type}" viewBox="0 0 100 100" width="20" height="20" role="img" aria-label="${labels[type]}" xmlns="http://www.w3.org/2000/svg">
       <title>${labels[type]}</title>
       <defs><linearGradient id="${gradient}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${light}"/><stop offset=".5" stop-color="${metal}"/><stop offset="1" stop-color="${light}"/></linearGradient></defs>
@@ -59,7 +71,7 @@ window.CourseHub.roleBadges = (() => {
       <g fill="url(#${gradient})">${leaves}<g transform="translate(100 0) scale(-1 1)">${leaves}</g>
         ${star(50, 17, 2.7)}${superAdmin ? star(43, 19, 2.1) + star(57, 19, 2.1) : ""}
         <g transform="translate(50 48) scale(.85) translate(-50 -48)">${emblem}</g>
-        <text x="50" y="68" text-anchor="middle" font-family="Georgia,serif" font-size="5.4" font-weight="bold">${superAdmin ? "SUPER ADMIN" : "BATCH ADMIN"}</text>
+        ${curvedCaption}
       </g></svg>`;
   }
 
@@ -113,6 +125,15 @@ window.CourseHub.roleBadges = (() => {
     if (type != null) return drawBadge(type);
     if (id == null || window.CourseHub.data?.isLocalPreview) return "";
     return `<span class="role-badge-pending" data-role-badge-id="${escape(id)}" aria-hidden="true"></span>`;
+  }
+
+  function profileBadge(person) {
+    const id = personId(person);
+    const supplied = kind(person);
+    const type = (id != null ? cache.get(String(id)) : null) || supplied || (id != null ? kind(knownPerson(id)) : null);
+    if (type) { remember(person); return drawBadge(type); }
+    if (supplied === "" || id == null || window.CourseHub.data?.isLocalPreview) return drawBadge("student");
+    return `<span class="profile-role-pending" data-role-badge-id="${escape(id)}">${drawBadge("student")}</span>`;
   }
 
   async function loadBadgePerson(id) {
@@ -171,5 +192,5 @@ window.CourseHub.roleBadges = (() => {
   new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(observe)))
     .observe(document.documentElement, { childList: true, subtree: true });
   observe(document.documentElement);
-  return { badge, rememberResources, personId };
+  return { badge, profileBadge, rememberResources, personId };
 })();
