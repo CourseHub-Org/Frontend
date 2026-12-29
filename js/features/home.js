@@ -56,7 +56,7 @@ window.CourseHub.features.home = (() => {
               <span>منصة مستقلة للموارد الدراسية</span>
             </div>
             <h1 class="hero__title">
-              <span data-home-greeting>${user ? `أهلاً ${firstName}` : ""}</span><span data-home-badge>${window.CourseHub.roleBadges.badge(user)}</span><span data-home-punctuation>${user ? "، " : ""}</span>مساحتك الدراسية <span class="hero__brand">CourseHub</span>
+              <span data-home-greeting>${user ? `أهلاً ${firstName}` : ""}</span><span data-home-punctuation>${user ? "، " : ""}</span>مساحتك الدراسية <span class="hero__brand">CourseHub</span>
             </h1>
             <p class="hero__subtitle">
               تصفّح مقرراتك حسب التخصص والمستوى الدراسي، واطّلع على المحاضرات والملخصات والامتحانات السابقة في مكان واحد.
@@ -317,12 +317,7 @@ window.CourseHub.features.home = (() => {
       if (element && element.textContent !== String(text)) element.textContent = text;
     };
     setText(greeting, user ? `أهلاً ${name}` : "");
-    const badge = document.querySelector("[data-home-badge]");
-    if (badge) {
-      const markup = window.CourseHub.roleBadges.badge(user);
-      if (badge.innerHTML !== markup) badge.innerHTML = markup;
-      setText(document.querySelector("[data-home-punctuation]"), user ? "، " : "");
-    }
+    setText(document.querySelector("[data-home-punctuation]"), user ? "، " : "");
     const state = store.getState();
     setText(document.querySelector('[data-home-stat="subjects"]'), state.subjects.length);
     setText(document.querySelector('[data-home-stat="resources"]'), state.resources.length);

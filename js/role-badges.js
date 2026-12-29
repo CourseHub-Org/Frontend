@@ -10,11 +10,18 @@ window.CourseHub.roleBadges = (() => {
 
   function kind(person) {
     if (!person) return null;
-    const role = String(person.role || "").toLowerCase();
-    const scope = String(person.adminScope || "").toLowerCase();
-    if (role && role !== "admin") return "";
-    if (scope === "cohort") return "batch";
-    if (scope === "system" && (!role || role === "admin")) return "super";
+    const normalize = value => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const roleName = value => normalize(typeof value === "object" ? value?.name : value);
+    const roles = [person.role, person.roleName, ...(Array.isArray(person.roles) ? person.roles : [])]
+      .map(roleName).filter(Boolean);
+    const scope = normalize(person.adminScope);
+    if (roles.some(role => ["superadmin", "systemadmin", "superadministrator", "systemadministrator"].includes(role))) return "super";
+    if (roles.some(role => ["cohortadmin", "batchadmin", "cohortadministrator", "batchadministrator"].includes(role))) return "batch";
+    if (roles.includes("admin") || roles.includes("administrator") || !roles.length) {
+      if (["cohort", "batch"].includes(scope)) return "batch";
+      if (["system", "global"].includes(scope)) return "super";
+    }
+    if (roles.length && !roles.some(role => ["admin", "administrator"].includes(role))) return "";
     return null;
   }
 
@@ -34,7 +41,9 @@ window.CourseHub.roleBadges = (() => {
 
   function badge(person) {
     const id = typeof person === "object" ? person?.id : person;
-    const type = kind(typeof person === "object" ? person : null) ??
+    const supplied = kind(typeof person === "object" ? person : null);
+    if (id != null && supplied != null) cache.set(String(id), supplied);
+    const type = supplied ??
       (id != null ? kind(knownPerson(id)) : null) ??
       (id != null ? cache.get(String(id)) : null);
     if (type != null) return image(type);
