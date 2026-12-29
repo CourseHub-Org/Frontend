@@ -8,7 +8,11 @@ test("local notification popover opens, marks read and closes with Escape", asyn
   const controls = {};
   const badge = { setAttribute() {} };
   const control = () => ({ disabled: false, handlers: {}, addEventListener(type, fn) { this.handlers[type] = fn; }, focus() {} });
-  const list = { innerHTML: "", querySelectorAll: () => [] };
+  const list = {
+    innerHTML: "", handlers: {}, scrollHeight: 1000, scrollTop: 0, clientHeight: 250,
+    querySelectorAll: () => [], querySelector: () => null, append() {},
+    addEventListener(type, fn) { this.handlers[type] = fn; },
+  };
   const panel = {
     style: {}, setAttribute() {}, remove() { this.removed = true; }, contains: () => false,
     getBoundingClientRect: () => ({ width: 400 }),
@@ -20,7 +24,7 @@ test("local notification popover opens, marks read and closes with Escape", asyn
   const bell = { isConnected: true, attributes: {}, setAttribute(k, v) { this.attributes[k] = v; }, focus() {}, getBoundingClientRect: () => ({ right: 450, bottom: 60 }) };
   const document = {
     addEventListener(type, fn) { handlers[type] = fn; },
-    createElement: () => panel, body: { append() {} },
+    createElement: tag => tag === "section" ? panel : control(), body: { append() {} },
     querySelectorAll: () => [badge],
   };
   const window = { innerWidth: 800, innerHeight: 600, addEventListener() {}, CourseHub: {
@@ -35,6 +39,10 @@ test("local notification popover opens, marks read and closes with Escape", asyn
   assert.match(list.innerHTML, /data-popup-item/);
   assert.equal(bell.attributes["aria-expanded"], "true");
   assert.equal(panel.style.left, "50px");
+  list.scrollTop = 740;
+  list.handlers.scroll();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(list.innerHTML, /preview-11/);
   await controls["[data-popup-read-all]"].handlers.click();
   assert.equal(window.CourseHub.features.notifications.getUnreadCount(), 0);
   handlers.keydown({ key: "Escape" });

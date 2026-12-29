@@ -17,6 +17,7 @@ window.CourseHub.features.notifications = (() => {
     { id: "preview-1", kind: "ResourceQuestion", title: "سؤال جديد على ملفك", message: "فيه سؤال جديد على ملخص قواعد البيانات.", createdAtUtc: new Date(Date.now() - 8 * 60000).toISOString() },
     { id: "preview-2", kind: "ResourceFeedback", title: "تفاعل جديد", message: "أحد زملائك تفاعل مع الملف اللي رفعته.", createdAtUtc: new Date(Date.now() - 60 * 60000).toISOString() },
     { id: "preview-3", kind: "Release", title: "تحديث CourseHub", message: "اتضافت تحسينات جديدة لمكتبة الملفات.", createdAtUtc: new Date(Date.now() - 86400000).toISOString(), readAtUtc: "preview" },
+    ...Array.from({ length: 8 }, (_, index) => ({ id: `preview-${index + 4}`, kind: "Release", title: `تحديث سابق ${index + 1}`, message: "تحديث على مكتبة الملفات الدراسية.", createdAtUtc: new Date(Date.now() - (index + 2) * 86400000).toISOString(), readAtUtc: "preview" })),
   ].map(item => previewReadAll || previewRead.has(item.id) ? { ...item, readAtUtc: "preview" } : item);
   const isPreview = () => Boolean(window.CourseHub.data?.isLocalPreview);
   const notificationIcon = kind => ({ Release: "system_update", ResourceFeedback: "favorite", ResourceQuestion: "help", QuestionAnswer: "forum", ResourceReport: "report" })[kind] || "task_alt";
@@ -36,15 +37,16 @@ window.CourseHub.features.notifications = (() => {
     const rect = trigger.getBoundingClientRect();
     const width = popover.getBoundingClientRect().width;
     const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
-    const top = Math.min(rect.bottom + 8, Math.max(12, window.innerHeight - 180));
+    const top = Math.max(8, Math.min(rect.bottom - 3, Math.max(8, window.innerHeight - 170)));
     popover.style.left = `${left}px`;
     popover.style.top = `${top}px`;
-    popover.style.maxHeight = `${Math.max(140, window.innerHeight - top - 12)}px`;
+    popover.style.maxHeight = `min(var(--notification-max-height), ${Math.max(100, window.innerHeight - top - 12)}px)`;
   }
 
-  function renderPopoverItems(items) {
+  function renderPopoverItems(items, afterRender) {
     const list = popover?.querySelector("[data-popup-list]");
     if (!list) return;
+    const scrollTop = list.scrollTop;
     list.innerHTML = items.length ? items.map(item => `
       <button type="button" class="notification-popover__item ${item.readAtUtc ? "" : "is-unread"}" data-popup-item="${e(item.id)}">
         <span class="notification-popover__icon" aria-hidden="true">${icon(notificationIcon(item.kind))}</span>
@@ -67,9 +69,11 @@ window.CourseHub.features.notifications = (() => {
           unreadCount = previewItems().filter(entry => !entry.readAtUtc).length;
         }
         paintBadge();
-        renderPopoverItems(items);
+        renderPopoverItems(items, afterRender);
       }
     }));
+    afterRender?.();
+    list.scrollTop = scrollTop;
   }
 
   async function openPopover(button) {
@@ -100,19 +104,67 @@ window.CourseHub.features.notifications = (() => {
         else previewReadAll = true;
         if (request !== popupRequest) return;
         if (isPreview()) { unreadCount = 0; paintBadge(); }
-        renderPopoverItems(items.map(item => ({ ...item, readAtUtc: item.readAtUtc || "read" })));
+        items = items.map(item => ({ ...item, readAtUtc: item.readAtUtc || "read" }));
+        renderList();
       } catch (error) { utils.toast(error.message || "تعذر تحديث الإشعارات", "err"); }
       finally { readAll.disabled = false; }
     });
     let items = [];
+    let page = 1;
+    let totalPages = 1;
+    let loadingMore = false;
+    const pageSize = 8;
+    const list = popover.querySelector("[data-popup-list]");
+    function renderList() {
+      if (request !== popupRequest) return;
+      renderPopoverItems(items, () => {
+        if (page >= totalPages) return;
+        const more = document.createElement("button");
+        more.type = "button";
+        more.className = "notification-popover__more";
+        more.textContent = "تحميل المزيد";
+        more.addEventListener("click", loadMore);
+        list.append(more);
+      });
+    }
+    async function loadMore() {
+      if (loadingMore || page >= totalPages || request !== popupRequest) return;
+      loadingMore = true;
+      const more = list.querySelector(".notification-popover__more");
+      if (more) { more.disabled = true; more.textContent = "جارٍ التحميل…"; }
+      try {
+        const result = isPreview()
+          ? { items: previewItems().slice(page * pageSize, (page + 1) * pageSize), totalPages }
+          : await api.listNotifications(page + 1, pageSize);
+        if (request !== popupRequest) return;
+        items.push(...(result.items || []));
+        page++;
+        if (Number.isFinite(Number(result.totalPages))) totalPages = Number(result.totalPages);
+        else totalPages = (result.items || []).length < pageSize ? page : page + 1;
+        renderList();
+      } catch (_) {
+        if (more) { more.disabled = false; more.textContent = "تعذر التحميل، حاول تاني"; }
+      } finally { loadingMore = false; }
+    }
+    list.addEventListener("scroll", () => {
+      if (list.scrollHeight - list.scrollTop - list.clientHeight < 70) loadMore();
+    }, { passive: true });
     try {
-      if (isPreview()) items = previewItems();
+      if (isPreview()) {
+        const all = previewItems();
+        totalPages = Math.ceil(all.length / pageSize);
+        items = all.slice(0, pageSize);
+      }
       else if (!store.getCurrentUser()?.id || store.isGuest()) {
         popover.querySelector("[data-popup-list]").innerHTML = `<div class="notification-popover__empty"><span>سجّل الدخول لعرض إشعاراتك</span><a href="#auth">تسجيل الدخول</a></div>`;
         return;
-      } else items = (await api.listNotifications(1, 5)).items || [];
+      } else {
+        const result = await api.listNotifications(1, pageSize);
+        items = result.items || [];
+        totalPages = Number(result.totalPages) || (items.length === pageSize ? 2 : 1);
+      }
       if (request !== popupRequest) return;
-      renderPopoverItems(items);
+      renderList();
       readAll.disabled = !items.some(item => !item.readAtUtc);
     } catch (_) {
       if (request === popupRequest) popover.querySelector("[data-popup-list]").innerHTML = `<div class="notification-popover__empty">تعذر تحميل الإشعارات. اقفل النافذة وافتحها للمحاولة.</div>`;
