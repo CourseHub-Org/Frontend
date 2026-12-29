@@ -943,12 +943,13 @@ html[data-theme="dark"] .pdf-preview__viewport { background: #111a27; }
   background: var(--color-surface-light);
 }
 .feedback-form [data-like] {
-  border-color: color-mix(in srgb, var(--button-danger) 22%, var(--color-outline));
-  background: color-mix(in srgb, var(--button-danger) 8%, var(--color-surface));
-  color: var(--button-danger);
+  border-color: var(--color-outline);
+  background: var(--color-surface);
+  color: var(--color-muted);
 }
-.feedback-form [data-like].on { border-color: var(--color-danger); background: var(--color-danger); color: #fff; }
-.feedback-form [data-like]:hover { border-color: var(--color-danger); }
+.feedback-form [data-like].on { border-color: var(--color-outline); background: var(--color-surface); color: var(--color-danger); }
+.feedback-form [data-like]:hover { border-color: var(--color-danger-border); background: var(--color-danger-soft); color: var(--color-danger); }
+.feedback-form [data-like].on .i { font-variation-settings: "FILL" 1, "wght" 550, "GRAD" 0, "opsz" 24; }
 .feedback-form label { display: grid; gap: .4rem; color: var(--color-text); font-size: .78rem; font-weight: 700; }
 .feedback-form textarea { resize: vertical; }
 #resource-questions > form { padding: .9rem; border: 1px solid var(--color-outline); border-radius: .9rem; background: var(--color-surface-light); }
@@ -1130,9 +1131,7 @@ html[data-theme="dark"] .file-preview__image { background: #111a27; }
 
 html[data-theme="dark"] .resource-card__quick .resource-like:has(.card-feedback-like.on) { border-color: var(--color-outline); background: var(--color-surface); }
 html[data-theme="dark"] .resource-icon-button.card-feedback-like.on,
-html[data-theme="dark"] .feedback-form .btn2.on,
 html[data-theme="dark"] .card-feedback-like.on { color: var(--color-danger); }
-html[data-theme="dark"] .feedback-form [data-like].on { color: #fff; background: var(--color-danger); border-color: var(--color-danger); }
 
 /* Keep the author name and admin badge distinct, then put card actions on one row. */
 .resource-card__author { gap: .42rem; }
