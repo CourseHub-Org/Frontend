@@ -5,7 +5,7 @@ window.CourseHub.roleBadges = (() => {
   const queue = [];
   let active = 0;
   const labels = { super: "السوبر أدمن", batch: "أدمن الدفعة" };
-  const files = { super: "assets/super-admin-badge.svg", batch: "assets/batch-admin-badge.svg" };
+  let badgeSequence = 0;
   const escape = value => window.CourseHub.utils.escapeHtml(value);
 
   function kind(person) {
@@ -26,8 +26,35 @@ window.CourseHub.roleBadges = (() => {
   }
 
   function image(type) {
-    if (!files[type]) return "";
-    return `<img class="role-badge role-badge--${type}" src="${files[type]}" alt="${labels[type]}" title="${labels[type]}" width="20" height="20">`;
+    if (!labels[type]) return "";
+    const superAdmin = type === "super";
+    const metal = superAdmin ? "#e8bd65" : "#c5d7ed";
+    const light = superAdmin ? "#fff0af" : "#f0f7ff";
+    const dark = superAdmin ? "#17191e" : "#142740";
+    const gradient = `role-badge-metal-${++badgeSequence}`;
+    const leaves = Array.from({ length: 11 }, (_, index) => {
+      const t = index / 10;
+      const x = 37 - 15 * Math.sin(t * Math.PI * .74);
+      const y = 79 - 54 * t;
+      const angle = -10 - 35 * t;
+      return `<path d="M0 0 Q2 -3.8 6.5 -3.8 Q4.5 -.8 0 0Z" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)})"/>`;
+    }).join("");
+    const emblem = superAdmin
+      ? `<path d="M30 39 40 47 50 32 60 47 70 39 65 59H35Z M35 62H65V66H35Z"/>
+         <circle cx="30" cy="37" r="2.4"/><circle cx="50" cy="30" r="2.7"/><circle cx="70" cy="37" r="2.4"/>`
+      : `<path d="M25 41 50 30 75 41 50 52Z M35 49 50 55 65 49V57Q50 65 35 57Z M72 43H74V58H72Z M71 57H75L76 63H70Z"/>`;
+    const star = (x, y, size) => `<path d="M0 -1 .24 -.3 1 -.3 .4 .15 .65 .9 0 .45 -.65 .9 -.4 .15 -1 -.3 -.24 -.3Z" transform="translate(${x} ${y}) scale(${size})"/>`;
+    return `<svg class="role-badge role-badge--${type}" viewBox="0 0 100 100" width="20" height="20" role="img" aria-label="${labels[type]}" xmlns="http://www.w3.org/2000/svg">
+      <title>${labels[type]}</title>
+      <defs><linearGradient id="${gradient}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${light}"/><stop offset=".5" stop-color="${metal}"/><stop offset="1" stop-color="${light}"/></linearGradient></defs>
+      <circle cx="50" cy="50" r="49" fill="${dark}"/>
+      <circle cx="50" cy="50" r="46" fill="none" stroke="url(#${gradient})" stroke-width="1.8"/>
+      <circle cx="50" cy="50" r="43.5" fill="none" stroke="${metal}" stroke-width=".6" opacity=".8"/>
+      <g fill="url(#${gradient})">${leaves}<g transform="translate(100 0) scale(-1 1)">${leaves}</g>
+        ${star(50, 17, 2.7)}${superAdmin ? star(43, 19, 2.1) + star(57, 19, 2.1) : ""}
+        <g transform="translate(50 48) scale(.85) translate(-50 -48)">${emblem}</g>
+        <text x="50" y="68" text-anchor="middle" font-family="Georgia,serif" font-size="5.4" font-weight="bold">${superAdmin ? "SUPER ADMIN" : "BATCH ADMIN"}</text>
+      </g></svg>`;
   }
 
   function knownPerson(id) {

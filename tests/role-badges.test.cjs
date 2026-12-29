@@ -16,26 +16,26 @@ function createBadges() {
 
 test("uses separate badges for system and cohort admins", () => {
   const badges = createBadges();
-  assert.match(badges.badge({ role: "Admin", adminScope: "System" }), /super-admin-badge/);
-  assert.match(badges.badge({ role: "Admin", adminScope: "Cohort" }), /batch-admin-badge/);
+  assert.match(badges.badge({ role: "Admin", adminScope: "System" }), /role-badge--super/);
+  assert.match(badges.badge({ role: "Admin", adminScope: "Cohort" }), /role-badge--batch/);
   assert.equal(badges.badge({ role: "Student" }), "");
   assert.equal(badges.badge(null), "");
 });
 
 test("recognizes explicit role names and role lists for other users", () => {
   const badges = createBadges();
-  assert.match(badges.badge({ id: 21, role: "SuperAdmin" }), /super-admin-badge/);
-  assert.match(badges.badge({ id: 22, role: "COHORT_ADMIN" }), /batch-admin-badge/);
-  assert.match(badges.badge({ id: 23, roles: [{ name: "Batch Admin" }] }), /batch-admin-badge/);
-  assert.match(badges.badge(22), /batch-admin-badge/);
-  assert.match(badges.badge(21), /super-admin-badge/);
+  assert.match(badges.badge({ id: 21, role: "SuperAdmin" }), /role-badge--super/);
+  assert.match(badges.badge({ id: 22, role: "COHORT_ADMIN" }), /role-badge--batch/);
+  assert.match(badges.badge({ id: 23, roles: [{ name: "Batch Admin" }] }), /role-badge--batch/);
+  assert.match(badges.badge(22), /role-badge--batch/);
+  assert.match(badges.badge(21), /role-badge--super/);
 });
 
 test("resolves badges by person ID even for a guest viewer", () => {
   const badges = createBadges();
   assert.match(badges.badge(42), /data-role-badge-id="42"/);
   badges.badge({ id: 42, role: "Admin", adminScope: "Cohort" });
-  assert.match(badges.badge(42), /batch-admin-badge/);
+  assert.match(badges.badge(42), /role-badge--batch/);
 });
 
 test("renders a public profile badge for a guest without a current user", async () => {
@@ -50,7 +50,7 @@ test("renders a public profile badge for a guest without a current user", async 
   class MutationObserver { observe() {} }
   vm.runInNewContext(fs.readFileSync("js/role-badges.js", "utf8"), { window, document, MutationObserver });
   await new Promise(resolve => setImmediate(resolve));
-  assert.match(node.outerHTML, /super-admin-badge/);
+  assert.match(node.outerHTML, /role-badge--super/);
 });
 
 test("checks signed-in profile data when the public response lacks a role", async () => {
@@ -70,5 +70,5 @@ test("checks signed-in profile data when the public response lacks a role", asyn
   vm.runInNewContext(fs.readFileSync("js/role-badges.js", "utf8"), { window, document, MutationObserver });
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(calls, [true, false]);
-  assert.match(node.outerHTML, /batch-admin-badge/);
+  assert.match(node.outerHTML, /role-badge--batch/);
 });
