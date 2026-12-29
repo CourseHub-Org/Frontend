@@ -3245,7 +3245,18 @@ window.CourseHub.pdfPreview = (() => {
       frame.title = file.title;
       frame.setAttribute("sandbox", "allow-scripts allow-forms allow-modals allow-popups allow-downloads");
       frame.setAttribute("referrerpolicy", "no-referrer");
-      frame.srcdoc = await file.blob.text();
+      const html = await file.blob.text();
+      frame.srcdoc = html;
+      const reset = document.createElement("button");
+      reset.type = "button";
+      reset.className = "offline-btn offline-btn--secondary";
+      reset.textContent = "الرجوع لبداية الملف";
+      reset.addEventListener("click", () => { frame.srcdoc = html; });
+      const home = document.createElement("a");
+      home.className = "offline-btn offline-btn--secondary";
+      home.href = "index.html#home";
+      home.textContent = "الصفحة الرئيسية";
+      actions.append(reset, home);
       preview.append(frame);
     } else {
       const note = document.createElement("p");
