@@ -114,7 +114,7 @@ window.CourseHub.pdfPreview = (() => {
         </div>
       </div>
       <div class="pdf-preview__viewport" dir="ltr"></div>
-      <div class="pdf-preview__toolbar" dir="rtl" aria-label="التنقل بين الصفحات">
+      <div class="pdf-preview__toolbar" dir="rtl" data-bottom-nav aria-label="التنقل بين الصفحات">
         <button type="button" class="btn2 pdf-preview__arrow" data-prev aria-label="الصفحة السابقة" title="الصفحة السابقة" disabled>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
         </button>
@@ -146,12 +146,12 @@ window.CourseHub.pdfPreview = (() => {
       viewer.pdf = await viewer.loadingTask.promise;
       if (viewer.closed || !host.isConnected) return;
 
-      async function renderPage() {
+      async function renderPage({ reveal = false } = {}) {
         if (viewer.closed || !host.isConnected) return;
         const revision = ++viewer.revision;
         viewer.renderTask?.cancel();
-        viewport.replaceChildren();
-        viewport.classList.add("is-loading");
+        if (!viewport.firstElementChild) viewport.classList.add("is-loading");
+        viewport.classList.toggle("is-zoomed", viewer.zoom > 1);
         previousButtons.forEach((button) => { button.disabled = viewer.page <= 1; });
         nextButtons.forEach((button) => { button.disabled = viewer.page >= viewer.pdf.numPages; });
         pageNumber.value = String(viewer.page);
@@ -219,6 +219,9 @@ window.CourseHub.pdfPreview = (() => {
           if (!viewer.closed && revision === viewer.revision && host.isConnected) {
             viewport.classList.remove("is-loading");
             viewport.replaceChildren(pageContainer);
+            if (reveal && viewport.getBoundingClientRect().top < 0) {
+              viewport.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+            }
           }
         } catch (error) {
           if (error?.name !== "RenderingCancelledException" && !viewer.closed && revision === viewer.revision) {
@@ -229,10 +232,14 @@ window.CourseHub.pdfPreview = (() => {
       }
 
       previousButtons.forEach((button) => {
-        button.onclick = () => { if (viewer.page > 1) { viewer.page--; renderPage(); } };
+        button.onclick = () => {
+          if (viewer.page > 1) { viewer.page--; renderPage({ reveal: Boolean(button.closest("[data-bottom-nav]")) }); }
+        };
       });
       nextButtons.forEach((button) => {
-        button.onclick = () => { if (viewer.page < viewer.pdf.numPages) { viewer.page++; renderPage(); } };
+        button.onclick = () => {
+          if (viewer.page < viewer.pdf.numPages) { viewer.page++; renderPage({ reveal: Boolean(button.closest("[data-bottom-nav]")) }); }
+        };
       });
       zoomOut.onclick = () => {
         viewer.zoom = Math.max(0.55, Math.round((viewer.zoom - 0.1) * 100) / 100);

@@ -52,3 +52,23 @@ test("renders a public profile badge for a guest without a current user", async 
   await new Promise(resolve => setImmediate(resolve));
   assert.match(node.outerHTML, /super-admin-badge/);
 });
+
+test("checks signed-in profile data when the public response lacks a role", async () => {
+  const node = { dataset: { roleBadgeId: "42" }, outerHTML: "" };
+  const calls = [];
+  const window = { CourseHub: {
+    utils: { escapeHtml: String },
+    store: { getCurrentUser: () => ({ id: 1 }), getState: () => ({ resources: [] }) },
+    api: { getPublicProfile: async (id, options) => {
+      calls.push(Boolean(options?.publicOnly));
+      return options?.publicOnly ? { id } : { id, role: "Admin", adminScope: "Cohort" };
+    } },
+  } };
+  const root = { nodeType: 1, querySelectorAll: () => [node], matches: () => false };
+  const document = { documentElement: root, querySelectorAll: () => [node] };
+  class MutationObserver { observe() {} }
+  vm.runInNewContext(fs.readFileSync("js/role-badges.js", "utf8"), { window, document, MutationObserver });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(calls, [true, false]);
+  assert.match(node.outerHTML, /batch-admin-badge/);
+});

@@ -56,15 +56,25 @@ window.CourseHub.roleBadges = (() => {
     return `<span class="role-badge-pending" data-role-badge-id="${escape(id)}" aria-hidden="true"></span>`;
   }
 
+  async function loadBadgePerson(id) {
+    const api = window.CourseHub.api;
+    const signedIn = Boolean(window.CourseHub.store?.getCurrentUser());
+    let person;
+    try {
+      person = await api.getPublicProfile(id, { publicOnly: true });
+    } catch (error) {
+      if (!signedIn) throw error;
+      return api.getPublicProfile(id);
+    }
+    if (kind(person) === null && signedIn) return api.getPublicProfile(id);
+    return person;
+  }
+
   function pump() {
     while (active < 3 && queue.length) {
       const id = queue.shift();
       active++;
-      const api = window.CourseHub.api;
-      api.getPublicProfile(id, { publicOnly: true }).catch(error => {
-        if (!window.CourseHub.store?.getCurrentUser()) throw error;
-        return api.getPublicProfile(id);
-      }).then(person => {
+      loadBadgePerson(id).then(person => {
         const type = kind(person) || "";
         cache.set(id, type);
         document.querySelectorAll("[data-role-badge-id]").forEach(node => {
