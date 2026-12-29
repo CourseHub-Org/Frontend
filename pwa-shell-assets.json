@@ -48,7 +48,7 @@
   "js/network-status.js?v=small-offline-pill-2",
   "js/data.js?v=startup-pages-1",
   "js/features/notifications.js?v=english-dates-20261228",
-  "js/features/home.js?v=home-redesign-v1",
+  "js/features/home.js?v=home-startup-sync-1",
   "js/features/login.js?v=password-visibility-1",
   "js/features/register.js?v=register-level-specialization-1",
   "js/features/google-auth.js?v=google-responsive-medium-4",
@@ -60,7 +60,7 @@
   "js/questions.js?v=english-dates-20261228",
   "js/changes.js?v=english-dates-20261228",
   "js/features/resources.js?v=offline-save-nav-20261228",
-  "js/features/subjects.js?v=academic-filter-scope-1",
+  "js/features/subjects.js?v=subjects-startup-sync-1",
   "js/features/upload.js?v=upload-mobile-layout-1",
   "js/personal-files.js?v=offline-save-nav-20261228",
   "js/features/profile.js?v=semantic-action-colors-1",
@@ -70,6 +70,6 @@
   "js/features/privacy.js?v=visitor-analytics-1",
   "js/features/admin.js?v=search-keeps-focus-20261228",
   "js/router.js?v=lazy-pages-1",
-  "js/init.js?v=startup-perf-1",
+  "js/init.js?v=startup-sync-2",
   "offline.html"
 ]

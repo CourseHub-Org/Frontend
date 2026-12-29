@@ -53,13 +53,20 @@
       utils.refresh();
       window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
     };
+    const syncStartupView = (catalogReady = false) => {
+      const route = router.currentRoute();
+      if (route === "home") {
+        features.home.refreshStartup();
+      } else if (route === "subjects") {
+        features.subjects.refreshStartup(catalogReady);
+      } else if (!catalogReady) {
+        refreshWhenIdle();
+      }
+    };
     try {
-      await data.loadAllData(() => {
-        // Show the catalog without waiting for every resource page.
-        if (["home", "subjects"].includes(router.currentRoute())) refreshWhenIdle();
-      });
+      await data.loadAllData(() => syncStartupView(true));
       features.notifications.start();
-      refreshWhenIdle();
+      syncStartupView();
     } catch (error) {
       utils.toast(error?.message || "تعذر تحميل البيانات من الخادم", "err");
     }

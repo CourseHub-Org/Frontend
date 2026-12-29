@@ -133,7 +133,7 @@ window.CourseHub.features.subjects = (() => {
     const count = store.countResourcesForSubject(subject.id);
 
     return `
-      <button type="button" onclick="App.openSubject('${subject.id}')"
+      <button type="button" data-subject-id="${e(subject.id)}" onclick="App.openSubject('${subject.id}')"
         class="subject-card text-start card ${inactive ? "subject-card--inactive" : ""}">
         <div class="subject-card__top">
           <span class="subject-card__icon" aria-hidden="true">${icon(inactive ? "schedule" : subjectIconName(subject))}</span>
@@ -149,7 +149,7 @@ window.CourseHub.features.subjects = (() => {
           <span class="tag">${e(formatSubjectSpecializations(subject))}</span>
           <span class="subject-card__files">
             ${icon("folder")}
-            <span class="mono">${count} ملف</span>
+            <span class="mono" data-subject-file-count>${count} ملف</span>
             <span class="subject-card__arrow" aria-hidden="true">${icon("arrow_back")}</span>
           </span>
         </div>
@@ -335,6 +335,37 @@ window.CourseHub.features.subjects = (() => {
       </div>
       <div id="subjects-pagination">${ui.paginationHtml(result.page, result.totalPages, "setSubjectPage")}</div>
     `;
+  }
+
+  function refreshStartup(catalogReady = false) {
+    const grid = document.getElementById("subjects-grid");
+    if (!grid) return;
+    if (catalogReady) {
+      const filtered = filteredSubjects();
+      const result = ui.paginate(filtered, subjectPage);
+      subjectPage = result.page;
+      grid.innerHTML = filtered.length
+        ? result.items.map(subjectCard).join("")
+        : `<div class="card text-center text-mu py-12 col-span-full">لا توجد مواد مطابقة.</div>`;
+      const pagination = document.getElementById("subjects-pagination");
+      if (pagination) pagination.innerHTML = ui.paginationHtml(result.page, result.totalPages, "setSubjectPage");
+      const specializations = store.getUniqueSpecializations().map((sp) => ({
+        value: sp.id,
+        label: sp.code,
+        subtitle: sp.name && sp.name !== sp.code ? sp.name : "",
+      }));
+      const template = document.createElement("template");
+      template.innerHTML = filterDropdownHtml("dept", "تخصصات", "كل التخصصات", specializations, store.subjectFilters.dept, "school");
+      const deptMenu = document.getElementById("subject-filter-menu-dept");
+      if (deptMenu) deptMenu.innerHTML = template.content.querySelector(".subject-filter__menu").innerHTML;
+      const options = document.getElementById("subject-filter-subject-options");
+      if (options) options.innerHTML = subjectSearchOptionsHtml(store.subjectFilters.query);
+    }
+    grid.querySelectorAll("[data-subject-id]").forEach((card) => {
+      const count = card.querySelector("[data-subject-file-count]");
+      const text = `${store.countResourcesForSubject(card.dataset.subjectId)} ملف`;
+      if (count && count.textContent !== text) count.textContent = text;
+    });
   }
 
   function resourcesForSubject(id) {
@@ -561,6 +592,7 @@ window.CourseHub.features.subjects = (() => {
   return {
     render,
     renderDetail,
+    refreshStartup,
     subjectCard,
     actions: {
       setSubjectFilter,
