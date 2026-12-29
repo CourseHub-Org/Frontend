@@ -578,17 +578,16 @@ window.CourseHub.features.resources = (() => {
 
         <div class="resource-card__meta">
           <div class="grid gap-1">
-          ${resource.uploader?.id ? `<a class="resource-card__author" href="#profile/${encodeURIComponent(resource.uploader.id)}">${icon("person")} <span>${e(resource.uploader.fullName)}</span> ${window.CourseHub.roleBadges.badge(resource.uploader)}</a>` : `<span></span>`}
-            ${resource.approvedBy?.id ? `<a class="resource-card__author text-xs" href="#profile/${encodeURIComponent(resource.approvedBy.id)}">${icon("verified")} <span>وافق: ${e(resource.approvedBy.fullName || "الأدمن")} ${window.CourseHub.roleBadges.badge(resource.approvedBy)}</span></a>` : ""}
+            ${resource.uploader?.id ? `<a class="resource-card__author" href="#profile/${encodeURIComponent(resource.uploader.id)}">${icon("person")} <span class="resource-card__author-name">${e(resource.uploader.fullName)}</span> ${window.CourseHub.roleBadges.badge(resource.uploader)}</a>` : `<span></span>`}
+            ${resource.approvedBy?.id && !resource.uploader?.adminBadge ? `<a class="resource-card__author text-xs" href="#profile/${encodeURIComponent(resource.approvedBy.id)}">${icon("verified")} <span>وافق: ${e(resource.approvedBy.fullName || "الأدمن")} ${window.CourseHub.roleBadges.badge(resource.approvedBy)}</span></a>` : ""}
           </div>
-          <span class="resource-card__filemeta mono" dir="ltr">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e(utils.formatDate(resource.uploadedAt))}</span>
         </div>
         <footer class="resource-card__footer">
           <div class="resource-card__actions">
             <div class="resource-card__primary">
-              ${resource.externalUrl ? "" : `<button class="btn" onclick="App.openFile('${resource.id}', true)">${icon("download")} تحميل</button>`}
-              <a class="btn2" href="${detailPath}">${icon("open_in_new")} فتح</a>
-              <button type="button" class="btn2" data-card-review="${e(resource.id)}" data-tooltip="اكتب أو شوف التقييمات">${icon("rate_review")} تقييم</button>
+              ${resource.externalUrl ? "" : `<button class="btn" aria-label="تحميل" onclick="App.openFile('${resource.id}', true)">${icon("download")} تحميل</button>`}
+              <a class="btn2" href="${detailPath}" aria-label="فتح الملف">${icon("open_in_new")} فتح</a>
+              <button type="button" class="btn2" aria-label="التقييمات" data-card-review="${e(resource.id)}" data-tooltip="اكتب أو شوف التقييمات">${icon("rate_review")} تقييم</button>
             </div>
             <div class="resource-card__tools">
               <button class="resource-icon-button" data-tooltip="إبلاغ عن الملف" aria-label="إبلاغ عن الملف" data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}" onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("report")}</button>
@@ -598,6 +597,7 @@ window.CourseHub.features.resources = (() => {
                 <button class="resource-icon-button resource-icon-button--delete" data-tooltip="حذف" aria-label="حذف" onclick="App.deleteOwnResource('${resource.id}', '${resource.parentResourceId || ""}', this)">${icon("delete")}</button>` : ""}
             </div>
           </div>
+          <span class="resource-card__filemeta mono" dir="ltr">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e(utils.formatDate(resource.uploadedAt))}</span>
         </footer>
       </article>
     `;
