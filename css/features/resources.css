@@ -615,12 +615,17 @@
   width: 100%;
   min-height: 4rem;
   max-height: none;
-  overflow-x: auto;
-  overflow-y: visible;
+  overflow: visible;
   padding: .85rem;
   background: #e5e7eb;
-  overscroll-behavior: contain;
-  scrollbar-gutter: stable;
+  overscroll-behavior: auto;
+  touch-action: pan-y pinch-zoom;
+}
+
+.pdf-preview__viewport.is-zoomed {
+  overflow-x: auto;
+  justify-content: flex-start;
+  touch-action: pan-x pan-y pinch-zoom;
 }
 
 .pdf-preview__viewport.is-loading:empty {
