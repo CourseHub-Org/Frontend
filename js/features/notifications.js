@@ -7,6 +7,129 @@ window.CourseHub.features.notifications = (() => {
   let unreadCount = 0;
   let pollTimer = null;
   let currentPage = 1;
+  let popover = null;
+  let trigger = null;
+  let popupRequest = 0;
+
+  let previewReadAll = false;
+  const previewRead = new Set();
+  const previewItems = () => [
+    { id: "preview-1", kind: "ResourceQuestion", title: "سؤال جديد على ملفك", message: "فيه سؤال جديد على ملخص قواعد البيانات.", createdAtUtc: new Date(Date.now() - 8 * 60000).toISOString() },
+    { id: "preview-2", kind: "ResourceFeedback", title: "تفاعل جديد", message: "أحد زملائك تفاعل مع الملف اللي رفعته.", createdAtUtc: new Date(Date.now() - 60 * 60000).toISOString() },
+    { id: "preview-3", kind: "Release", title: "تحديث CourseHub", message: "اتضافت تحسينات جديدة لمكتبة الملفات.", createdAtUtc: new Date(Date.now() - 86400000).toISOString(), readAtUtc: "preview" },
+  ].map(item => previewReadAll || previewRead.has(item.id) ? { ...item, readAtUtc: "preview" } : item);
+  const isPreview = () => Boolean(window.CourseHub.data?.isLocalPreview);
+  const notificationIcon = kind => ({ Release: "system_update", ResourceFeedback: "favorite", ResourceQuestion: "help", QuestionAnswer: "forum", ResourceReport: "report" })[kind] || "task_alt";
+
+  function closePopover(restoreFocus = false) {
+    if (!popover) return;
+    popupRequest++;
+    popover.remove();
+    popover = null;
+    trigger?.setAttribute("aria-expanded", "false");
+    if (restoreFocus && trigger?.isConnected) trigger.focus();
+    trigger = null;
+  }
+
+  function positionPopover() {
+    if (!popover || !trigger?.isConnected) return closePopover();
+    const rect = trigger.getBoundingClientRect();
+    const width = popover.getBoundingClientRect().width;
+    const left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12));
+    const top = Math.min(rect.bottom + 8, Math.max(12, window.innerHeight - 180));
+    popover.style.left = `${left}px`;
+    popover.style.top = `${top}px`;
+    popover.style.maxHeight = `${Math.max(140, window.innerHeight - top - 12)}px`;
+  }
+
+  function renderPopoverItems(items) {
+    const list = popover?.querySelector("[data-popup-list]");
+    if (!list) return;
+    list.innerHTML = items.length ? items.map(item => `
+      <button type="button" class="notification-popover__item ${item.readAtUtc ? "" : "is-unread"}" data-popup-item="${e(item.id)}">
+        <span class="notification-popover__icon" aria-hidden="true">${icon(notificationIcon(item.kind))}</span>
+        <span class="notification-popover__copy"><strong>${e(item.title)}</strong><span>${e(String(item.message || "").slice(0, 140))}</span><time>${e(formatUtcDate(item.createdAtUtc))}</time></span>
+        ${item.readAtUtc ? "" : '<span class="notification-popover__dot" aria-label="غير مقروء"></span>'}
+      </button>`).join("") : `<div class="notification-popover__empty">${icon("notifications_none")}<span>مفيش إشعارات حاليًا</span></div>`;
+    list.querySelectorAll("[data-popup-item]").forEach((button, index) => button.addEventListener("click", async () => {
+      const item = items[index];
+      if (!item.readAtUtc && !isPreview()) {
+        try { await api.markNotificationRead(item.id); } catch (error) { utils.toast(error.message || "تعذر تحديث الإشعار", "err"); return; }
+        await refreshSummary();
+      }
+      if (item.link && /^(#|\/(?!\/))/.test(item.link)) {
+        closePopover();
+        location.href = item.link;
+      } else {
+        item.readAtUtc = item.readAtUtc || "read";
+        if (isPreview()) {
+          previewRead.add(item.id);
+          unreadCount = previewItems().filter(entry => !entry.readAtUtc).length;
+        }
+        paintBadge();
+        renderPopoverItems(items);
+      }
+    }));
+  }
+
+  async function openPopover(button) {
+    if (trigger === button) return closePopover(true);
+    closePopover();
+    trigger = button;
+    trigger.setAttribute("aria-expanded", "true");
+    popover = document.createElement("section");
+    popover.className = "notification-popover";
+    popover.dir = "rtl";
+    popover.setAttribute("role", "dialog");
+    popover.setAttribute("aria-label", "الإشعارات");
+    popover.innerHTML = `<header class="notification-popover__header"><div><strong>الإشعارات</strong><small>آخر التحديثات عندك</small></div><button type="button" class="notification-popover__close" aria-label="إغلاق">${icon("close")}</button></header>
+      <div class="notification-popover__list" data-popup-list><div class="notification-popover__empty">جارٍ تحميل الإشعارات…</div></div>
+      <footer class="notification-popover__footer"><button type="button" data-popup-read-all>تحديد الكل كمقروء</button><a href="#notifications">كل الإشعارات ${icon("chevron_left")}</a></footer>`;
+    document.body.append(popover);
+    positionPopover();
+    popover.querySelector(".notification-popover__close").addEventListener("click", () => closePopover(true));
+    popover.querySelector('a[href="#notifications"]').addEventListener("click", () => closePopover());
+    popover.querySelector(".notification-popover__close").focus();
+    const request = ++popupRequest;
+    const readAll = popover.querySelector("[data-popup-read-all]");
+    readAll.disabled = true;
+    readAll.addEventListener("click", async () => {
+      readAll.disabled = true;
+      try {
+        if (!isPreview()) { await api.markAllNotificationsRead(); await refreshSummary(); }
+        else previewReadAll = true;
+        if (request !== popupRequest) return;
+        if (isPreview()) { unreadCount = 0; paintBadge(); }
+        renderPopoverItems(items.map(item => ({ ...item, readAtUtc: item.readAtUtc || "read" })));
+      } catch (error) { utils.toast(error.message || "تعذر تحديث الإشعارات", "err"); }
+      finally { readAll.disabled = false; }
+    });
+    let items = [];
+    try {
+      if (isPreview()) items = previewItems();
+      else if (!store.getCurrentUser()?.id || store.isGuest()) {
+        popover.querySelector("[data-popup-list]").innerHTML = `<div class="notification-popover__empty"><span>سجّل الدخول لعرض إشعاراتك</span><a href="#auth">تسجيل الدخول</a></div>`;
+        return;
+      } else items = (await api.listNotifications(1, 5)).items || [];
+      if (request !== popupRequest) return;
+      renderPopoverItems(items);
+      readAll.disabled = !items.some(item => !item.readAtUtc);
+    } catch (_) {
+      if (request === popupRequest) popover.querySelector("[data-popup-list]").innerHTML = `<div class="notification-popover__empty">تعذر تحميل الإشعارات. اقفل النافذة وافتحها للمحاولة.</div>`;
+    }
+  }
+
+  document.addEventListener("click", event => {
+    const bell = event.target.closest?.(".notification-bell");
+    if (bell) { event.preventDefault(); openPopover(bell); return; }
+    if (popover && !popover.contains(event.target)) closePopover();
+  });
+  document.addEventListener("keydown", event => { if (event.key === "Escape" && popover) closePopover(true); });
+  window.addEventListener("resize", positionPopover);
+  window.addEventListener("hashchange", () => closePopover());
+  document.addEventListener("DOMContentLoaded", () => {
+    if (isPreview()) { unreadCount = previewItems().filter(item => !item.readAtUtc).length; paintBadge(); }
+  });
 
   function paintBadge() {
     document.querySelectorAll("[data-notification-badge]").forEach((badge) => {
@@ -93,7 +216,9 @@ window.CourseHub.features.notifications = (() => {
     currentPage = Math.max(1, page);
     host.innerHTML = `<div class="notification-center__loading">\u062c\u0627\u0631\u064a \u062a\u062d\u0645\u064a\u0644 \u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a...</div>`;
     try {
-      const data = await api.listNotifications(currentPage, 30);
+      const data = isPreview()
+        ? { items: previewItems(), unreadCount, totalPages: 1 }
+        : await api.listNotifications(currentPage, 30);
       unreadCount = Number(data.unreadCount || 0);
       paintBadge();
       if (!host.isConnected) return;
@@ -117,7 +242,11 @@ window.CourseHub.features.notifications = (() => {
         ${data.totalPages > 1 ? `<nav class="flex items-center justify-center gap-3 mt-5" aria-label="\u0635\u0641\u062d\u0627\u062a \u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a"><button class="btn2" type="button" data-page="${currentPage - 1}" ${currentPage <= 1 ? "disabled" : ""}>\u0627\u0644\u0633\u0627\u0628\u0642</button><span>${currentPage} / ${data.totalPages}</span><button class="btn2" type="button" data-page="${currentPage + 1}" ${currentPage >= data.totalPages ? "disabled" : ""}>\u0627\u0644\u062a\u0627\u0644\u064a</button></nav>` : ""}`;
       host.querySelector("[data-mark-all]")?.addEventListener("click", async (event) => {
         event.currentTarget.disabled = true;
-        try { await api.markAllNotificationsRead(); await refreshSummary(); await loadPage(host, currentPage); }
+        try {
+          if (isPreview()) { previewReadAll = true; unreadCount = 0; paintBadge(); }
+          else { await api.markAllNotificationsRead(); await refreshSummary(); }
+          await loadPage(host, currentPage);
+        }
         catch (error) { utils.toast(error.message || "\u0645\u0642\u062f\u0631\u0646\u0627\u0634 \u0646\u0639\u0644\u0645 \u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a", "err"); }
       });
       host.querySelectorAll("[data-notification-open]").forEach((link) => link.addEventListener("click", async (event) => {
@@ -140,7 +269,7 @@ window.CourseHub.features.notifications = (() => {
   }
 
   function render() {
-    if (!store.getCurrentUser()?.id || store.isGuest()) return `<section class="card text-center py-10"><p>\u0633\u062c\u0651\u0644 \u062f\u062e\u0648\u0644\u0643 \u0639\u0634\u0627\u0646 \u062a\u0634\u0648\u0641 \u062a\u0646\u0628\u064a\u0647\u0627\u062a\u0643.</p><a href="#auth" class="btn mt-4">\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644</a></section>`;
+    if (!isPreview() && (!store.getCurrentUser()?.id || store.isGuest())) return `<section class="card text-center py-10"><p>\u0633\u062c\u0651\u0644 \u062f\u062e\u0648\u0644\u0643 \u0639\u0634\u0627\u0646 \u062a\u0634\u0648\u0641 \u062a\u0646\u0628\u064a\u0647\u0627\u062a\u0643.</p><a href="#auth" class="btn mt-4">\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644</a></section>`;
     queueMicrotask(() => loadPage(document.getElementById("notification-center"), 1));
     return `<section id="notification-center" class="card notification-center" aria-live="polite"></section>`;
   }
