@@ -282,6 +282,34 @@ window.CourseHub.utils = (() => {
   }
 
   /**
+   * Keep links inside a standalone HTML preview from navigating to missing files.
+   */
+  function previewAnchorNavigation() {
+    function handleLink(event) {
+      const link = event.target?.closest?.("a[href], area[href]");
+      if (!link) return;
+      event.preventDefault();
+      const href = (link.getAttribute("href") || "").trim();
+      if (!href.startsWith("#") || href.length === 1 || event.type === "auxclick") return;
+      let fragment = href.slice(1);
+      try { fragment = decodeURIComponent(fragment); } catch (_) { return; }
+      const target = document.getElementById(fragment) || document.getElementsByName(fragment)[0];
+      target?.scrollIntoView();
+    }
+    document.addEventListener("click", handleLink, true);
+    document.addEventListener("auxclick", handleLink, true);
+  }
+
+  function htmlPreviewDocument(html) {
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    const script = parsed.createElement("script");
+    script.textContent = `(${previewAnchorNavigation.toString()})();`;
+    parsed.head.prepend(script);
+    const doctype = parsed.doctype ? new XMLSerializer().serializeToString(parsed.doctype) : "";
+    return doctype + parsed.documentElement.outerHTML;
+  }
+
+  /**
    * Preview an HTML file in an isolated sandboxed iframe.
    * Scripts may run but cannot access the CourseHub page, storage or token.
    */
@@ -290,7 +318,7 @@ window.CourseHub.utils = (() => {
     const reader = new FileReader();
     reader.onerror = () => toast("تعذر قراءة ملف HTML.", "err");
     reader.onload = () => {
-      const html = String(reader.result || "");
+      const html = htmlPreviewDocument(String(reader.result || ""));
       createPreviewOverlay(displayName, (dialog, close) => {
         const frame = document.createElement("iframe");
         frame.className = "file-preview__frame";
