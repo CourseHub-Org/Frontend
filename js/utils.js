@@ -290,8 +290,9 @@ window.CourseHub.utils = (() => {
       if (!link) return;
       event.preventDefault();
       const href = (link.getAttribute("href") || "").trim();
-      if (!href.startsWith("#") || href.length === 1 || event.type === "auxclick") return;
-      let fragment = href.slice(1);
+      const hash = href.startsWith("#") ? href : href.startsWith("about:srcdoc#") ? href.slice("about:srcdoc".length) : "";
+      if (hash.length <= 1 || event.type === "auxclick") return;
+      let fragment = hash.slice(1);
       try { fragment = decodeURIComponent(fragment); } catch (_) { return; }
       const target = document.getElementById(fragment) || document.getElementsByName(fragment)[0];
       target?.scrollIntoView();
@@ -302,6 +303,17 @@ window.CourseHub.utils = (() => {
 
   function htmlPreviewDocument(html) {
     const parsed = new DOMParser().parseFromString(html, "text/html");
+    // A srcdoc document otherwise resolves #links against the hosting website.
+    parsed.querySelectorAll("a[href], area[href]").forEach(link => {
+      const href = (link.getAttribute("href") || "").trim();
+      if (!href.startsWith("#") || href.length === 1) return;
+      let id = href.slice(1);
+      try { id = decodeURIComponent(id); } catch (_) { return; }
+      if (!parsed.getElementById(id) && !parsed.getElementsByName(id).length) return;
+      link.setAttribute("href", `about:srcdoc#${encodeURIComponent(id)}`);
+      link.removeAttribute("target");
+      link.removeAttribute("download");
+    });
     const script = parsed.createElement("script");
     script.textContent = `(${previewAnchorNavigation.toString()})();`;
     parsed.head.prepend(script);
