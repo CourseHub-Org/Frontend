@@ -383,9 +383,9 @@ window.CourseHub.features.admin = (() => {
               <td data-label="المادة">${e(resource.subject?.name || store.getSubjectName(resource.subject?.id))}</td>
               <td data-label="النوع">${e(resource.category || "—")}</td>
               <td data-label="المالك">${resource.uploader?.id
-                ? `<a class="tag tag--uploader" href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(resource.uploader.fullName || "—")}</a>`
+                  ? `<a class="tag tag--uploader" href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(resource.uploader.fullName || "—")} ${window.CourseHub.roleBadges.badge(resource.uploader)}</a>`
                 : e(resource.uploader?.fullName || "—")}
-                ${resource.approvedBy?.id ? `<div class="mt-1"><a class="tag tag--blue" href="#profile/${encodeURIComponent(resource.approvedBy.id)}">وافق: ${e(resource.approvedBy.fullName || "الأدمن")}</a></div>` : ""}</td>
+                  ${resource.approvedBy?.id ? `<div class="mt-1"><a class="tag tag--blue" href="#profile/${encodeURIComponent(resource.approvedBy.id)}">وافق: ${e(resource.approvedBy.fullName || "الأدمن")} ${window.CourseHub.roleBadges.badge(resource.approvedBy)}</a></div>` : ""}</td>
               <td data-label="الحجم" class="mono">${utils.formatFileSize(resource.fileSize)}</td>
               <td data-label="إجراءات" class="py-2"><div class="admin-row-actions">
                 <button class="btn2 !px-2 !py-1" onclick="App.openFile('${resource.id}')">فتح</button>
@@ -421,7 +421,7 @@ window.CourseHub.features.admin = (() => {
         </div>
         ${page.items.map((student) => `
         <div class="admin-student-grid admin-student-row" data-student-code="${e(student.studentCode)}">
-            <span class="student-name-cell" data-label="الطالب"><a class="text-p underline" href="#profile/${encodeURIComponent(student.id)}" title="${e(student.fullName)}">${e(student.fullName)}</a><small title="${e(student.email)}">${e(student.email)}</small></span>
+            <span class="student-name-cell" data-label="الطالب"><a class="text-p underline" href="#profile/${encodeURIComponent(student.id)}" title="${e(student.fullName)}">${e(student.fullName)} ${window.CourseHub.roleBadges.badge(student)}</a><small title="${e(student.email)}">${e(student.email)}</small></span>
             <span class="mono student-code-cell" data-label="الكود" dir="ltr">${e(student.studentCode)}</span>
             <span class="mono student-year-cell" data-label="سنة الالتحاق">${e(student.enrollmentYear)}</span>
             <span class="student-level-cell" data-label="المستوى">${student.suggestedLevel ? `Year ${e(student.suggestedLevel)}` : "—"}</span>
@@ -503,7 +503,7 @@ window.CourseHub.features.admin = (() => {
           const isCurrentUser = String(admin.id) === String(store.getCurrentUser()?.id);
           return `
           <article class="cohort-admin-card cohort-admin-search-row" data-admin-code="${e(admin.studentCode || "")}">
-            <div class="flex justify-between items-start gap-2"><a class="text-p underline" href="#profile/${encodeURIComponent(admin.id)}">${e(admin.fullName)}</a><span class="tag">${isSuperAdmin ? "Super Admin" : "أدمن دفعة"}</span></div>
+            <div class="flex justify-between items-start gap-2"><a class="text-p underline" href="#profile/${encodeURIComponent(admin.id)}">${e(admin.fullName)} ${window.CourseHub.roleBadges.badge(admin)}</a><span class="tag">${isSuperAdmin ? "Super Admin" : "أدمن دفعة"}</span></div>
             <div class="text-xs text-mu mt-1" dir="ltr">${e(admin.email)}</div>
             <div class="cohort-admin-meta">
               <span>الكود: <b dir="ltr">${e(admin.studentCode || "—")}</b></span>
@@ -583,7 +583,7 @@ window.CourseHub.features.admin = (() => {
       </div>
       <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-3">
         ${page.items.map((admin) => `<article class="cohort-admin-card">
-          <div class="flex justify-between items-start gap-2"><a class="font-bold text-p hover:underline" href="#profile/${encodeURIComponent(admin.id)}">${e(admin.fullName)}</a><span class="tag">أدمن دفعة</span></div>
+            <div class="flex justify-between items-start gap-2"><a class="font-bold text-p hover:underline" href="#profile/${encodeURIComponent(admin.id)}">${e(admin.fullName)} ${window.CourseHub.roleBadges.badge(admin)}</a><span class="tag">أدمن دفعة</span></div>
           <div class="text-xs text-mu mt-2" dir="ltr">${e(admin.email)}</div>
           <div class="cohort-admin-meta mt-3">
             <span>الكود: <b dir="ltr">${e(admin.studentCode || "—")}</b></span>

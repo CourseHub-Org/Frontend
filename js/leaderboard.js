@@ -37,7 +37,7 @@ window.CourseHub.leaderboard = (() => {
             </svg>` : ""}
           </span>
           <span class="leaderboard-podium__place">${places[rank]}</span>
-            <a class="leaderboard-podium__name" href="${profileHref(student)}">${e(student.fullName)}</a>
+            <a class="leaderboard-podium__name" href="${profileHref(student)}">${e(student.fullName)} ${window.CourseHub.roleBadges.badge(student)}</a>
             <span class="leaderboard-podium__score">${icon("stars")} <strong>${e(student.score)}</strong> نقطة</span>
             <span class="leaderboard-podium__stats">${statsText(student)}</span>
         </div>
@@ -53,7 +53,7 @@ window.CourseHub.leaderboard = (() => {
         <span class="leaderboard-list__rank" aria-label="المركز ${e(student.rank)}">${e(student.rank)}</span>
         <span class="leaderboard-list__avatar" aria-hidden="true">${e(initial)}</span>
         <div class="leaderboard-list__person">
-          <a class="leaderboard-list__name" href="${profileHref(student)}">${e(student.fullName)}</a>
+          <a class="leaderboard-list__name" href="${profileHref(student)}">${e(student.fullName)} ${window.CourseHub.roleBadges.badge(student)}</a>
           <p>${statsText(student)}</p>
           <span class="leaderboard-list__meter" aria-hidden="true"><span style="width:${progress}%"></span></span>
         </div>
@@ -107,7 +107,7 @@ window.CourseHub.leaderboard = (() => {
         </svg>
         <div class="leaderboard-scope" role="group" aria-label="نطاق الترتيب">
           <button class="${selected === "global" ? "is-active" : ""}" data-scope="global" aria-pressed="${selected === "global"}">${icon("public")} كل الموقع</button>
-          <button class="${selected === "cohort" ? "is-active" : ""}" data-scope="cohort" aria-pressed="${selected === "cohort"}" ${store.getCurrentUser()?.id ? "" : "disabled"}>${icon("groups")} دفعتي</button>
+          <button class="${selected === "cohort" ? "is-active" : ""}" data-scope="cohort" aria-pressed="${selected === "cohort"}" ${store.getCurrentUser()?.id || window.CourseHub.data.isLocalPreview ? "" : "disabled"}>${icon("groups")} دفعتي</button>
         </div>
       </header>
       <div class="leaderboard-scoring-note">${icon("stars")}<span>كل لايك أو مراجعة مكتوبة بنقطة، والبلاغ المقبول على ملفك بيخصم 3 نقط. التفاعل على ملفاتك مش بيتحسب.</span></div>
@@ -132,7 +132,9 @@ window.CourseHub.leaderboard = (() => {
     scope = selected;
     host.innerHTML = `<div class="leaderboard-loading"><span class="leaderboard-loading__mark">${icon("emoji_events")}</span><strong>بنجهز منصة الترتيب...</strong></div>`;
     try {
-      const data = await api.request(`/api/leaderboard?scope=${selected}`, { omitAuth: selected === "global" });
+      const data = window.CourseHub.data.isLocalPreview
+        ? window.CourseHub.data.previewLeaderboard()
+        : await api.request(`/api/leaderboard?scope=${selected}`, { omitAuth: selected === "global" });
       if (!host.isConnected) return;
       host.innerHTML = leaderboardContent(data, selected);
       host.querySelectorAll("[data-scope]").forEach((button) => {

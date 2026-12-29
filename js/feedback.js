@@ -4,7 +4,7 @@ window.CourseHub.feedback = (() => {
   const { escapeHtml: e, icon } = utils;
   const path = id => "/api/resources/" + encodeURIComponent(id) + "/feedback";
   const profileLink = entry => entry.authorId
-    ? `<a class="text-p underline" href="#profile/${encodeURIComponent(entry.authorId)}">${e(entry.author)}</a>`
+    ? `<a class="text-p underline" href="#profile/${encodeURIComponent(entry.authorId)}">${e(entry.author)} ${window.CourseHub.roleBadges.badge(entry.authorId)}</a>`
     : e(entry.author);
 
   function paint(host, id, data) {

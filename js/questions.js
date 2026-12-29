@@ -21,7 +21,7 @@ window.CourseHub.questions = (() => {
         ${data.items.length ? data.items.map(q => `
           <article class="feedback-entry grid gap-2">
             <strong class="whitespace-pre-wrap">${e(q.text)}</strong>
-            <span class="text-mu"><a class="text-p underline" href="#profile/${encodeURIComponent(q.authorId)}">${e(q.author)}</a> · ${e(utils.formatDate(q.createdAt))}</span>
+            <span class="text-mu"><a class="text-p underline" href="#profile/${encodeURIComponent(q.authorId)}">${e(q.author)} ${window.CourseHub.roleBadges.badge(q.authorId)}</a> · ${e(utils.formatDate(q.createdAt))}</span>
             <button class="btn2" data-answers="${q.id}">الإجابات (${utils.formatNumber(q.answerCount)})</button>
             <div data-answer-list="${q.id}" hidden></div>
           </article>`).join("") : '<p class="text-mu">لسه مفيش أسئلة.</p>'}
@@ -62,7 +62,7 @@ window.CourseHub.questions = (() => {
       if (!host.isConnected) return;
       host.innerHTML = `<div class="grid gap-2 mt-2">
         ${data.items.length ? data.items.map(a => `<div class="feedback-entry">
-          <p class="whitespace-pre-wrap">${e(a.text)}</p><span class="text-mu"><a class="text-p underline" href="#profile/${encodeURIComponent(a.authorId)}">${e(a.author)}</a> · ${e(utils.formatDate(a.createdAt))}</span></div>`).join("") : '<p class="text-mu">لسه مفيش إجابات.</p>'}
+          <p class="whitespace-pre-wrap">${e(a.text)}</p><span class="text-mu"><a class="text-p underline" href="#profile/${encodeURIComponent(a.authorId)}">${e(a.author)} ${window.CourseHub.roleBadges.badge(a.authorId)}</a> · ${e(utils.formatDate(a.createdAt))}</span></div>`).join("") : '<p class="text-mu">لسه مفيش إجابات.</p>'}
         ${data.totalPages > 1 ? `<div class="flex gap-2"><button class="btn2" data-page="${page - 1}" ${page <= 1 ? "disabled" : ""}>السابق</button>
           <span>${utils.formatNumber(page)} / ${utils.formatNumber(data.totalPages)}</span><button class="btn2" data-page="${page + 1}" ${page >= data.totalPages ? "disabled" : ""}>التالي</button></div>` : ""}
         ${store.getCurrentUser()?.id ? form("اكتب إجابتك", "data-answer") : ""}</div>`;

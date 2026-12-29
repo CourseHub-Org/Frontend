@@ -527,13 +527,13 @@ html[data-theme="dark"] .leaderboard-error > span { border-color: var(--color-ou
 }
 .leaderboard-podium__crown {
   position: absolute;
-  top: -1.8rem;
+  top: -2.45rem;
   left: 50%;
-  width: 3.7rem;
-  height: 2.1rem;
+  width: 4.8rem;
+  height: 2.7rem;
   overflow: visible;
   filter: drop-shadow(0 3px 7px rgba(255, 195, 71, .5));
-  animation: crown-float 3s ease-in-out infinite;
+  animation: crown-float 2.8s ease-in-out infinite;
 }
 .leaderboard-podium__base {
   background: linear-gradient(180deg, var(--rank-dark), #18334f);
@@ -549,15 +549,21 @@ html[data-theme="dark"] .leaderboard-error > span { border-color: var(--color-ou
   to { opacity: 1; transform: translateY(-5px) scale(1.35); }
 }
 @keyframes crown-float {
-  0%, 100% { transform: translate(-50%, 0) rotate(-3deg); }
-  50% { transform: translate(-50%, -4px) rotate(3deg); }
+  0%, 100% {
+    transform: translate(-50%, 0) rotate(-5deg);
+    filter: drop-shadow(0 2px 4px rgba(255, 195, 71, .4));
+  }
+  50% {
+    transform: translate(-50%, -7px) rotate(5deg);
+    filter: drop-shadow(0 3px 10px rgba(255, 195, 71, .95));
+  }
 }
 @media (max-width: 720px) {
   .leaderboard-stage { padding-top: 3.3rem; }
   .leaderboard-stage__label { top: .65rem; inset-inline-start: .65rem; font-size: .62rem; }
   .leaderboard-podium--1 .leaderboard-podium__card { min-height: 14rem; }
   .leaderboard-podium--1 .leaderboard-podium__avatar { width: 3rem; height: 3rem; margin-top: 1.2rem; }
-  .leaderboard-podium__crown { width: 2.5rem; height: 1.5rem; top: -1.25rem; }
+  .leaderboard-podium__crown { width: 3.2rem; height: 1.8rem; top: -2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .leaderboard-stage__halo::after,

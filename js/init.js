@@ -72,6 +72,12 @@
       <button type="button" class="btn">إعادة المحاولة</button>
     </div>`;
     document.getElementById("app").before(notice);
+    if (data.isLocalPreview) {
+      const previewLabel = document.createElement("div");
+      previewLabel.className = "text-xs text-mu mb-2";
+      previewLabel.textContent = "معاينة محلية ببيانات تجريبية";
+      notice.before(previewLabel);
+    }
     const retryButton = notice.querySelector("button");
     let loading = false;
     let needsRetry = false;
@@ -84,7 +90,7 @@
       try {
         const result = await data.loadAllData(() => syncStartupView(true));
         needsRetry = Boolean(result?.incomplete);
-        if (!notificationsStarted) {
+        if (!notificationsStarted && !data.isLocalPreview) {
           features.notifications.start();
           notificationsStarted = true;
         }

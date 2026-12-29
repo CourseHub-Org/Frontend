@@ -47,6 +47,7 @@ window.CourseHub.features.profile = (() => {
     const match = filesByUploader(resources, userId)[0];
     if (!match?.uploader) return null;
     return {
+      ...match.uploader,
       id: match.uploader.id,
       fullName: match.uploader.fullName || "—",
     };
@@ -113,6 +114,13 @@ window.CourseHub.features.profile = (() => {
   function render(userId) {
     const viewId = ++profileSequence;
     const requestedId = decodeId(userId);
+    if (window.CourseHub.data.isLocalPreview && requestedId) {
+      const person = window.CourseHub.data.previewLeaderboard().items.find(item => String(item.id) === requestedId);
+      if (person) {
+        const uploaded = store.getState().resources.filter(item => String(item.uploader?.id) === requestedId);
+        return pageHtml(person, uploaded, false, null, person);
+      }
+    }
     const current = store.getCurrentUser();
     const isOwn = !requestedId || (current && sameId(current.id, requestedId));
 
@@ -157,10 +165,11 @@ window.CourseHub.features.profile = (() => {
     const title = isOwn ? "ملفي الشخصي" : e(person.fullName || "ملف الطالب");
 
     const userName = person.fullName || student?.fullName || "—";
+    const badgePerson = { ...person, ...(managedStudent || {}) };
     const email = isOwn ? person.email : (publicProfile?.email || managedStudent?.email);
     const hasStudentDetails = isOwn || Boolean(student?.studentCode || managedStudent);
     const identityRow = `<div class="profile-row">
-        ${item("person", "الاسم", e(userName))}
+        ${item("person", "الاسم", `${e(userName)} ${window.CourseHub.roleBadges.badge(badgePerson)}`)}
         ${email ? item("mail", "البريد الإلكتروني", e(email), "ltr") : item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span> ملفاً`)}
       </div>`;
     const details = hasStudentDetails
@@ -195,7 +204,7 @@ window.CourseHub.features.profile = (() => {
         <header class="profile-banner">
           <img src="assets/coursehub-logo.webp?v=brand-3" alt="شعار CourseHub" class="profile-brand-logo">
           <div class="profile-banner-copy">
-            <h1>${title}</h1>
+            <h1>${title} ${window.CourseHub.roleBadges.badge(badgePerson)}</h1>
             <p>منصة CourseHub التعليمية</p>
           </div>
           <div class="profile-avatar" aria-hidden="true">${icon("school")}</div>
