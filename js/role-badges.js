@@ -31,6 +31,11 @@ window.CourseHub.roleBadges = (() => {
   }
 
   function knownPerson(id) {
+    const data = window.CourseHub.data;
+    if (data?.isLocalPreview) {
+      const previewPerson = data.previewLeaderboard().items.find(person => String(person.id) === String(id));
+      if (previewPerson) return previewPerson;
+    }
     const store = window.CourseHub.store;
     const current = store?.getCurrentUser();
     if (current && String(current.id) === String(id)) return current;
@@ -47,7 +52,7 @@ window.CourseHub.roleBadges = (() => {
       (id != null ? kind(knownPerson(id)) : null) ??
       (id != null ? cache.get(String(id)) : null);
     if (type != null) return image(type);
-    if (id == null || !window.CourseHub.store?.getCurrentUser()) return "";
+    if (id == null || window.CourseHub.data?.isLocalPreview) return "";
     return `<span class="role-badge-pending" data-role-badge-id="${escape(id)}" aria-hidden="true"></span>`;
   }
 
@@ -55,7 +60,11 @@ window.CourseHub.roleBadges = (() => {
     while (active < 3 && queue.length) {
       const id = queue.shift();
       active++;
-      window.CourseHub.api.getPublicProfile(id).then(person => {
+      const api = window.CourseHub.api;
+      api.getPublicProfile(id, { publicOnly: true }).catch(error => {
+        if (!window.CourseHub.store?.getCurrentUser()) throw error;
+        return api.getPublicProfile(id);
+      }).then(person => {
         const type = kind(person) || "";
         cache.set(id, type);
         document.querySelectorAll("[data-role-badge-id]").forEach(node => {

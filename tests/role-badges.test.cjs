@@ -30,3 +30,25 @@ test("recognizes explicit role names and role lists for other users", () => {
   assert.match(badges.badge(22), /batch-admin-badge/);
   assert.match(badges.badge(21), /super-admin-badge/);
 });
+
+test("resolves badges by person ID even for a guest viewer", () => {
+  const badges = createBadges();
+  assert.match(badges.badge(42), /data-role-badge-id="42"/);
+  badges.badge({ id: 42, role: "Admin", adminScope: "Cohort" });
+  assert.match(badges.badge(42), /batch-admin-badge/);
+});
+
+test("renders a public profile badge for a guest without a current user", async () => {
+  const node = { dataset: { roleBadgeId: "42" }, outerHTML: "" };
+  const window = { CourseHub: {
+    utils: { escapeHtml: String },
+    store: { getCurrentUser: () => null, getState: () => ({ resources: [] }) },
+    api: { getPublicProfile: async () => ({ id: 42, role: "Admin", adminScope: "System" }) },
+  } };
+  const root = { nodeType: 1, querySelectorAll: () => [node], matches: () => false };
+  const document = { documentElement: root, querySelectorAll: () => [node] };
+  class MutationObserver { observe() {} }
+  vm.runInNewContext(fs.readFileSync("js/role-badges.js", "utf8"), { window, document, MutationObserver });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(node.outerHTML, /super-admin-badge/);
+});
