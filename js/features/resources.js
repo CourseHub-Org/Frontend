@@ -94,7 +94,7 @@ window.CourseHub.features.resources = (() => {
       dialog.innerHTML = `<h2 class="text-xl font-bold">معلومات الملف</h2>
         <p><strong>${e(resource.title)}</strong></p>
         <p>المادة · ${e(resource.subject?.name || "—")}</p>
-        <p>الرافع · ${resource.uploader?.id ? `<a class="text-p underline" href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(resource.uploader.fullName || "—")}</a>` : e(resource.uploader?.fullName || "—")}</p>
+        <p>الرافع · ${resource.uploader?.id ? `<a class="text-p underline" href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(resource.uploader.fullName || "—")} ${window.CourseHub.roleBadges.badge(resource.uploader)}</a>` : e(resource.uploader?.fullName || "—")}</p>
         <p>الاسم · ${e(resource.fileName || "—")}</p>
         <p>التاريخ · ${e(utils.formatDate(resource.uploadedAt))}</p>
         <button type="button" class="btn2">إغلاق</button>`;
@@ -191,7 +191,7 @@ window.CourseHub.features.resources = (() => {
       const files = Array.isArray(related) ? related : [];
       const uploaderName = resource.uploader?.fullName || "طالب CourseHub";
       const uploaderLink = resource.uploader?.id
-        ? `<a href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(uploaderName)}</a>`
+        ? `<a href="#profile/${encodeURIComponent(resource.uploader.id)}">${e(uploaderName)} ${window.CourseHub.roleBadges.badge(resource.uploader)}</a>`
         : `<strong>${e(uploaderName)}</strong>`;
       const uploadedDate = utils.formatDate(resource.uploadedAt);
       const fileMeta = [
@@ -526,7 +526,7 @@ window.CourseHub.features.resources = (() => {
     const name = resource.uploader?.fullName || "Unknown";
     const id = resource.uploader?.id;
     if (!id) return `<span class="tag">${e(name)}</span>`;
-    return `<a class="tag tag--uploader" href="#profile/${encodeURIComponent(id)}">${e(name)}</a>`;
+    return `<a class="tag tag--uploader" href="#profile/${encodeURIComponent(id)}">${e(name)} ${window.CourseHub.roleBadges.badge(resource.uploader)}</a>`;
   }
 
   function cardTitleText(value) {
@@ -579,8 +579,8 @@ window.CourseHub.features.resources = (() => {
 
         <div class="resource-card__meta">
           <div class="grid gap-1">
-            ${resource.uploader?.id ? `<a class="resource-card__author" href="#profile/${encodeURIComponent(resource.uploader.id)}">${icon("person")} <span>${e(resource.uploader.fullName)}</span></a>` : `<span></span>`}
-            ${resource.approvedBy?.id ? `<a class="resource-card__author text-xs" href="#profile/${encodeURIComponent(resource.approvedBy.id)}">${icon("verified")} <span>وافق: ${e(resource.approvedBy.fullName || "الأدمن")}</span></a>` : ""}
+            ${resource.uploader?.id ? `<a class="resource-card__author" href="#profile/${encodeURIComponent(resource.uploader.id)}">${icon("person")} <span>${e(resource.uploader.fullName)} ${window.CourseHub.roleBadges.badge(resource.uploader)}</span></a>` : `<span></span>`}
+            ${resource.approvedBy?.id ? `<a class="resource-card__author text-xs" href="#profile/${encodeURIComponent(resource.approvedBy.id)}">${icon("verified")} <span>وافق: ${e(resource.approvedBy.fullName || "الأدمن")} ${window.CourseHub.roleBadges.badge(resource.approvedBy)}</span></a>` : ""}
           </div>
           <span class="resource-card__filemeta mono" dir="ltr">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e(utils.formatDate(resource.uploadedAt))}</span>
         </div>

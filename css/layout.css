@@ -729,3 +729,54 @@
     padding-right: 1.5rem;
   }
 }
+
+.role-badge {
+  display: inline-block;
+  width: 1.3em;
+  height: 1.3em;
+  object-fit: contain;
+  vertical-align: -0.28em;
+  margin-inline-start: 0.22em;
+  flex-shrink: 0;
+}
+
+.role-badge-pending {
+  display: inline-block;
+  width: 1px;
+  height: 1px;
+}
+
+.profile-banner-copy .role-badge {
+  width: 2.1rem;
+  height: 2.1rem;
+  vertical-align: middle;
+}
+
+.role-badge--super {
+  --badge-glow: 255, 195, 65;
+  animation: super-badge-glow 2.6s ease-in-out infinite;
+}
+
+@keyframes super-badge-glow {
+  0%, 100% {
+    filter: drop-shadow(0 0 2px rgba(255, 195, 65, .4));
+  }
+  50% {
+    filter: drop-shadow(0 0 4px rgba(255, 220, 130, 1))
+      drop-shadow(0 0 9px rgba(255, 174, 30, .85));
+  }
+}
+
+.role-badge--batch {
+  --badge-glow: 65, 169, 255;
+  animation: role-badge-glow 2.6s ease-in-out -1.3s infinite;
+}
+
+@keyframes role-badge-glow {
+  0%, 100% { filter: drop-shadow(0 0 1px rgba(var(--badge-glow), .25)); }
+  50% { filter: drop-shadow(0 0 5px rgba(var(--badge-glow), .85)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-badge--super, .role-badge--batch { animation: none; }
+}

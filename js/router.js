@@ -15,8 +15,8 @@ window.CourseHub.router = (() => {
   let lastRenderedHash = null;
   const pendingPages = new Map();
   const deferredPages = {
-    admin: { src: "js/features/admin.js?v=search-keeps-focus-20261228", ready: () => window.CourseHub.features.admin },
-    leaderboard: { src: "js/leaderboard.js?v=champions-page-3", ready: () => window.CourseHub.leaderboard },
+    admin: { src: "js/features/admin.js?v=role-badges-1", ready: () => window.CourseHub.features.admin },
+    leaderboard: { src: "js/leaderboard.js?v=local-preview-1", ready: () => window.CourseHub.leaderboard },
   };
 
   function loadPageModule(route) {
@@ -151,7 +151,9 @@ window.CourseHub.router = (() => {
     `);
 
     appElement.innerHTML = `${renderBreadcrumbs(route, argument, mode)}${renderView()}`;
-    window.CourseHub.analytics?.trackRoute(`${route}/${argument || ""}/${mode || ""}`);
+    if (!window.CourseHub.data?.isLocalPreview) {
+      window.CourseHub.analytics?.trackRoute(`${route}/${argument || ""}/${mode || ""}`);
+    }
     lastRenderedHash = renderedHash;
     window.CourseHub.offline?.updateButtons();
     window.scrollTo({ top: 0, behavior: "instant" });

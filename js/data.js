@@ -12,6 +12,18 @@ window.CourseHub = window.CourseHub || {};
 window.CourseHub.data = (() => {
   const api = window.CourseHub.api;
   const store = window.CourseHub.store;
+  const isLocalPreview = typeof location !== "undefined" &&
+    ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname) &&
+    new URLSearchParams(location.search).get("preview") === "1";
+
+  function previewLeaderboard() {
+    return { items: [
+      { id: 101, fullName: "محمد حسام", rank: 1, score: 124, likes: 80, reviews: 44, acceptedReportCount: 0, role: "Admin", adminScope: "System" },
+      { id: 102, fullName: "أحمد علي", rank: 2, score: 98, likes: 65, reviews: 33, acceptedReportCount: 0, role: "Admin", adminScope: "Cohort" },
+      { id: 103, fullName: "سارة محمود", rank: 3, score: 82, likes: 50, reviews: 32, acceptedReportCount: 0, role: "Student" },
+      { id: 104, fullName: "عمر خالد", rank: 4, score: 65, likes: 42, reviews: 23, acceptedReportCount: 0, role: "Student" },
+    ] };
+  }
 
   async function loadSpecializations() {
     const data = await api.listSpecializations(store.isAdmin());
@@ -55,6 +67,20 @@ window.CourseHub.data = (() => {
   }
 
   async function loadAllData(onCatalogReady) {
+    if (isLocalPreview) {
+      const specializations = [{ id: 1, code: "CS", name: "علوم الحاسب" }];
+      const subjects = ["قواعد البيانات", "هياكل البيانات", "البرمجة"].map((name, index) => ({
+        id: index + 1, name, code: "CS" + (101 + index), year: "Year 2", term: "Semester 1",
+        specialization: specializations[0],
+      }));
+      const resources = subjects.map(subject => ({
+        id: subject.id, title: "ملخص " + subject.name, subject, subjectId: subject.id,
+        category: "Summary", uploader: previewLeaderboard().items[subject.id - 1],
+      }));
+      store.patchState({ specializations, subjects, resources });
+      onCatalogReady?.();
+      return { incomplete: false };
+    }
     await window.CourseHub.features.auth.loadCurrentUser();
 
     const catalog = Promise.allSettled([
@@ -78,5 +104,5 @@ window.CourseHub.data = (() => {
     };
   }
 
-  return { loadSpecializations, loadSubjects, loadResources, loadAllData };
+  return { loadSpecializations, loadSubjects, loadResources, loadAllData, isLocalPreview, previewLeaderboard };
 })();
