@@ -28,6 +28,19 @@ jobs:
       - name: Setup GitHub Pages
         uses: actions/configure-pages@v5
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build CSS
+        run: |
+          npm ci
+          npm run build:css
+          npm test
+          rm -rf node_modules
+
       - name: Upload GitHub Pages Artifact
         uses: actions/upload-pages-artifact@v4
         with:

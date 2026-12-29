@@ -30,21 +30,22 @@ window.CourseHub.data = (() => {
    * Guest and authenticated users use the same backend data source.
    */
   async function loadResources() {
-    const collected = [];
-    let page = 1;
-    let totalPages = 1;
+    const fetchPage = page => api.searchResources({ page, pageSize: 50, order: "desc" });
+    const first = await fetchPage(1);
+    const itemsOf = result => Array.isArray(result) ? result : result?.items || [];
+    const totalPages = Math.max(1, Number(first?.totalPages) || 1);
+    const pages = [itemsOf(first)];
+    let nextPage = 2;
 
-    do {
-      const result = await api.searchResources({
-        page,
-        pageSize: 50,
-        order: "desc",
-      });
-      const items = Array.isArray(result) ? result : result?.items || [];
-      collected.push(...items);
-      totalPages = Number(result?.totalPages) || 1;
-      page += 1;
-    } while (page <= totalPages);
+    // Keep requests bounded while avoiding a full round trip per page.
+    async function loadNextPages() {
+      while (nextPage <= totalPages) {
+        const page = nextPage++;
+        pages[page - 1] = itemsOf(await fetchPage(page));
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(3, totalPages - 1) }, loadNextPages));
+    const collected = pages.flat();
 
     const unique = Array.from(
       new Map(collected.map((resource) => [resource.id, resource])).values()
@@ -53,17 +54,20 @@ window.CourseHub.data = (() => {
     return unique;
   }
 
-  async function loadAllData() {
+  async function loadAllData(onCatalogReady) {
     await window.CourseHub.features.auth.loadCurrentUser();
 
-    const [specsResult, subjectsResult, resourcesResult] = await Promise.allSettled([
+    const catalog = Promise.allSettled([
       loadSpecializations(),
       loadSubjects(),
-      loadResources(),
     ]);
+    const resources = Promise.allSettled([loadResources()]);
+    const [specsResult, subjectsResult] = await catalog;
 
     if (specsResult.status === "rejected") store.patchState({ specializations: [] });
     if (subjectsResult.status === "rejected") store.patchState({ subjects: [] });
+    if (typeof onCatalogReady === "function") onCatalogReady();
+    const [resourcesResult] = await resources;
     if (resourcesResult.status === "rejected") store.patchState({ resources: [] });
 
     // Surface connection failure only if both public catalog calls failed.

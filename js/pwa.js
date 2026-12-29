@@ -8,16 +8,16 @@ window.CourseHub.pwa = (() => {
     if (!opening || opening.dataset.dismissScheduled) return;
     opening.dataset.dismissScheduled = "true";
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const minimumTime = reduceMotion ? 150 : 450;
+    const minimumTime = reduceMotion ? 0 : 180;
     const wait = Math.max(0, minimumTime - (performance.now() - openingStartedAt));
     window.setTimeout(() => {
       opening.classList.add("is-leaving");
-      window.setTimeout(() => opening.remove(), reduceMotion ? 100 : 350);
+      window.setTimeout(() => opening.remove(), reduceMotion ? 100 : 200);
     }, wait);
   }
 
   window.addEventListener("DOMContentLoaded", dismissOpening, { once: true });
-  window.setTimeout(dismissOpening, 1800);
+  window.setTimeout(dismissOpening, 1200);
 
   function updateInstallButtons() {
     const installed = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
@@ -46,7 +46,11 @@ window.CourseHub.pwa = (() => {
     await prompt.userChoice;
   });
 
-  const observer = new MutationObserver(updateInstallButtons);
+  const observer = new MutationObserver(mutations => {
+    if (mutations.some(mutation => [...mutation.addedNodes].some(node =>
+      node.nodeType === 1 && (node.matches("[data-pwa-install]") || node.querySelector("[data-pwa-install]"))
+    ))) updateInstallButtons();
+  });
   observer.observe(document.documentElement, { childList: true, subtree: true });
 
   if ("serviceWorker" in navigator) {

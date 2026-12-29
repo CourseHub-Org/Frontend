@@ -52,41 +52,14 @@
     rel="stylesheet"
   />
 
-  <!-- Tailwind CSS (CDN) for utility classes used in templates -->
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script>
-    /**
-     * CourseHub brand palette.
-     * Keep these tokens in sync with the CSS custom properties in css/base.css.
-     */
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            p: '#0759C7',     // CourseHub shield blue
-            pc: '#0876E5',    // bright blue hover
-            s: '#08AEE2',     // circuit cyan accent
-            b: '#08AEE2',     // circuit cyan
-            sv: '#EAF3FF',    // soft blue surface
-            bg: '#F4F9FF',    // bright academic canvas
-            lo: '#EAF2FB',    // light surface
-            ov: '#D5E4F5',    // subtle blue outline
-            mu: '#53657B',    // muted slate text
-            ok: '#15803D',    // success
-            er: '#C62828',    // error/danger
-          },
-          fontFamily: {
-            sans: ['"IBM Plex Sans Arabic"', 'sans-serif'],
-          },
-        },
-      },
-    };
-  </script>
+  <!-- Precompiled Tailwind utilities -->
+  <link rel="stylesheet" href="css/tailwind.generated.css?v=1" />
+
 
   <!-- Split styles: base -> layout -> shared components -> features -> utilities -->
   <link rel="stylesheet" href="css/base.css?v=soft-danger-buttons-1" />
   <link rel="stylesheet" href="css/layout.css?v=offline-save-nav-20261228" />
-  <link rel="stylesheet" href="css/features/opening.css?v=coursehub-opening-installed-3" />
+  <link rel="stylesheet" href="css/features/opening.css?v=opening-fast-1" />
 
   <!-- Shared components -->
   <link rel="stylesheet" href="css/components/cards.css?v=coursehub-brand-2" />
@@ -182,10 +155,10 @@
   <script src="js/notes.js?v=notes-save-guard-20261228"></script>
   <script src="js/store.js?v=academic-filter-scope-1"></script>
   <script src="js/offline.js?v=offline-save-nav-20261228"></script>
-  <script src="js/pwa.js?v=pwa-opening-2"></script>
+  <script src="js/pwa.js?v=pwa-opening-3"></script>
   <script src="js/ui.js?v=offline-save-nav-20261228"></script>
   <script src="js/network-status.js?v=small-offline-pill-2"></script>
-  <script src="js/data.js?v=pagination-12-1"></script>
+  <script src="js/data.js?v=startup-pages-1"></script>
   <script src="js/features/notifications.js?v=english-dates-20261228"></script>
 
   <!-- Feature modules: one file per area -->
@@ -198,7 +171,6 @@
   <script src="js/feedback.js?v=semantic-action-colors-1"></script>
   <script src="js/reports.js?v=english-dates-20261228"></script>
   <script src="js/questions.js?v=english-dates-20261228"></script>
-  <script src="js/leaderboard.js?v=champions-page-3"></script>
   <script src="js/changes.js?v=english-dates-20261228"></script>
   <script src="js/features/resources.js?v=offline-save-nav-20261228"></script>
   <script src="js/features/subjects.js?v=academic-filter-scope-1"></script>
@@ -210,11 +182,10 @@
   <script src="js/features/about.js?v=about-team-cards-4"></script>
   <script src="js/features/terms.js?v=coursehub-team-1"></script>
   <script src="js/features/privacy.js?v=visitor-analytics-1"></script>
-  <script src="js/features/admin.js?v=search-keeps-focus-20261228"></script>
   <script src="js/analytics.js?v=visitor-analytics-1"></script>
 
   <!-- Routing + bootstrap (must be last) -->
-  <script src="js/router.js?v=visitor-analytics-1"></script>
-  <script src="js/init.js?v=home-actions-v1"></script>
+  <script src="js/router.js?v=lazy-pages-1"></script>
+  <script src="js/init.js?v=startup-perf-1"></script>
 </body>
 </html>
