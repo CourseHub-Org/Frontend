@@ -177,6 +177,7 @@
 
 /* Luminous CourseHub cyan-ice CTA */
 .btn-hero-primary {
+  color-scheme: only light;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -184,8 +185,9 @@
   padding: 0.68rem 1.3rem;
   border-radius: 12px;
   border: 1px solid rgba(156, 236, 255, 0.78);
-  background: linear-gradient(135deg, #ffffff 0%, #dff5ff 100%);
+  background: #dff5ff linear-gradient(135deg, #ffffff 0%, #dff5ff 100%);
   color: #0759c7;
+  -webkit-text-fill-color: #0759c7;
   font-size: 0.9rem;
   font-weight: 800;
   font-family: inherit;
@@ -193,6 +195,13 @@
   text-decoration: none;
   box-shadow: 0 10px 24px -8px rgba(8, 174, 226, 0.62);
   transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+
+.btn-hero-primary:link,
+.btn-hero-primary:visited,
+.btn-hero-primary:active {
+  color: #0759c7;
+  -webkit-text-fill-color: #0759c7;
 }
 
 .btn-hero-primary:hover {
