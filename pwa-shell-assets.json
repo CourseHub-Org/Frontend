@@ -46,7 +46,7 @@
   "js/pwa.js?v=pwa-opening-3",
   "js/ui.js?v=offline-save-nav-20261228",
   "js/network-status.js?v=small-offline-pill-2",
-  "js/data.js?v=startup-pages-1",
+  "js/data.js?v=retry-data-2",
   "js/features/notifications.js?v=english-dates-20261228",
   "js/features/home.js?v=home-startup-sync-1",
   "js/features/login.js?v=password-visibility-1",
@@ -70,6 +70,6 @@
   "js/features/privacy.js?v=visitor-analytics-1",
   "js/features/admin.js?v=search-keeps-focus-20261228",
   "js/router.js?v=lazy-pages-1",
-  "js/init.js?v=startup-sync-2",
+  "js/init.js?v=retry-view-3",
   "offline.html"
 ]

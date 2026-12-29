@@ -49,3 +49,31 @@ test("a failed resource request does not prevent the catalog from loading", asyn
   assert.equal(state.subjects.length, 1);
   assert.equal(state.resources.length, 0);
 });
+
+test("failed reloads preserve previous data and a later retry replaces it", async () => {
+  let offline = false;
+  let revision = 1;
+  const { data, state } = createData({
+    listSpecializations: async () => [{ id: "s" }],
+    listSubjects: async () => {
+      if (offline) throw new Error("offline");
+      return [{ id: "c", revision }];
+    },
+    searchResources: async () => {
+      if (offline) throw new Error("offline");
+      return { items: [{ id: "r", revision }] };
+    },
+  });
+  await data.loadAllData();
+  offline = true;
+  const failed = await data.loadAllData();
+  assert.equal(failed.incomplete, true);
+  assert.equal(state.subjects[0].id, "c");
+  assert.equal(state.resources[0].id, "r");
+  offline = false;
+  revision = 2;
+  const recovered = await data.loadAllData();
+  assert.equal(recovered.incomplete, false);
+  assert.equal(state.subjects[0].revision, 2);
+  assert.equal(state.resources[0].revision, 2);
+});
