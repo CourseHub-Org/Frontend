@@ -24,7 +24,7 @@
     ...features.resources.actions,
     ...features.upload.actions,
     ...features.contact.actions,
-    ...features.admin.actions,
+    ...features.admin?.actions,
     refresh: () => utils.refresh(),
     toast: (message, type) => utils.toast(message, type),
     toggleTheme: () => {
@@ -43,10 +43,23 @@
 
   document.addEventListener("DOMContentLoaded", async () => {
     router.init();
-    try {
-      await data.loadAllData();
-      features.notifications.start();
+    const refreshWhenIdle = () => {
+      const active = document.activeElement;
+      if (active?.matches("input, textarea, select, [contenteditable]")) {
+        active.addEventListener("blur", () => queueMicrotask(refreshWhenIdle), { once: true });
+        return;
+      }
+      const { scrollX, scrollY } = window;
       utils.refresh();
+      window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+    };
+    try {
+      await data.loadAllData(() => {
+        // Show the catalog without waiting for every resource page.
+        if (["home", "subjects"].includes(router.currentRoute())) refreshWhenIdle();
+      });
+      features.notifications.start();
+      refreshWhenIdle();
     } catch (error) {
       utils.toast(error?.message || "تعذر تحميل البيانات من الخادم", "err");
     }

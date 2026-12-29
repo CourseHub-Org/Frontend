@@ -9,7 +9,7 @@
   background: linear-gradient(132deg, #071b42 0%, #0759c7 47%, #078bdb 76%, #08aee2 100%);
   background-size: 220% 220%;
   animation: opening-color-shift 9s ease-in-out infinite alternate;
-  transition: opacity .35s ease, visibility .35s ease;
+  transition: opacity .2s ease, visibility .2s ease;
 }
 
 .app-opening::before,

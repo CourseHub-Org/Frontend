@@ -2,3 +2,5 @@
 **/CLAUDE.md
 **/claude.md
 /local-mock-preview/
+node_modules/
+.npm-cache/

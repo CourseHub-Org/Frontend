@@ -13,6 +13,28 @@ window.CourseHub.router = (() => {
   const ui = window.CourseHub.ui;
   const utils = window.CourseHub.utils;
   let lastRenderedHash = null;
+  const pendingPages = new Map();
+  const deferredPages = {
+    admin: { src: "js/features/admin.js?v=search-keeps-focus-20261228", ready: () => window.CourseHub.features.admin },
+    leaderboard: { src: "js/leaderboard.js?v=champions-page-3", ready: () => window.CourseHub.leaderboard },
+  };
+
+  function loadPageModule(route) {
+    if (pendingPages.has(route)) return pendingPages.get(route);
+    const task = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = deferredPages[route].src;
+      script.onload = () => {
+        if (!deferredPages[route].ready()) { reject(new Error("Module unavailable")); return; }
+        if (route === "admin") Object.assign(window.App, window.CourseHub.features.admin.actions);
+        resolve();
+      };
+      script.onerror = () => { script.remove(); reject(new Error("Module unavailable")); };
+      document.head.appendChild(script);
+    }).catch(error => { pendingPages.delete(route); throw error; });
+    pendingPages.set(route, task);
+    return task;
+  }
 
   function parseHash() {
     const raw = location.hash.replace(/^#/, "");
@@ -87,6 +109,15 @@ window.CourseHub.router = (() => {
 
     const features = window.CourseHub.features;
     headerElement.innerHTML = ui.header(route);
+    if (deferredPages[route] && !deferredPages[route].ready()) {
+      appElement.innerHTML = `<div class="card text-center text-mu py-12" role="status">جارٍ فتح الصفحة...</div>`;
+      loadPageModule(route).then(() => {
+        if (currentRoute() === route) render();
+      }).catch(() => {
+        if (currentRoute() === route) appElement.innerHTML = `<div class="card text-center py-12">تعذر فتح الصفحة. <button class="btn" type="button" onclick="CourseHub.router.render()">إعادة المحاولة</button></div>`;
+      });
+      return;
+    }
     const renderContactAndTeam = () => `${features.about.render()}${features.contact.render()}`;
 
     const routes = {
