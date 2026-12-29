@@ -1,12 +1,15 @@
 window.CourseHub = window.CourseHub || {};
 window.CourseHub.roleBadges = (() => {
   const cache = new Map();
+  const attempted = new Set();
   const queued = new Set();
   const queue = [];
   let active = 0;
   const labels = { super: "السوبر أدمن", batch: "أدمن الدفعة" };
   let badgeSequence = 0;
   const escape = value => window.CourseHub.utils.escapeHtml(value);
+  const personId = person => typeof person === "object" && person !== null
+    ? (person.userId ?? person.id ?? person.studentId) : person;
 
   function kind(person) {
     if (!person) return null;
@@ -66,18 +69,44 @@ window.CourseHub.roleBadges = (() => {
     const store = window.CourseHub.store;
     const current = store?.getCurrentUser();
     if (current && String(current.id) === String(id)) return current;
-    return store?.getState().resources.find(item =>
-      String(item.uploader?.id) === String(id) && kind(item.uploader) !== null
-    )?.uploader;
+    for (const item of store?.getState().resources || []) {
+      for (const person of [item.uploader, item.approvedBy]) {
+        if (person && String(personId(person)) === String(id) && kind(person)) return person;
+      }
+    }
+    return null;
+  }
+
+  function remember(person, notify = false) {
+    const id = personId(person);
+    const type = typeof person === "object" ? kind(person) : null;
+    if (id == null || !type) return;
+    const key = String(id);
+    cache.set(key, type);
+    if (notify) refreshPending();
+  }
+
+  function refreshPending() {
+    document.querySelectorAll("[data-role-badge-id]").forEach(node => {
+      const type = cache.get(node.dataset.roleBadgeId);
+      if (type) node.outerHTML = drawBadge(type);
+    });
+  }
+
+  function rememberResources(resources) {
+    for (const resource of resources || []) {
+      remember(resource.uploader);
+      remember(resource.approvedBy);
+    }
+    refreshPending();
   }
 
   function badge(person) {
-    const id = typeof person === "object" ? person?.id : person;
+    const id = personId(person);
     const supplied = kind(typeof person === "object" ? person : null);
-    if (id != null && supplied != null) cache.set(String(id), supplied);
-    const type = supplied ??
-      (id != null ? kind(knownPerson(id)) : null) ??
-      (id != null ? cache.get(String(id)) : null);
+    if (supplied) remember(person);
+    const type = (id != null ? cache.get(String(id)) : null) ||
+      (supplied !== null ? supplied : (id != null ? kind(knownPerson(id)) : null));
     if (type != null) return drawBadge(type);
     if (id == null || window.CourseHub.data?.isLocalPreview) return "";
     return `<span class="role-badge-pending" data-role-badge-id="${escape(id)}" aria-hidden="true"></span>`;
@@ -102,13 +131,9 @@ window.CourseHub.roleBadges = (() => {
       const id = queue.shift();
       active++;
       loadBadgePerson(id).then(person => {
-        const type = kind(person) || "";
-        cache.set(id, type);
-        document.querySelectorAll("[data-role-badge-id]").forEach(node => {
-          if (node.dataset.roleBadgeId !== id) return;
-          node.outerHTML = drawBadge(type);
-        });
+        if (kind(person)) remember({ ...person, userId: id }, true);
       }).catch(() => {}).finally(() => {
+        attempted.add(id);
         queued.delete(id);
         active--;
         pump();
@@ -118,7 +143,7 @@ window.CourseHub.roleBadges = (() => {
 
   function requestBadge(node) {
     const id = node.dataset.roleBadgeId;
-    if (!id || queued.has(id)) return;
+    if (!id || queued.has(id) || attempted.has(id)) return;
     if (cache.has(id)) {
       node.outerHTML = drawBadge(cache.get(id));
       return;
@@ -143,5 +168,5 @@ window.CourseHub.roleBadges = (() => {
   new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(observe)))
     .observe(document.documentElement, { childList: true, subtree: true });
   observe(document.documentElement);
-  return { badge };
+  return { badge, rememberResources, personId };
 })();

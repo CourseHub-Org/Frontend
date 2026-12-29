@@ -16,7 +16,7 @@ window.CourseHub.router = (() => {
   const pendingPages = new Map();
   const deferredPages = {
     admin: { src: "js/features/admin.js?v=role-badges-1", ready: () => window.CourseHub.features.admin },
-    leaderboard: { src: "js/leaderboard.js?v=local-preview-1", ready: () => window.CourseHub.leaderboard },
+    leaderboard: { src: "js/leaderboard.js?v=badge-directory-1", ready: () => window.CourseHub.leaderboard },
   };
 
   function loadPageModule(route) {
