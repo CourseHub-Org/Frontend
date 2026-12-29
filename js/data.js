@@ -64,16 +64,18 @@ window.CourseHub.data = (() => {
     const resources = Promise.allSettled([loadResources()]);
     const [specsResult, subjectsResult] = await catalog;
 
-    if (specsResult.status === "rejected") store.patchState({ specializations: [] });
-    if (subjectsResult.status === "rejected") store.patchState({ subjects: [] });
-    if (typeof onCatalogReady === "function") onCatalogReady();
+    // Keep the last successful results when a request fails.
+    if (typeof onCatalogReady === "function" &&
+      (specsResult.status === "fulfilled" || subjectsResult.status === "fulfilled")) onCatalogReady();
     const [resourcesResult] = await resources;
-    if (resourcesResult.status === "rejected") store.patchState({ resources: [] });
 
     // Surface connection failure only if both public catalog calls failed.
     if (specsResult.status === "rejected" && subjectsResult.status === "rejected") {
       throw specsResult.reason || subjectsResult.reason;
     }
+    return {
+      incomplete: [specsResult, subjectsResult, resourcesResult].some(result => result.status === "rejected"),
+    };
   }
 
   return { loadSpecializations, loadSubjects, loadResources, loadAllData };

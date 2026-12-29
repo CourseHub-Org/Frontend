@@ -63,12 +63,48 @@
         refreshWhenIdle();
       }
     };
-    try {
-      await data.loadAllData(() => syncStartupView(true));
-      features.notifications.start();
-      syncStartupView();
-    } catch (error) {
-      utils.toast(error?.message || "تعذر تحميل البيانات من الخادم", "err");
+    const notice = document.createElement("div");
+    notice.className = "card mb-4";
+    notice.setAttribute("role", "status");
+    notice.hidden = true;
+    notice.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-3 p-4">
+      <span>تعذر تحميل بعض البيانات. تقدر تحاول تاني.</span>
+      <button type="button" class="btn">إعادة المحاولة</button>
+    </div>`;
+    document.getElementById("app").before(notice);
+    const retryButton = notice.querySelector("button");
+    let loading = false;
+    let needsRetry = false;
+    let notificationsStarted = false;
+
+    async function loadViewData() {
+      if (loading) return;
+      loading = true;
+      retryButton.disabled = true;
+      try {
+        const result = await data.loadAllData(() => syncStartupView(true));
+        needsRetry = Boolean(result?.incomplete);
+        if (!notificationsStarted) {
+          features.notifications.start();
+          notificationsStarted = true;
+        }
+      } catch (_) {
+        needsRetry = true;
+      } finally {
+        loading = false;
+        retryButton.disabled = false;
+        notice.hidden = !needsRetry;
+        syncStartupView();
+      }
     }
+
+    retryButton.addEventListener("click", loadViewData);
+    window.addEventListener("hashchange", () => {
+      if (router.currentRoute() === "home" && needsRetry) loadViewData();
+    });
+    window.addEventListener("online", () => {
+      if (needsRetry) loadViewData();
+    });
+    loadViewData();
   });
 })();
