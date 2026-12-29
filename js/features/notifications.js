@@ -10,6 +10,7 @@ window.CourseHub.features.notifications = (() => {
   let popover = null;
   let trigger = null;
   let popupRequest = 0;
+  let centerObserver = null;
 
   let previewReadAll = false;
   const previewRead = new Set();
@@ -17,7 +18,13 @@ window.CourseHub.features.notifications = (() => {
     { id: "preview-1", kind: "ResourceQuestion", title: "سؤال جديد على ملفك", message: "فيه سؤال جديد على ملخص قواعد البيانات.", createdAtUtc: new Date(Date.now() - 8 * 60000).toISOString() },
     { id: "preview-2", kind: "ResourceFeedback", title: "تفاعل جديد", message: "أحد زملائك تفاعل مع الملف اللي رفعته.", createdAtUtc: new Date(Date.now() - 60 * 60000).toISOString() },
     { id: "preview-3", kind: "Release", title: "تحديث CourseHub", message: "اتضافت تحسينات جديدة لمكتبة الملفات.", createdAtUtc: new Date(Date.now() - 86400000).toISOString(), readAtUtc: "preview" },
-    ...Array.from({ length: 8 }, (_, index) => ({ id: `preview-${index + 4}`, kind: "Release", title: `تحديث سابق ${index + 1}`, message: "تحديث على مكتبة الملفات الدراسية.", createdAtUtc: new Date(Date.now() - (index + 2) * 86400000).toISOString(), readAtUtc: "preview" })),
+    ...Array.from({ length: 8 }, (_, index) => ({
+      id: `preview-${index + 4}`,
+      kind: ["QuestionAnswer", "ResourceFeedback", "ResourceReport", "Release"][index % 4],
+      title: ["إجابة جديدة على سؤالك", "إعجاب بملفك", "تحديث حالة البلاغ", "تحديث المكتبة"][index % 4],
+      message: "فيه تحديث جديد يخص نشاطك على CourseHub.",
+      createdAtUtc: new Date(Date.now() - (index + 2) * 86400000).toISOString(), readAtUtc: "preview",
+    })),
   ].map(item => previewReadAll || previewRead.has(item.id) ? { ...item, readAtUtc: "preview" } : item);
   const isPreview = () => Boolean(window.CourseHub.data?.isLocalPreview);
   const notificationIcon = kind => ({ Release: "system_update", ResourceFeedback: "favorite", ResourceQuestion: "help", QuestionAnswer: "forum", ResourceReport: "report" })[kind] || "task_alt";
@@ -178,7 +185,11 @@ window.CourseHub.features.notifications = (() => {
   });
   document.addEventListener("keydown", event => { if (event.key === "Escape" && popover) closePopover(true); });
   window.addEventListener("resize", positionPopover);
-  window.addEventListener("hashchange", () => closePopover());
+  window.addEventListener("hashchange", () => {
+    closePopover();
+    centerObserver?.disconnect();
+    centerObserver = null;
+  });
   document.addEventListener("DOMContentLoaded", () => {
     if (isPreview()) { unreadCount = previewItems().filter(item => !item.readAtUtc).length; paintBadge(); }
   });
@@ -248,6 +259,66 @@ window.CourseHub.features.notifications = (() => {
     return Number.isNaN(date.getTime()) ? utils.englishDigits(raw) : utils.formatDateTime(date);
   }
 
+  function notificationDay(value, now = new Date()) {
+    const raw = String(value || "");
+    const date = new Date(/(?:Z|[+-]\d{2}:?\d{2})$/i.test(raw) ? raw : raw ? raw.replace(" ", "T") + "Z" : NaN);
+    if (Number.isNaN(date.getTime())) return "older";
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const yesterday = new Date(start);
+    yesterday.setDate(yesterday.getDate() - 1);
+    if (date >= start) return "today";
+    if (date >= yesterday) return "yesterday";
+    return "older";
+  }
+
+  function notificationCard(item) {
+    const message = formatMessage(item.message);
+    const kind = ["Release", "ResourceFeedback", "ResourceQuestion", "QuestionAnswer", "ResourceReport"].includes(item.kind) ? item.kind : "Other";
+    return `<article class="notification-item notification-item--${kind} ${item.readAtUtc ? "" : "is-unread"}">
+      <span class="notification-item__icon" aria-hidden="true">${icon(notificationIcon(kind))}</span>
+      <div class="notification-item__body">
+        <div class="notification-item__heading"><h3>${e(item.title)}</h3>${item.readAtUtc ? "" : '<span class="notification-item__new">جديد</span>'}</div>
+        <div class="notification-item__message-wrap"><div class="notification-item__message ${message.expandable ? "is-collapsed" : ""}">${message.html}</div>
+          ${message.expandable ? '<button type="button" class="notification-item__read-more" aria-expanded="false">قراءة المزيد</button>' : ""}</div>
+        ${item.actorName ? `<p class="notification-item__actor">من: ${item.actorId ? `<a href="#profile/${encodeURIComponent(item.actorId)}">${e(item.actorName)}</a>` : e(item.actorName)}</p>` : ""}
+        <time class="notification-item__time" datetime="${e(item.createdAtUtc)}">${icon("schedule")} ${e(formatUtcDate(item.createdAtUtc))}</time>
+      </div>
+      ${item.link ? `<a class="btn2 notification-item__open" href="${e(item.link)}" data-notification-open="${e(item.id)}">فتح ${icon("chevron_left")}</a>` : ""}
+    </article>`;
+  }
+
+  function centerGroups(items) {
+    const groups = { today: [], yesterday: [], older: [] };
+    for (const item of items) groups[notificationDay(item.createdAtUtc)].push(item);
+    const names = { today: "اليوم", yesterday: "أمس", older: "الأقدم" };
+    return Object.entries(groups).filter(([, entries]) => entries.length).map(([key, entries]) =>
+      `<section class="notification-group" aria-label="${names[key]}">
+        <div class="notification-group__heading"><h2>${names[key]}</h2><span>${entries.length}</span></div>
+        <div class="notification-center__list">${entries.map(notificationCard).join("")}</div>
+      </section>`
+    ).join("");
+  }
+
+  function animateCenter(host) {
+    centerObserver?.disconnect();
+    centerObserver = null;
+    if (typeof IntersectionObserver !== "function" || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const cards = [...host.querySelectorAll(".notification-item")];
+    centerObserver = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        entry.target.classList.remove("will-reveal");
+        entry.target.classList.add("is-revealed");
+        centerObserver?.unobserve(entry.target);
+      }
+    }, { threshold: .08 });
+    cards.forEach((card, index) => {
+      card.style.setProperty("--notification-delay", `${Math.min(index % 6, 5) * 65}ms`);
+      card.classList.add("will-reveal");
+      centerObserver.observe(card);
+    });
+  }
+
   async function refreshSummary() {
     if (!store.getCurrentUser()?.id || store.isGuest()) {
       unreadCount = 0;
@@ -274,24 +345,18 @@ window.CourseHub.features.notifications = (() => {
       unreadCount = Number(data.unreadCount || 0);
       paintBadge();
       if (!host.isConnected) return;
-      const messageBlocks = (data.items || []).map((item) => formatMessage(item.message));
       host.innerHTML = `
         <header class="notification-center__header">
-          <div><h1 class="text-2xl font-bold">\u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a</h1><p class="text-mu mt-1">\u0622\u062e\u0631 \u0627\u0644\u062a\u062d\u062f\u064a\u062b\u0627\u062a \u0627\u0644\u0645\u0647\u0645\u0629 \u0644\u062d\u0633\u0627\u0628\u0643.</p></div>
-          ${unreadCount ? `<button type="button" class="btn2" data-mark-all>\u0627\u0639\u0644\u0645 \u0643\u0644\u0647\u0627 \u0645\u0642\u0631\u0648\u0621\u0629</button>` : ""}
+          <div class="notification-center__intro"><span class="notification-center__mark" aria-hidden="true">${icon("notifications")}</span>
+            <div><div class="notification-center__title"><h1>مركز الإشعارات</h1></div>
+            <p>تابع تحديثات حسابك وآخر التفاعلات في مكان واحد.</p></div></div>
+          <div class="notification-center__actions">${unreadCount ? `<span class="notification-center__count">${e(unreadCount)} غير مقروء</span>` : '<span class="notification-center__count">كلها مقروءة</span>'}
+          ${unreadCount ? `<button type="button" class="btn2 notification-center__mark-all" data-mark-all>${icon("done_all")} تحديد الكل كمقروء</button>` : ""}</div>
         </header>
-        ${data.items?.length ? `<div class="notification-center__list">${data.items.map((item, index) => `
-          <article class="notification-item ${item.readAtUtc ? "" : "is-unread"}">
-            <span class="notification-item__icon" aria-hidden="true">${icon(item.kind === "Release" ? "system_update" : item.kind === "ResourceFeedback" ? "favorite" : item.kind === "ResourceQuestion" ? "help" : item.kind === "QuestionAnswer" ? "forum" : item.kind === "ResourceReport" ? "report" : "task_alt")}</span>
-            <div class="notification-item__body">
-              <div class="flex flex-wrap items-center gap-2"><h2 class="font-bold">${e(item.title)}</h2>${item.readAtUtc ? "" : `<span class="tag tag--blue">\u062c\u062f\u064a\u062f</span>`}</div>
-              <div class="notification-item__message-wrap mt-1"><div class="notification-item__message ${messageBlocks[index].expandable ? "is-collapsed" : ""}">${messageBlocks[index].html}</div>${messageBlocks[index].expandable ? `<button type="button" class="notification-item__read-more" aria-expanded="false">\u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0645\u0632\u064a\u062f</button>` : ""}</div>
-              ${item.actorName ? `<p class="text-xs text-mu mt-2">\u0645\u0646: ${item.actorId ? `<a class="text-p underline" href="#profile/${encodeURIComponent(item.actorId)}">${e(item.actorName)}</a>` : e(item.actorName)}</p>` : ""}
-              <time class="notification-item__time" datetime="${e(item.createdAtUtc)}">${e(formatUtcDate(item.createdAtUtc))}</time>
-            </div>
-            ${item.link ? `<a class="btn2 notification-item__open" href="${e(item.link)}" data-notification-open="${e(item.id)}">\u0641\u062a\u062d</a>` : ""}
-          </article>`).join("")}</div>` : `<div class="notification-center__empty">${icon("notifications_none")}<p>\u0645\u0641\u064a\u0634 \u062a\u0646\u0628\u064a\u0647\u0627\u062a \u062d\u0627\u0644\u064a\u0627\u064b.</p></div>`}
+        <div class="notification-center__section-title"><div><h2>آخر الإشعارات</h2><p>مرتبة حسب وقت الوصول</p></div>${icon("schedule")}</div>
+        ${data.items?.length ? centerGroups(data.items) : `<div class="notification-center__empty">${icon("notifications_none")}<p>مفيش إشعارات حاليًا.</p></div>`}
         ${data.totalPages > 1 ? `<nav class="flex items-center justify-center gap-3 mt-5" aria-label="\u0635\u0641\u062d\u0627\u062a \u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a"><button class="btn2" type="button" data-page="${currentPage - 1}" ${currentPage <= 1 ? "disabled" : ""}>\u0627\u0644\u0633\u0627\u0628\u0642</button><span>${currentPage} / ${data.totalPages}</span><button class="btn2" type="button" data-page="${currentPage + 1}" ${currentPage >= data.totalPages ? "disabled" : ""}>\u0627\u0644\u062a\u0627\u0644\u064a</button></nav>` : ""}`;
+      animateCenter(host);
       host.querySelector("[data-mark-all]")?.addEventListener("click", async (event) => {
         event.currentTarget.disabled = true;
         try {
@@ -323,7 +388,7 @@ window.CourseHub.features.notifications = (() => {
   function render() {
     if (!isPreview() && (!store.getCurrentUser()?.id || store.isGuest())) return `<section class="card text-center py-10"><p>\u0633\u062c\u0651\u0644 \u062f\u062e\u0648\u0644\u0643 \u0639\u0634\u0627\u0646 \u062a\u0634\u0648\u0641 \u062a\u0646\u0628\u064a\u0647\u0627\u062a\u0643.</p><a href="#auth" class="btn mt-4">\u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u062e\u0648\u0644</a></section>`;
     queueMicrotask(() => loadPage(document.getElementById("notification-center"), 1));
-    return `<section id="notification-center" class="card notification-center" aria-live="polite"></section>`;
+    return `<section id="notification-center" class="notification-center" aria-live="polite"></section>`;
   }
 
   function start() {
