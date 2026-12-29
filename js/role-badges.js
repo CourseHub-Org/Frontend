@@ -15,6 +15,9 @@ window.CourseHub.roleBadges = (() => {
     if (!person) return null;
     const normalize = value => String(value || "").toLowerCase().replace(/[^a-z0-9]/g, "");
     const roleName = value => normalize(typeof value === "object" ? value?.name : value);
+    const publicBadge = normalize(person.adminBadge);
+    if (publicBadge === "superadmin") return "super";
+    if (publicBadge === "cohortadmin" || publicBadge === "batchadmin") return "batch";
     const roles = [person.role, person.roleName, ...(Array.isArray(person.roles) ? person.roles : [])]
       .map(roleName).filter(Boolean);
     const scope = normalize(person.adminScope);
