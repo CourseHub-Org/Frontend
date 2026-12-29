@@ -280,7 +280,7 @@ window.CourseHub.features.notifications = (() => {
         <div class="notification-item__heading"><h3>${e(item.title)}</h3>${item.readAtUtc ? "" : '<span class="notification-item__new">جديد</span>'}</div>
         <div class="notification-item__message-wrap"><div class="notification-item__message ${message.expandable ? "is-collapsed" : ""}">${message.html}</div>
           ${message.expandable ? '<button type="button" class="notification-item__read-more" aria-expanded="false">قراءة المزيد</button>' : ""}</div>
-        ${item.actorName ? `<p class="notification-item__actor">من: ${item.actorId ? `<a href="#profile/${encodeURIComponent(item.actorId)}">${e(item.actorName)}</a>` : e(item.actorName)}</p>` : ""}
+        ${item.actorName ? `<p class="notification-item__actor"><span>من</span> ${item.actorId ? `<a href="#profile/${encodeURIComponent(item.actorId)}">${e(item.actorName)}</a>` : `<strong>${e(item.actorName)}</strong>`}</p>` : ""}
         <time class="notification-item__time" datetime="${e(item.createdAtUtc)}">${icon("schedule")} ${e(formatUtcDate(item.createdAtUtc))}</time>
       </div>
       ${item.link ? `<a class="btn2 notification-item__open" href="${e(item.link)}" data-notification-open="${e(item.id)}">فتح ${icon("chevron_left")}</a>` : ""}
@@ -347,15 +347,20 @@ window.CourseHub.features.notifications = (() => {
       if (!host.isConnected) return;
       host.innerHTML = `
         <header class="notification-center__header">
-          <div class="notification-center__intro"><span class="notification-center__mark" aria-hidden="true">${icon("notifications")}</span>
-            <div><div class="notification-center__title"><h1>مركز الإشعارات</h1></div>
-            <p>تابع تحديثات حسابك وآخر التفاعلات في مكان واحد.</p></div></div>
-          <div class="notification-center__actions">${unreadCount ? `<span class="notification-center__count">${e(unreadCount)} غير مقروء</span>` : '<span class="notification-center__count">كلها مقروءة</span>'}
-          ${unreadCount ? `<button type="button" class="btn2 notification-center__mark-all" data-mark-all>${icon("done_all")} تحديد الكل كمقروء</button>` : ""}</div>
+          <div class="notification-center__intro">
+            <div><div class="notification-center__eyebrow"><span></span> صندوق المتابعة</div>
+            <div class="notification-center__title"><h1>مركز الإشعارات</h1></div>
+            <p>تابع تحديثات حسابك وآخر التفاعلات في مكان واحد.</p></div>
+          </div>
+          <div class="notification-center__actions">${unreadCount ? `<span class="notification-center__count"><span></span>${e(unreadCount)} غير مقروء</span><button type="button" class="btn2 notification-center__mark-all" data-mark-all>${icon("done_all")} تحديد الكل كمقروء</button>` : ""}</div>
         </header>
-        <div class="notification-center__section-title"><div><h2>آخر الإشعارات</h2><p>مرتبة حسب وقت الوصول</p></div>${icon("schedule")}</div>
+        <div class="notification-center__layout">
+        <div class="notification-center__feed">
+        <div class="notification-center__section-title"><div><h2>آخر الإشعارات</h2><p>مرتبة من الأحدث للأقدم</p></div><span>${icon("schedule")} الأحدث أولًا</span></div>
         ${data.items?.length ? centerGroups(data.items) : `<div class="notification-center__empty">${icon("notifications_none")}<p>مفيش إشعارات حاليًا.</p></div>`}
-        ${data.totalPages > 1 ? `<nav class="flex items-center justify-center gap-3 mt-5" aria-label="\u0635\u0641\u062d\u0627\u062a \u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a"><button class="btn2" type="button" data-page="${currentPage - 1}" ${currentPage <= 1 ? "disabled" : ""}>\u0627\u0644\u0633\u0627\u0628\u0642</button><span>${currentPage} / ${data.totalPages}</span><button class="btn2" type="button" data-page="${currentPage + 1}" ${currentPage >= data.totalPages ? "disabled" : ""}>\u0627\u0644\u062a\u0627\u0644\u064a</button></nav>` : ""}`;
+        ${data.totalPages > 1 ? `<nav class="flex items-center justify-center gap-3 mt-5" aria-label="\u0635\u0641\u062d\u0627\u062a \u0627\u0644\u062a\u0646\u0628\u064a\u0647\u0627\u062a"><button class="btn2" type="button" data-page="${currentPage - 1}" ${currentPage <= 1 ? "disabled" : ""}>\u0627\u0644\u0633\u0627\u0628\u0642</button><span>${currentPage} / ${data.totalPages}</span><button class="btn2" type="button" data-page="${currentPage + 1}" ${currentPage >= data.totalPages ? "disabled" : ""}>\u0627\u0644\u062a\u0627\u0644\u064a</button></nav>` : ""}
+        </div>
+        </div>`;
       animateCenter(host);
       host.querySelector("[data-mark-all]")?.addEventListener("click", async (event) => {
         event.currentTarget.disabled = true;
