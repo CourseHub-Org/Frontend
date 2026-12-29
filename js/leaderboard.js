@@ -14,7 +14,7 @@ window.CourseHub.leaderboard = (() => {
   }
 
   function profileHref(student) {
-    return `#profile/${encodeURIComponent(student.id)}`;
+    return `#profile/${encodeURIComponent(window.CourseHub.roleBadges.personId(student))}`;
   }
 
   function statsText(student) {

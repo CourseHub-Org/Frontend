@@ -63,6 +63,7 @@ window.CourseHub.data = (() => {
       new Map(collected.map((resource) => [resource.id, resource])).values()
     );
     store.patchState({ resources: unique });
+    window.CourseHub.roleBadges?.rememberResources(unique);
     return unique;
   }
 
@@ -78,6 +79,7 @@ window.CourseHub.data = (() => {
         category: "Summary", uploader: previewLeaderboard().items[subject.id - 1],
       }));
       store.patchState({ specializations, subjects, resources });
+      window.CourseHub.roleBadges?.rememberResources(resources);
       onCatalogReady?.();
       return { incomplete: false };
     }

@@ -33,6 +33,25 @@ test("draws inline badges for the displayed person regardless of viewer", () => 
   }
 });
 
+test("resolves an earlier name when resource role data arrives later", () => {
+  const node = { dataset: { roleBadgeId: "42" }, outerHTML: "" };
+  const window = { CourseHub: {
+    utils: { escapeHtml: String },
+    store: { getCurrentUser: () => ({ id: 1, role: "Student" }), getState: () => ({ resources: [] }) },
+  } };
+  const document = {
+    documentElement: { nodeType: 1, querySelectorAll: () => [], matches: () => false },
+    querySelectorAll: () => [node],
+  };
+  class MutationObserver { observe() {} }
+  vm.runInNewContext(fs.readFileSync("js/role-badges.js", "utf8"), { window, document, MutationObserver });
+  const badges = window.CourseHub.roleBadges;
+  assert.match(badges.badge({ id: 42, fullName: "Admin" }), /data-role-badge-id/);
+  badges.rememberResources([{ uploader: { id: 42, role: "Admin", adminScope: "System" } }]);
+  assert.match(node.outerHTML, /role-badge--super/);
+  assert.match(badges.badge({ userId: 42, fullName: "Admin" }), /role-badge--super/);
+});
+
 test("recognizes explicit role names and role lists for other users", () => {
   const badges = createBadges();
   assert.match(badges.badge({ id: 21, role: "SuperAdmin" }), /role-badge--super/);
