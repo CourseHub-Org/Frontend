@@ -25,7 +25,7 @@ window.CourseHub.roleBadges = (() => {
     return null;
   }
 
-  function image(type) {
+  function drawBadge(type) {
     if (!labels[type]) return "";
     const superAdmin = type === "super";
     const metal = superAdmin ? "#e8bd65" : "#c5d7ed";
@@ -78,7 +78,7 @@ window.CourseHub.roleBadges = (() => {
     const type = supplied ??
       (id != null ? kind(knownPerson(id)) : null) ??
       (id != null ? cache.get(String(id)) : null);
-    if (type != null) return image(type);
+    if (type != null) return drawBadge(type);
     if (id == null || window.CourseHub.data?.isLocalPreview) return "";
     return `<span class="role-badge-pending" data-role-badge-id="${escape(id)}" aria-hidden="true"></span>`;
   }
@@ -106,7 +106,7 @@ window.CourseHub.roleBadges = (() => {
         cache.set(id, type);
         document.querySelectorAll("[data-role-badge-id]").forEach(node => {
           if (node.dataset.roleBadgeId !== id) return;
-          node.outerHTML = image(type);
+          node.outerHTML = drawBadge(type);
         });
       }).catch(() => {}).finally(() => {
         queued.delete(id);
@@ -120,7 +120,7 @@ window.CourseHub.roleBadges = (() => {
     const id = node.dataset.roleBadgeId;
     if (!id || queued.has(id)) return;
     if (cache.has(id)) {
-      node.outerHTML = image(cache.get(id));
+      node.outerHTML = drawBadge(cache.get(id));
       return;
     }
     queued.add(id);
@@ -143,5 +143,5 @@ window.CourseHub.roleBadges = (() => {
   new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(observe)))
     .observe(document.documentElement, { childList: true, subtree: true });
   observe(document.documentElement);
-  return { badge, image };
+  return { badge };
 })();
