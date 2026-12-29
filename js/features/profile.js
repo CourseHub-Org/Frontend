@@ -162,14 +162,14 @@ window.CourseHub.features.profile = (() => {
     const specializationName = specialization?.name || student?.specialization?.name || "—";
     const level = student?.suggestedLevel ? `Year ${e(student.suggestedLevel)}` : "—";
     const countLabel = isOwn ? "عدد الملفات التي رفعتها" : "عدد الملفات التي رفعها";
-    const title = isOwn ? "ملفي الشخصي" : e(person.fullName || "ملف الطالب");
+    const title = e(person.fullName || (isOwn ? "ملفي الشخصي" : "ملف الطالب"));
 
     const userName = person.fullName || student?.fullName || "—";
     const badgePerson = { ...person, ...(managedStudent || {}) };
     const email = isOwn ? person.email : (publicProfile?.email || managedStudent?.email);
     const hasStudentDetails = isOwn || Boolean(student?.studentCode || managedStudent);
     const identityRow = `<div class="profile-row">
-        ${item("person", "الاسم", `${e(userName)} ${window.CourseHub.roleBadges.badge(badgePerson)}`)}
+        ${item("person", "الاسم", e(userName))}
         ${email ? item("mail", "البريد الإلكتروني", e(email), "ltr") : item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span> ملفاً`)}
       </div>`;
     const details = hasStudentDetails
@@ -204,10 +204,10 @@ window.CourseHub.features.profile = (() => {
         <header class="profile-banner">
           <img src="assets/coursehub-logo.webp?v=brand-3" alt="شعار CourseHub" class="profile-brand-logo">
           <div class="profile-banner-copy">
-            <h1>${title} ${window.CourseHub.roleBadges.badge(badgePerson)}</h1>
+            <h1><span class="profile-banner-name">${title}</span></h1>
             <p>منصة CourseHub التعليمية</p>
           </div>
-          <div class="profile-avatar" aria-hidden="true">${icon("school")}</div>
+          <div class="profile-avatar profile-avatar--role">${window.CourseHub.roleBadges.profileBadge(badgePerson)}</div>
         </header>
 
         <div class="profile-card card">
