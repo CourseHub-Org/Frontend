@@ -56,7 +56,7 @@ window.CourseHub.features.home = (() => {
               <span>منصة مستقلة للموارد الدراسية</span>
             </div>
             <h1 class="hero__title">
-              ${user ? `أهلاً ${firstName}، ` : ""}مساحتك الدراسية <span class="hero__brand">CourseHub</span>
+              <span data-home-greeting>${user ? `أهلاً ${firstName}، ` : ""}</span>مساحتك الدراسية <span class="hero__brand">CourseHub</span>
             </h1>
             <p class="hero__subtitle">
               تصفّح مقرراتك حسب التخصص والمستوى الدراسي، واطّلع على المحاضرات والملخصات والامتحانات السابقة في مكان واحد.
@@ -71,12 +71,12 @@ window.CourseHub.features.home = (() => {
             <div class="hero-stats-grid" aria-label="إحصائيات المنصة">
               <div class="hero-stat">
                 <span class="hero-stat__icon" aria-hidden="true">${icon("menu_book")}</span>
-                <div class="hero-stat__value">${state.subjects.length}</div>
+                <div class="hero-stat__value" data-home-stat="subjects">${state.subjects.length}</div>
                 <div class="hero-stat__label">مقرر دراسي</div>
               </div>
               <div class="hero-stat">
                 <span class="hero-stat__icon" aria-hidden="true">${icon("description")}</span>
-                <div class="hero-stat__value">${state.resources.length}</div>
+                <div class="hero-stat__value" data-home-stat="resources">${state.resources.length}</div>
                 <div class="hero-stat__label">ملف</div>
               </div>
               <div class="hero-stat">
@@ -308,5 +308,27 @@ window.CourseHub.features.home = (() => {
     `;
   }
 
-  return { render, actions: { openHomeCategory: openCategory } };
+  function refreshStartup() {
+    const greeting = document.querySelector("[data-home-greeting]");
+    if (!greeting) return;
+    const user = store.getCurrentUser();
+    const name = user?.fullName?.split(" ")[0] || "طالب";
+    const setText = (element, text) => {
+      if (element && element.textContent !== String(text)) element.textContent = text;
+    };
+    setText(greeting, user ? `أهلاً ${name}، ` : "");
+    const state = store.getState();
+    setText(document.querySelector('[data-home-stat="subjects"]'), state.subjects.length);
+    setText(document.querySelector('[data-home-stat="resources"]'), state.resources.length);
+    const band = document.querySelector(".home-cta-band");
+    if (!band) return;
+    const admin = store.isAdmin();
+    const upload = store.canUpload();
+    band.setAttribute("href", upload ? (admin ? "#admin" : "#upload") : "#auth");
+    setText(band.querySelector("h3"), admin ? "رفع وإدارة الملفات كمسؤول" : "ساهم مع دفعتك في CourseHub");
+    setText(band.querySelector("p"), admin ? "أضف المحاضرات والملخصات والامتحانات مباشرة إلى مكتبة CourseHub." : "شارك ملخصاتك وامتحاناتك السابقة ليستفيد منها زملاؤك.");
+    setText(band.querySelector(".home-cta-band__btn > span:first-child"), upload ? (admin ? "لوحة التحكم" : "ارفع ملف") : "ابدأ المساهمة");
+  }
+
+  return { render, refreshStartup, actions: { openHomeCategory: openCategory } };
 })();
