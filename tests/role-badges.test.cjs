@@ -21,3 +21,12 @@ test("uses separate badges for system and cohort admins", () => {
   assert.equal(badges.badge({ role: "Student" }), "");
   assert.equal(badges.badge(null), "");
 });
+
+test("recognizes explicit role names and role lists for other users", () => {
+  const badges = createBadges();
+  assert.match(badges.badge({ id: 21, role: "SuperAdmin" }), /super-admin-badge/);
+  assert.match(badges.badge({ id: 22, role: "COHORT_ADMIN" }), /batch-admin-badge/);
+  assert.match(badges.badge({ id: 23, roles: [{ name: "Batch Admin" }] }), /batch-admin-badge/);
+  assert.match(badges.badge(22), /batch-admin-badge/);
+  assert.match(badges.badge(21), /super-admin-badge/);
+});
