@@ -3,10 +3,10 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
-function createBadges() {
+function createBadges(viewer = null) {
   const window = { CourseHub: {
     utils: { escapeHtml: value => String(value) },
-    store: { getCurrentUser: () => null, getState: () => ({ resources: [] }) },
+    store: { getCurrentUser: () => viewer, getState: () => ({ resources: [] }) },
   } };
   const document = { documentElement: { nodeType: 1, querySelectorAll: () => [], matches: () => false } };
   class MutationObserver { observe() {} }
@@ -20,6 +20,17 @@ test("uses separate badges for system and cohort admins", () => {
   assert.match(badges.badge({ role: "Admin", adminScope: "Cohort" }), /role-badge--batch/);
   assert.equal(badges.badge({ role: "Student" }), "");
   assert.equal(badges.badge(null), "");
+});
+
+test("draws inline badges for the displayed person regardless of viewer", () => {
+  for (const viewer of [null, { id: 1, role: "Student" }, { id: 2, role: "Admin", adminScope: "Cohort" }]) {
+    const badges = createBadges(viewer);
+    const superBadge = badges.badge({ id: 42, role: "Admin", adminScope: "System" });
+    const batchBadge = badges.badge({ id: 43, role: "Admin", adminScope: "Cohort" });
+    assert.match(superBadge, /<svg class="role-badge role-badge--super"/);
+    assert.match(batchBadge, /<svg class="role-badge role-badge--batch"/);
+    assert.doesNotMatch(superBadge + batchBadge, /<img|<image|href=/);
+  }
 });
 
 test("recognizes explicit role names and role lists for other users", () => {

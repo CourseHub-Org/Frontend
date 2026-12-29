@@ -578,7 +578,7 @@ window.CourseHub.features.resources = (() => {
 
         <div class="resource-card__meta">
           <div class="grid gap-1">
-            ${resource.uploader?.id ? `<a class="resource-card__author" href="#profile/${encodeURIComponent(resource.uploader.id)}">${icon("person")} <span>${e(resource.uploader.fullName)} ${window.CourseHub.roleBadges.badge(resource.uploader)}</span></a>` : `<span></span>`}
+          ${resource.uploader?.id ? `<a class="resource-card__author" href="#profile/${encodeURIComponent(resource.uploader.id)}">${icon("person")} <span>${e(resource.uploader.fullName)}</span> ${window.CourseHub.roleBadges.badge(resource.uploader)}</a>` : `<span></span>`}
             ${resource.approvedBy?.id ? `<a class="resource-card__author text-xs" href="#profile/${encodeURIComponent(resource.approvedBy.id)}">${icon("verified")} <span>وافق: ${e(resource.approvedBy.fullName || "الأدمن")} ${window.CourseHub.roleBadges.badge(resource.approvedBy)}</span></a>` : ""}
           </div>
           <span class="resource-card__filemeta mono" dir="ltr">${resource.externalUrl ? "Google Drive" : utils.formatFileSize(resource.fileSize)} · ${e(utils.formatDate(resource.uploadedAt))}</span>
