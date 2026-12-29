@@ -28,6 +28,7 @@ window.CourseHub.features.notifications = (() => {
   ].map(item => previewReadAll || previewRead.has(item.id) ? { ...item, readAtUtc: "preview" } : item);
   const isPreview = () => Boolean(window.CourseHub.data?.isLocalPreview);
   const notificationIcon = kind => ({ Release: "system_update", ResourceFeedback: "favorite", ResourceQuestion: "help", QuestionAnswer: "forum", ResourceReport: "report" })[kind] || "task_alt";
+  const notificationKind = kind => ["Release", "ResourceFeedback", "ResourceQuestion", "QuestionAnswer", "ResourceReport"].includes(kind) ? kind : "Other";
 
   function closePopover(restoreFocus = false) {
     if (!popover) return;
@@ -55,7 +56,7 @@ window.CourseHub.features.notifications = (() => {
     if (!list) return;
     const scrollTop = list.scrollTop;
     list.innerHTML = items.length ? items.map(item => `
-      <button type="button" class="notification-popover__item ${item.readAtUtc ? "" : "is-unread"}" data-popup-item="${e(item.id)}">
+      <button type="button" class="notification-popover__item notification-kind--${notificationKind(item.kind)} ${item.readAtUtc ? "" : "is-unread"}" data-popup-item="${e(item.id)}">
         <span class="notification-popover__icon" aria-hidden="true">${icon(notificationIcon(item.kind))}</span>
         <span class="notification-popover__copy"><strong>${e(item.title)}</strong><span>${e(String(item.message || "").slice(0, 140))}</span><time>${e(formatUtcDate(item.createdAtUtc))}</time></span>
         ${item.readAtUtc ? "" : '<span class="notification-popover__dot" aria-label="غير مقروء"></span>'}
@@ -273,8 +274,8 @@ window.CourseHub.features.notifications = (() => {
 
   function notificationCard(item) {
     const message = formatMessage(item.message);
-    const kind = ["Release", "ResourceFeedback", "ResourceQuestion", "QuestionAnswer", "ResourceReport"].includes(item.kind) ? item.kind : "Other";
-    return `<article class="notification-item notification-item--${kind} ${item.readAtUtc ? "" : "is-unread"}">
+    const kind = notificationKind(item.kind);
+    return `<article class="notification-item notification-item--${kind} notification-kind--${kind} ${item.readAtUtc ? "" : "is-unread"}">
       <span class="notification-item__icon" aria-hidden="true">${icon(notificationIcon(kind))}</span>
       <div class="notification-item__body">
         <div class="notification-item__heading"><h3>${e(item.title)}</h3>${item.readAtUtc ? "" : '<span class="notification-item__new">جديد</span>'}</div>
