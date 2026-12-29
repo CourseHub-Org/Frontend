@@ -869,29 +869,6 @@ html[data-theme="dark"] .pdf-preview__viewport { background: #111a27; }
   gap: 0.75rem;
 }
 
-.study-orientation-tip {
-  display: none;
-  align-items: center;
-  gap: .6rem;
-  margin: 0;
-  padding: .7rem .85rem;
-  border: 1px solid rgba(8, 118, 229, .25);
-  border-radius: .8rem;
-  background: var(--color-surface-soft);
-  color: var(--color-primary-text, var(--color-primary));
-  font-size: .84rem;
-  font-weight: 600;
-}
-
-.study-orientation-tip > span:first-child {
-  flex: 0 0 auto;
-  font-size: 1.15rem;
-}
-
-@media (max-width: 700px) and (orientation: portrait) {
-  .study-orientation-tip { display: flex; }
-}
-
 .file-viewer-card #file-preview[hidden] {
   display: none;
 }
