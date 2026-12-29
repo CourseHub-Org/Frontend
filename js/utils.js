@@ -331,7 +331,7 @@ window.CourseHub.utils = (() => {
     reader.onerror = () => toast("تعذر قراءة ملف HTML.", "err");
     reader.onload = () => {
       const html = htmlPreviewDocument(String(reader.result || ""));
-      createPreviewOverlay(displayName, (dialog, close) => {
+      createPreviewOverlay(displayName, (dialog) => {
         const frame = document.createElement("iframe");
         frame.className = "file-preview__frame";
         frame.setAttribute(
@@ -341,24 +341,17 @@ window.CourseHub.utils = (() => {
         frame.setAttribute("referrerpolicy", "no-referrer");
         frame.title = displayName;
         frame.srcdoc = html;
-        const navigation = document.createElement("nav");
-        navigation.className = "flex flex-wrap items-center gap-2";
-        navigation.setAttribute("aria-label", "التنقل في معاينة الملف");
         const reset = document.createElement("button");
         reset.type = "button";
         reset.className = "btn2";
         reset.textContent = "الرجوع لبداية الملف";
         reset.addEventListener("click", () => { frame.srcdoc = html; });
-        const home = document.createElement("button");
-        home.type = "button";
-        home.className = "btn2";
-        home.textContent = "الصفحة الرئيسية";
-        home.addEventListener("click", () => {
-          close();
-          location.hash = "home";
-        });
-        navigation.append(reset, home);
-        dialog.append(navigation);
+        const bar = dialog.querySelector(".file-preview__bar");
+        const closeButton = bar.lastElementChild;
+        const actions = document.createElement("div");
+        actions.className = "file-preview__actions";
+        actions.append(reset, closeButton);
+        bar.append(actions);
         dialog.append(frame);
       }, () => window.CourseHub.notes?.unmount());
       window.CourseHub.notes?.mount(resource?.id || `html-${displayName}`, resource?.title || displayName);

@@ -1056,6 +1056,17 @@ html[data-theme="dark"] .feedback-likers-list li {
   border-bottom: 1px solid var(--color-outline);
 }
 
+.file-preview__actions {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: .45rem;
+}
+
+.file-preview__bar > .truncate {
+  min-width: 0;
+}
+
 .file-preview__frame {
   flex: 1;
   width: 100%;
@@ -1076,7 +1087,7 @@ html[data-theme="dark"] .feedback-likers-list li {
 @media (max-width: 600px) {
   .file-preview-overlay { padding: max(.45rem, env(safe-area-inset-top)) .45rem max(.45rem, env(safe-area-inset-bottom)); }
   .file-preview { width: 100%; height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - .9rem); border-radius: .8rem; }
-  .file-preview__bar { flex: 0 0 auto; min-height: 3.1rem; padding: .55rem; }
+  .file-preview__bar { flex: 0 0 auto; flex-wrap: wrap; min-height: 3.1rem; padding: .55rem; }
   .file-preview__bar > span { min-width: 0; overflow-wrap: anywhere; font-size: .86rem; }
   .file-preview__bar .btn2 { flex: 0 0 auto; min-height: 2.35rem; padding-inline: .65rem; }
 }
