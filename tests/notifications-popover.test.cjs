@@ -49,3 +49,22 @@ test("local notification popover opens, marks read and closes with Escape", asyn
   assert.equal(panel.removed, true);
   assert.equal(bell.attributes["aria-expanded"], "false");
 });
+
+test("notification center groups local notifications and renders the new header", async () => {
+  const host = { isConnected: true, innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
+  const handlers = {};
+  const document = { addEventListener(type, fn) { handlers[type] = fn; }, getElementById: () => host, querySelectorAll: () => [] };
+  const window = { addEventListener() {}, CourseHub: {
+    data: { isLocalPreview: true }, features: {}, store: {}, api: {},
+    utils: { escapeHtml: String, icon: name => name, formatDateTime: () => "date", englishDigits: String },
+  } };
+  vm.runInNewContext(fs.readFileSync("js/features/notifications.js", "utf8"), { window, document, Date, Set, queueMicrotask });
+  handlers.DOMContentLoaded();
+  window.CourseHub.features.notifications.render();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(host.innerHTML, /notification-center__title/);
+  assert.match(host.innerHTML, /notification-group/);
+  assert.match(host.innerHTML, /الأقدم/);
+  assert.match(host.innerHTML, /notification-item--ResourceQuestion/);
+  assert.match(host.innerHTML, /data-mark-all/);
+});
