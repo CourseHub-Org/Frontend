@@ -211,26 +211,42 @@ window.CourseHub.features.profile = (() => {
         </header>
 
         <div class="profile-card card">
+          ${isOwn ? `<div class="profile-card__header">
+            <h2 class="profile-card__title">${icon("badge")} بيانات الحساب</h2>
+            <button type="button" class="btn profile-edit-btn" onclick="App.toggleProfileChangeForm(true)">${icon("edit")} تعديل البيانات</button>
+          </div>` : ""}
           ${details}
         </div>
+
+        ${isOwn ? `<section class="card grid gap-3" id="profile-change-section" aria-labelledby="profile-change-heading" hidden>
+          <div id="profile-change-success" class="profile-change-success" role="status" hidden>
+            ${icon("check_circle")}
+            <div><strong>تم إرسال الطلب بنجاح</strong><span>طلبك بانتظار موافقة الأدمن وهنبلغك أول ما يتراجع.</span></div>
+          </div>
+          <div id="profile-change-panel" class="profile-change-panel" hidden>
+            <div class="profile-change-panel__header">
+              <div>
+                <h2 class="font-bold text-p flex items-center gap-2" id="profile-change-heading">${icon("edit")} تعديل البيانات</h2>
+                <p class="text-xs text-mu mt-1">أي تعديل بيتم إرساله للمراجعة ويفضل <b>معلّق (Pending)</b> لحد ما الأدمن يوافق عليه.</p>
+              </div>
+              <button type="button" class="btn2 !px-2.5 !py-1.5" onclick="App.toggleProfileChangeForm(false)">${icon("close")} إغلاق</button>
+            </div>
+            <form class="grid sm:grid-cols-2 gap-3 mt-3" onsubmit="App.submitProfileChangeRequest(event)">
+              ${ui.field("الاسم الكامل", `<input class="input" name="fullName" minlength="3" maxlength="150" value="${e(person.fullName || "")}">`)}
+              ${ui.field("كود الطالب (8 أرقام)", `<input class="input" name="studentCode" pattern="[0-9]{8}" maxlength="8" inputmode="numeric" dir="ltr" value="${e(student?.studentCode || "")}">`)}
+              <div class="sm:col-span-2">${ui.field("التخصص", `<select class="input" name="specializationId">${ui.optionsHtml([["", "بدون تغيير"], ...store.getUniqueSpecializations().filter(sp => sp.isActive !== false).map(sp => [sp.id, `${sp.name}${sp.code ? ` (${sp.code})` : ""}`])], student?.specialization?.id || "")}</select>`)}</div>
+              <div class="sm:col-span-2 flex flex-wrap gap-2 justify-end">
+                <button class="btn2" type="button" onclick="App.toggleProfileChangeForm(false)">إلغاء</button>
+                <button class="btn justify-center" type="submit">${icon("send")} إرسال طلب التعديل</button>
+              </div>
+            </form>
+          </div>
+          <div id="my-profile-changes" class="grid gap-2 text-sm"></div>
+        </section>` : ""}
 
         ${isOwn ? uploadQuotaHtml(uploadQuota) : ""}
 
         ${studentStatus}
-
-        ${isOwn ? `<section class="card grid gap-3" id="profile-change-section" aria-labelledby="profile-change-heading">
-          <details id="profile-change-details">
-            <summary class="font-bold text-p cursor-pointer flex items-center gap-2" id="profile-change-heading">${icon("edit")} طلب تعديل البيانات (الاسم / الكود / التخصص)</summary>
-            <p class="text-xs text-mu mt-2 mb-3">أي تعديل بيتم إرساله للمراجعة ويفضل <b>معلّق (Pending)</b> لحد ما الأدمن يوافق عليه.</p>
-            <form class="grid sm:grid-cols-2 gap-3" onsubmit="App.submitProfileChangeRequest(event)">
-              ${ui.field("الاسم الكامل", `<input class="input" name="fullName" minlength="3" maxlength="150" value="${e(person.fullName || "")}">`)}
-              ${ui.field("كود الطالب (8 أرقام)", `<input class="input" name="studentCode" pattern="[0-9]{8}" maxlength="8" inputmode="numeric" dir="ltr" value="${e(student?.studentCode || "")}">`)}
-              <div class="sm:col-span-2">${ui.field("التخصص", `<select class="input" name="specializationId">${ui.optionsHtml([["", "بدون تغيير"], ...store.getUniqueSpecializations().filter(sp => sp.isActive !== false).map(sp => [sp.id, `${sp.name}${sp.code ? ` (${sp.code})` : ""}`])], student?.specialization?.id || "")}</select>`)}</div>
-              <div class="sm:col-span-2"><button class="btn justify-center" type="submit">${icon("send")} إرسال طلب التعديل</button></div>
-            </form>
-          </details>
-          <div id="my-profile-changes" class="grid gap-2 text-sm"></div>
-        </section>` : ""}
 
         ${isOwn ? window.CourseHub.changes.renderMine() : ""}
         ${isOwn ? window.CourseHub.personalFiles.renderSection() : ""}
@@ -367,14 +383,42 @@ window.CourseHub.features.profile = (() => {
 
   const profileChangeStatuses = { Pending: "مستني موافقة الأدمن", Approved: "تمت الموافقة", Rejected: "مرفوض" };
 
+  function syncProfileChangeSectionVisibility() {
+    const section = document.getElementById("profile-change-section");
+    if (!section) return;
+    const panel = document.getElementById("profile-change-panel");
+    const success = document.getElementById("profile-change-success");
+    const list = document.getElementById("my-profile-changes");
+    const hasContent = (panel && !panel.hidden) || (success && !success.hidden) || Boolean(list?.innerHTML?.trim());
+    section.hidden = !hasContent;
+  }
+
+  function toggleProfileChangeForm(open) {
+    const panel = document.getElementById("profile-change-panel");
+    const success = document.getElementById("profile-change-success");
+    if (!panel) return;
+    const nextOpen = typeof open === "boolean" ? open : panel.hidden;
+    panel.hidden = !nextOpen;
+    if (nextOpen && success) success.hidden = true;
+    syncProfileChangeSectionVisibility();
+    if (nextOpen) {
+      panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      panel.querySelector('input[name="fullName"]')?.focus({ preventScroll: true });
+    }
+  }
+
   async function loadMyProfileChanges() {
     const host = document.getElementById("my-profile-changes");
     if (!host) return;
     try {
       const rows = await api.request("/api/profile-changes/mine");
       if (!host.isConnected) return;
-      if (!Array.isArray(rows) || !rows.length) { host.innerHTML = ""; return; }
-      host.innerHTML = `<h3 class="font-bold text-sm mt-2">طلبات تعديل بياناتي</h3>` + rows.map(r => {
+      if (!Array.isArray(rows) || !rows.length) {
+        host.innerHTML = "";
+        syncProfileChangeSectionVisibility();
+        return;
+      }
+      host.innerHTML = `<h3 class="font-bold text-sm mt-1">طلبات تعديل بياناتي</h3>` + rows.map(r => {
         const changes = [];
         if (r.requestedFullName) changes.push(`الاسم: <b>${e(r.previousFullName)}</b> ← <b>${e(r.requestedFullName)}</b>`);
         if (r.requestedStudentCode) changes.push(`الكود: <b dir="ltr">${e(r.previousStudentCode || "—")}</b> ← <b dir="ltr">${e(r.requestedStudentCode)}</b>`);
@@ -386,8 +430,9 @@ window.CourseHub.features.profile = (() => {
           ${r.rejectionReason ? `<p class="text-xs text-er"><b>سبب الرفض:</b> ${e(r.rejectionReason)}</p>` : ""}
         </article>`;
       }).join("");
+      syncProfileChangeSectionVisibility();
     } catch (_) {
-      /* Non-fatal if endpoint fails. */
+      syncProfileChangeSectionVisibility();
     }
   }
 
@@ -406,9 +451,12 @@ window.CourseHub.features.profile = (() => {
           specializationId: values.specializationId ? Number(values.specializationId) : null,
         },
       });
-      utils.toast("تم إرسال طلب تعديل البيانات وهو بانتظار موافقة الأدمن.", "ok");
-      const details = document.getElementById("profile-change-details");
-      if (details) details.open = false;
+      utils.toast("تم إرسال الطلب بنجاح", "ok");
+      const panel = document.getElementById("profile-change-panel");
+      if (panel) panel.hidden = true;
+      const success = document.getElementById("profile-change-success");
+      if (success) success.hidden = false;
+      syncProfileChangeSectionVisibility();
       await loadMyProfileChanges();
     } catch (error) {
       utils.toast(error?.message || "تعذر إرسال طلب تعديل البيانات.", "err");
@@ -417,5 +465,5 @@ window.CourseHub.features.profile = (() => {
     }
   }
 
-  return { render, actions: { submitPasswordChange, setStudentProfileActive, submitProfileChangeRequest } };
+  return { render, actions: { submitPasswordChange, setStudentProfileActive, toggleProfileChangeForm, submitProfileChangeRequest } };
 })();
