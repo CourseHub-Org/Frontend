@@ -24,6 +24,8 @@ window.CourseHub.api = (() => {
     "/api/auth/register",
     "/api/auth/register/verify",
     "/api/auth/register/resend",
+    "/api/auth/forgot-password",
+    "/api/auth/reset-password",
     "/api/auth/refresh",
     "/api/auth/google",
     "/api/auth/google/register",
@@ -334,6 +336,24 @@ window.CourseHub.api = (() => {
     return request("/api/auth/register/resend", {
       method: "POST",
       body: { email },
+      omitAuth: true,
+      retry: false,
+    });
+  }
+
+  function forgotPassword(email) {
+    return request("/api/auth/forgot-password", {
+      method: "POST",
+      body: { email },
+      omitAuth: true,
+      retry: false,
+    });
+  }
+
+  function resetPassword(data) {
+    return request("/api/auth/reset-password", {
+      method: "POST",
+      body: data,
       omitAuth: true,
       retry: false,
     });
@@ -739,6 +759,8 @@ window.CourseHub.api = (() => {
     registerStudent,
     verifyRegistrationEmail,
     resendRegistrationEmailCode,
+    forgotPassword,
+    resetPassword,
     login,
     googleSignIn,
     completeGoogleRegistration,
