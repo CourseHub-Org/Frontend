@@ -12,12 +12,14 @@ window.CourseHub.questions = (() => {
   }
   async function load(host, id, page) {
     try {
-      const data = await api.request(`/api/resources/${id}/questions?page=${page}`);
+      const data = window.CourseHub.data?.isLocalPreview
+        ? { items: [{ id: 1, authorId: 103, author: "سارة محمود", text: "هل فيه أمثلة إضافية على الجزء الأخير؟", answerCount: 0 }], totalPages: 1 }
+        : await api.request(`/api/resources/${id}/questions?page=${page}`);
       if (!host.isConnected) return;
       const signedIn = Boolean(store.getCurrentUser()?.id);
       host.innerHTML = `
         <h2 class="text-xl font-bold">أسئلة وأجوبة عن الملف</h2>
-        ${signedIn ? form("اسأل عن نقطة في الملف", "data-ask") : '<p class="text-mu"><a class="text-p underline" href="#auth">سجّل الدخول</a> عشان تسأل أو تجاوب.</p>'}
+        ${signedIn ? form("اسأل عن نقطة في الملف", "data-ask") : '<button type="button" class="btn2" data-guest-ask>أضف سؤالًا أو تعليقًا</button>'}
         ${data.items.length ? data.items.map(q => `
           <article class="feedback-entry grid gap-2">
             <strong class="whitespace-pre-wrap">${e(q.text)}</strong>
@@ -29,6 +31,7 @@ window.CourseHub.questions = (() => {
           <button class="btn2" data-page="${page - 1}" ${page <= 1 ? "disabled" : ""}>السابق</button>
           <span>صفحة ${page} من ${data.totalPages}</span>
           <button class="btn2" data-page="${page + 1}" ${page >= data.totalPages ? "disabled" : ""}>التالي</button></div>` : ""}`;
+      host.querySelector("[data-guest-ask]")?.addEventListener("click", () => window.CourseHub.dialogs.requireLogin("تضيف سؤالًا أو تعليقًا"));
       host.querySelectorAll("[data-page]").forEach(b => b.onclick = () => load(host, id, Number(b.dataset.page)));
       bindForm(host.querySelector("[data-ask]"), `/api/resources/${id}/questions`, () => load(host, id, 1));
       host.querySelectorAll("[data-answers]").forEach(b => b.onclick = () => {
@@ -58,7 +61,9 @@ window.CourseHub.questions = (() => {
     host.textContent = "جارٍ تحميل الإجابات...";
     try {
       const url = `/api/resources/${resourceId}/questions/${questionId}/answers`;
-      const data = await api.request(`${url}?page=${page}`);
+      const data = window.CourseHub.data?.isLocalPreview
+        ? { items: [], totalPages: 1 }
+        : await api.request(`${url}?page=${page}`);
       if (!host.isConnected) return;
       host.innerHTML = `<div class="grid gap-2 mt-2">
         ${data.items.length ? data.items.map(a => `<div class="feedback-entry">

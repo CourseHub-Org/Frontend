@@ -87,7 +87,10 @@ window.CourseHub.features.resources = (() => {
 
   async function showResourceInfo(id) {
     try {
-      const resource = await api.getResource(id);
+      const resource = window.CourseHub.data?.isLocalPreview
+        ? store.getState().resources.find(item => String(item.id) === String(id))
+        : await api.getResource(id);
+      if (!resource) throw new Error("الملف غير موجود.");
       const dialog = document.createElement("dialog");
       dialog.className = "resource-info-dialog card";
       dialog.dir = "rtl";
@@ -184,9 +187,13 @@ window.CourseHub.features.resources = (() => {
     const host = document.getElementById("file-detail");
     if (!host || sequence !== fileSequence) return;
     try {
-      const resource = await api.getResource(id);
+      const resource = window.CourseHub.data?.isLocalPreview
+        ? store.getState().resources.find(item => String(item.id) === String(id))
+        : await api.getResource(id);
+      if (!resource) throw new Error("الملف غير موجود.");
+      const signedIn = Boolean(store.getCurrentUser()?.id && !store.isGuest());
       const isRelated = resource.parentResourceId != null || mode === "related";
-      const related = isRelated ? [] : await api.listRelatedFiles(id);
+      const related = isRelated || !signedIn ? [] : await api.listRelatedFiles(id);
       if (sequence !== fileSequence || !host.isConnected) return;
       const files = Array.isArray(related) ? related : [];
       const uploaderName = resource.uploader?.fullName || "طالب CourseHub";
@@ -214,6 +221,11 @@ window.CourseHub.features.resources = (() => {
           </div><div class="file-hero-card__secondary-actions">
             <button type="button" class="btn2" data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}" onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("report")} إبلاغ</button>
           </div></div>
+          <nav class="file-post-social-actions" aria-label="التفاعل مع الملف">
+            <button type="button" data-community-target="feedback">${icon("favorite")} تفاعل</button>
+            <button type="button" data-community-target="questions">${icon("forum")} سؤال أو تعليق</button>
+            <button type="button" onclick="App.shareFile('${resource.id}')">${icon("share")} مشاركة</button>
+          </nav>
         </section>
 
         ${resource.externalUrl ? "" : `
@@ -225,32 +237,48 @@ window.CourseHub.features.resources = (() => {
           <div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div>
         </section>`}
 
-        <nav class="file-post-social-actions" aria-label="التفاعل مع الملف">
-          <button type="button" onclick="document.getElementById('resource-feedback')?.scrollIntoView({behavior:'smooth',block:'start'})">${icon("favorite")} تفاعل</button>
-          <button type="button" onclick="document.getElementById('resource-questions')?.scrollIntoView({behavior:'smooth',block:'start'})">${icon("forum")} سؤال أو تعليق</button>
-          <button type="button" onclick="App.shareFile('${resource.id}')">${icon("share")} مشاركة</button>
-        </nav>
-
         <section class="file-community-section" aria-labelledby="file-community-title"><header class="file-detail-section-heading"><span class="file-detail-section-heading__icon" aria-hidden="true">${icon("forum")}</span><div><h2 id="file-community-title">التفاعل والنقاش</h2><p>شارك رأيك أو اسأل عن نقطة في المحتوى.</p></div></header>
         <div class="file-community-grid">
           <section id="resource-feedback" class="card file-community-card" aria-label="اللايكات والتقييمات">جارٍ تحميل التقييمات...</section>
-          <section id="resource-questions" class="card file-community-card">جارٍ تحميل الأسئلة...</section>
+          <section id="resource-questions" class="card file-community-card">${signedIn ? "جارٍ تحميل الأسئلة..." : `<header class="file-community-card__intro"><h2>${icon("forum")} الأسئلة والتعليقات</h2><p>اطّلع على أسئلة الطلاب والنقاش حول الملف.</p></header><button type="button" class="btn2" data-show-questions>${icon("visibility")} عرض الأسئلة والتعليقات</button>`}</section>
         </div>
         </section>
 
         ${resourceEditor(resource, mode)}
         ${isRelated ? "" : `<section class="card file-related-section"><header class="file-detail-section-heading"><span class="file-detail-section-heading__icon" aria-hidden="true">${icon("folder_copy")}</span><div><h2>ملفات مرتبطة</h2><p>حلول ومراجع بتكمّل الملف ده.</p></div></header>
-          ${files.length ? `<div class="grid sm:grid-cols-2 gap-3">${files.map(f => resourceCard(f, false, true)).join("")}</div>` : `<p class="text-mu">لسه مفيش ملفات مرتبطة.</p>`}
+          ${!signedIn ? `<div data-related-content><button type="button" class="btn2" data-show-related>${icon("folder_copy")} عرض الملفات المرتبطة</button></div>` : files.length ? `<div class="grid sm:grid-cols-2 gap-3">${files.map(f => resourceCard(f, false, true)).join("")}</div>` : `<p class="text-mu">لسه مفيش ملفات مرتبطة.</p>`}
           ${store.canUpload() ? `<details class="file-related-add"><summary class="btn2 btn2--success">${icon("upload")} إضافة ملف مرتبط</summary>
             <form class="grid gap-3 mt-3" onsubmit="App.submitRelatedFile(event, '${resource.id}', '${resource.subject.id}', '${e(resource.category)}')">
               <label>عنوان الملف <input class="input" name="title" required maxlength="55"></label>
               <label>وصف اختياري <textarea class="input" name="description" maxlength="1000"></textarea></label>
               ${window.CourseHub.features.upload.sourceFields()}
               <button class="btn" type="submit">إضافة المحتوى المرتبط</button>
-            </form></details>` : `<p class="text-mu">سجّل الدخول عشان تضيف ملف مرتبط.</p>`}
+          </form></details>` : ""}
         </section>`}`;
-      window.CourseHub.questions?.mount(host.querySelector("#resource-questions"), resource.id);
-      window.CourseHub.feedback?.mount(host.querySelector("#resource-feedback"), resource.id);
+      if (signedIn) {
+        window.CourseHub.questions?.mount(host.querySelector("#resource-questions"), resource.id);
+        window.CourseHub.feedback?.mount(host.querySelector("#resource-feedback"), resource.id);
+      } else {
+        window.CourseHub.feedback?.mountSummary(host.querySelector("#resource-feedback"), resource.id);
+        const questions = host.querySelector("#resource-questions");
+        questions?.querySelector("[data-show-questions]")?.addEventListener("click", () => window.CourseHub.questions?.mount(questions, resource.id));
+        const relatedButton = host.querySelector("[data-show-related]");
+        relatedButton?.addEventListener("click", async () => {
+          const content = relatedButton.parentElement;
+          relatedButton.disabled = true;
+          try {
+            const result = window.CourseHub.data?.isLocalPreview ? [] : await api.listRelatedFiles(resource.id);
+            if (!content.isConnected) return;
+            const items = Array.isArray(result) ? result : [];
+            content.innerHTML = items.length ? `<div class="grid sm:grid-cols-2 gap-3">${items.map(f => resourceCard(f, false, true)).join("")}</div>` : `<p class="text-mu">لسه مفيش ملفات مرتبطة.</p>`;
+          } catch (_) { relatedButton.disabled = false; utils.toast("تعذر تحميل الملفات المرتبطة.", "err"); }
+        });
+      }
+      host.querySelectorAll("[data-community-target]").forEach(button => button.addEventListener("click", () => {
+        const target = button.dataset.communityTarget === "feedback" ? host.querySelector("#resource-feedback") : host.querySelector("#resource-questions");
+        target?.querySelector("[data-show-feedback], [data-show-questions]")?.click();
+        target?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }));
       window.CourseHub.notes?.mount(resource.id, resource.title);
       if (resource.externalUrl) return;
       const preview = document.getElementById("file-preview");
@@ -262,6 +290,10 @@ window.CourseHub.features.resources = (() => {
           previewToggle.setAttribute("aria-expanded", String(nextOpen));
           previewToggle.innerHTML = `${icon(nextOpen ? "visibility_off" : "visibility")} ${nextOpen ? "إخفاء المعاينة" : "عرض المعاينة"}`;
         };
+      }
+      if (!signedIn) {
+        preview.innerHTML = `<button class="btn2" onclick="App.openFile('${resource.id}')">${icon("visibility")} فتح المعاينة</button>`;
+        return;
       }
       const ext = utils.fileExtension(resource.fileName);
       if (["html", "htm"].includes(ext)) {
@@ -308,6 +340,7 @@ window.CourseHub.features.resources = (() => {
   }
 
   async function downloadFilePage(id) {
+    if (!await window.CourseHub.dialogs.requireLogin("تحمّل الملف")) return;
     try {
       const { blob, filename } = await api.downloadResource(id);
       utils.downloadBlob(blob, filename || `resource-${id}`);
@@ -987,6 +1020,7 @@ window.CourseHub.features.resources = (() => {
   }
 
   async function openFile(id, download = false) {
+    if (!await window.CourseHub.dialogs.requireLogin(download ? "تحمّل الملف" : "تفتح معاينة الملف")) return;
     try {
       utils.toast("جارٍ تجهيز الملف...", "info");
       const { blob, filename, contentType } = await api.downloadResource(id, !download);
