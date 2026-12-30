@@ -106,6 +106,10 @@
 }
 .app-dialog__close:hover { color: var(--color-text); }
 .app-dialog--login .app-dialog__mark { width: 3.1rem; height: 3.1rem; }
+.app-dialog--login .app-dialog__actions { flex-direction: column; }
+.app-dialog--login .app-dialog__button { width: 100%; }
+.app-dialog__google { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: .75rem; margin-top: .85rem; }
+.app-dialog__google .google-signin-shell { width: 100%; max-width: 100%; }
 
 html[data-theme="dark"] .app-dialog__panel { border-color: #394a60; box-shadow: 0 24px 70px rgba(0, 0, 0, .48); }
 html[data-theme="dark"] .app-dialog__input { border-color: #465971; background: #152132; }
