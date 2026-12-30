@@ -130,18 +130,25 @@ window.CourseHub.features.register = (() => {
 
   function renderEmailVerification() {
     return `
-      <form class="card grid gap-3" onsubmit="App.submitRegister(event)">
-        <div class="text-center mb-1">
-          <h2 class="text-lg font-bold">تأكيد البريد الإلكتروني</h2>
-          <p class="text-sm text-mu mt-2">أرسلنا رمزًا من 6 أرقام إلى</p>
-          <p class="font-semibold mt-1" dir="ltr">${e(pendingEmailVerification)}</p>
+      <form class="card register-otp-card" onsubmit="App.submitRegister(event)">
+        <div class="register-otp-card__heading">
+          <h2>تأكيد البريد الإلكتروني</h2>
+          <p>أرسلنا رمزًا من 6 أرقام إلى</p>
+          <p class="register-otp-card__email" dir="ltr">${e(pendingEmailVerification)}</p>
         </div>
-        ${ui.field("رمز التحقق", `<input class="input text-center tracking-[.4em]" name="verificationCode" required pattern="[0-9]{6}" minlength="6" maxlength="12" inputmode="numeric" autocomplete="one-time-code" dir="ltr" placeholder="000000" oninput="App.filterOtpCode(this)">`)}
+        <div class="register-otp-card__code-field">
+          <label for="registration-verification-code">رمز التحقق</label>
+          <input id="registration-verification-code" class="input" name="verificationCode" required pattern="[0-9]{6}" minlength="6" maxlength="12" inputmode="numeric" autocomplete="one-time-code" dir="ltr" placeholder="0 0 0 0 0 0" oninput="App.filterOtpCode(this)">
+          <p>الرمز صالح لمدة 10 دقائق.</p>
+        </div>
         ${pendingRegistrationPassword ? "" : ui.field("كلمة المرور للحساب", ui.passwordInput("verificationPassword", { autocomplete: "new-password", minLength: 8, pattern: "[A-Za-z].*", title: "ابدأ كلمة المرور بحرف إنجليزي", placeholder: "اكتب كلمة المرور التي تريدها للحساب" }))}
-        <p class="text-xs text-mu text-center">الرمز صالح لمدة 10 دقائق.</p>
-        <button class="btn justify-center mt-1" type="submit">تأكيد البريد وإنشاء الحساب</button>
-        <button class="btn2 justify-center" type="button" onclick="App.resendRegistrationEmailCode(event)">إعادة إرسال الرمز</button>
-        <button class="btn2 justify-center" type="button" onclick="App.cancelEmailVerification()">رجوع لتعديل البيانات</button>
+        <div class="register-otp-card__actions">
+          <button class="btn register-otp-card__confirm" type="submit">${utils.icon("check_circle")}<span>تأكيد البريد وإنشاء الحساب</span></button>
+          <div class="register-otp-card__secondary-actions">
+            <button class="register-otp-card__back" type="button" onclick="App.cancelEmailVerification()">${utils.icon("arrow_forward")}<span>رجوع لتعديل البيانات</span></button>
+            <button class="register-otp-card__resend" type="button" onclick="App.resendRegistrationEmailCode(event)">${utils.icon("refresh")}<span>إعادة إرسال الرمز</span></button>
+          </div>
+        </div>
       </form>
     `;
   }
