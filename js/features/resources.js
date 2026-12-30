@@ -291,11 +291,7 @@ window.CourseHub.features.resources = (() => {
           previewToggle.setAttribute("aria-expanded", String(nextOpen));
           previewToggle.innerHTML = `${icon(nextOpen ? "visibility_off" : "visibility")} ${nextOpen ? "إخفاء المعاينة" : "عرض المعاينة"}`;
         };
-        if (resource.isWebOnly && !signedIn) {
-          preview.innerHTML = `<div class="web-only-login"><p>سجّل الدخول لمعاينة هذا الملف.</p><a class="btn" href="#auth" onclick="window.CourseHub.features?.auth?.rememberReturnHash?.(location.hash)">تسجيل الدخول</a></div>`;
-          return;
-        }
-        if (resource.isWebOnly) {
+        if (resource.isWebOnly && signedIn) {
           preview.tabIndex = 0;
           preview.addEventListener("contextmenu", (event) => event.preventDefault());
           preview.addEventListener("dragstart", (event) => event.preventDefault());
