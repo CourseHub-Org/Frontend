@@ -16,17 +16,19 @@ window.CourseHub.features.login = (() => {
   let resetStep = ""; // "" | "email" | "verify"
   let resetEmail = "";
   let prefillEmail = "";
+  let verificationEmail = "";
 
   function render() {
     if (resetStep === "email") return renderForgotEmail();
     if (resetStep === "verify") return renderResetPassword();
     return `
       <form class="card grid gap-3" onsubmit="App.submitLogin(event)">
-        ${ui.field("البريد الإلكتروني", `<input class="input" type="email" name="email" autocomplete="email" required placeholder="ex@example.com" value="${e(prefillEmail)}" dir="ltr">`)}
+        ${ui.field("البريد الإلكتروني", `<input class="input" type="email" name="email" autocomplete="email" required placeholder="ex@example.com" value="${e(prefillEmail)}" dir="ltr" oninput="App.clearEmailVerificationPrompt(this.value)">`)}
         ${ui.field("كلمة المرور", ui.passwordInput("password"))}
         <div class="text-left -mt-1">
           <button type="button" class="text-xs font-semibold text-p hover:underline" onclick="App.startForgotPassword(this.form?.elements?.email?.value || '')">نسيت كلمة المرور؟</button>
         </div>
+        ${verificationEmail ? `<button id="resume-registration-otp" class="btn2 justify-center -mt-2" type="button" onclick="App.resumeEmailVerification(this.form?.elements?.email?.value || '')">استكمال تأكيد البريد برمز OTP</button>` : ""}
         <button class="btn login-submit justify-center" type="submit">${icon("login")} تسجيل الدخول</button>
         <button class="btn2 justify-center" type="button" onclick="App.loginAsGuest()">${icon("visibility")} معاينة كضيف</button>
       </form>
@@ -165,11 +167,13 @@ window.CourseHub.features.login = (() => {
     const form = event.target;
     const button = form.querySelector('button[type="submit"]');
     utils.setLoading(button, true, "جارٍ تسجيل الدخول...");
+    verificationEmail = "";
 
     try {
       const formData = Object.fromEntries(new FormData(form));
+      const email = String(formData.email || "").trim();
       const result = await api.login({
-        email: String(formData.email || "").trim(),
+        email,
         password: String(formData.password || ""),
       });
       store.setGuestMode(false);
@@ -179,16 +183,44 @@ window.CourseHub.features.login = (() => {
       utils.toast("تم تسجيل الدخول بنجاح", "ok");
       window.CourseHub.features.auth.redirectAfterAuth();
     } catch (error) {
+      if (error?.code === "email_not_verified") {
+        verificationEmail = String(new FormData(form).get("email") || "").trim().toLowerCase();
+        prefillEmail = verificationEmail;
+        utils.refresh();
+      } else {
+        const resumeButton = document.getElementById("resume-registration-otp");
+        if (resumeButton) resumeButton.hidden = true;
+      }
       utils.toast(error.message || "فشل تسجيل الدخول", "err");
     } finally {
       utils.setLoading(button, false);
     }
   }
 
+  function resumeEmailVerification(email) {
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    if (!verificationEmail || normalizedEmail !== verificationEmail) {
+      verificationEmail = "";
+      utils.refresh();
+      return;
+    }
+    window.CourseHub.features.register.openEmailVerification(normalizedEmail);
+  }
+
+  function clearEmailVerificationPrompt(email) {
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    if (!verificationEmail || normalizedEmail === verificationEmail) return;
+    verificationEmail = "";
+    const button = document.getElementById("resume-registration-otp");
+    if (button) button.hidden = true;
+  }
+
   return {
     render,
     actions: {
       submitLogin,
+      resumeEmailVerification,
+      clearEmailVerificationPrompt,
       loginAsGuest,
       startForgotPassword,
       cancelForgotPassword,

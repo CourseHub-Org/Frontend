@@ -18,6 +18,23 @@ window.CourseHub.features.register = (() => {
   let googleRegistration = null;
   let pendingEmailVerification = "";
   let pendingRegistrationPassword = "";
+  const verificationLinkEmail = new URLSearchParams(window.location.search).get("verifyEmail");
+  if (verificationLinkEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(verificationLinkEmail)) {
+    pendingEmailVerification = verificationLinkEmail.trim().toLowerCase();
+    store.authTab.set("register");
+  }
+
+  function setVerificationLocation(email) {
+    try {
+      const url = new URL(window.location.href);
+      if (email) url.searchParams.set("verifyEmail", email);
+      else url.searchParams.delete("verifyEmail");
+      url.hash = "auth";
+      window.history.replaceState(null, "", url);
+    } catch (_) {
+      /* Verification still works if browser history is unavailable. */
+    }
+  }
 
   function buildSpecializationOptions(list, selectedId = "") {
     list = store.getUniqueSpecializations(list).filter((sp) => String(sp.code || "").toUpperCase() !== "GEN");
@@ -120,6 +137,7 @@ window.CourseHub.features.register = (() => {
           <p class="font-semibold mt-1" dir="ltr">${e(pendingEmailVerification)}</p>
         </div>
         ${ui.field("رمز التحقق", `<input class="input text-center tracking-[.4em]" name="verificationCode" required pattern="[0-9]{6}" minlength="6" maxlength="12" inputmode="numeric" autocomplete="one-time-code" dir="ltr" placeholder="000000" oninput="App.filterOtpCode(this)">`)}
+        ${pendingRegistrationPassword ? "" : ui.field("كلمة المرور للحساب", ui.passwordInput("verificationPassword", { autocomplete: "new-password", minLength: 8, pattern: "[A-Za-z].*", title: "ابدأ كلمة المرور بحرف إنجليزي", placeholder: "اكتب كلمة المرور التي تريدها للحساب" }))}
         <p class="text-xs text-mu text-center">الرمز صالح لمدة 10 دقائق.</p>
         <button class="btn justify-center mt-1" type="submit">تأكيد البريد وإنشاء الحساب</button>
         <button class="btn2 justify-center" type="button" onclick="App.resendRegistrationEmailCode(event)">إعادة إرسال الرمز</button>
@@ -148,6 +166,7 @@ window.CourseHub.features.register = (() => {
   function beginGoogleRegistration(idToken, profile) {
     pendingEmailVerification = "";
     pendingRegistrationPassword = "";
+    setVerificationLocation("");
     googleRegistration = {
       idToken,
       email: profile?.email || "",
@@ -161,6 +180,18 @@ window.CourseHub.features.register = (() => {
   function cancelEmailVerification() {
     pendingEmailVerification = "";
     pendingRegistrationPassword = "";
+    setVerificationLocation("");
+    utils.refresh();
+  }
+
+  function openEmailVerification(email) {
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    if (!normalizedEmail) return;
+    googleRegistration = null;
+    pendingEmailVerification = normalizedEmail;
+    pendingRegistrationPassword = "";
+    store.authTab.set("register");
+    setVerificationLocation(normalizedEmail);
     utils.refresh();
   }
 
@@ -210,15 +241,18 @@ window.CourseHub.features.register = (() => {
       if (code.length !== 6) {
         return utils.toast("اكتب رمز التحقق المكوّن من 6 أرقام.", "err");
       }
+      const password = pendingRegistrationPassword || String(formData.verificationPassword || "");
+      if (!password) return utils.toast("اكتب كلمة المرور للحساب.", "err");
       utils.setLoading(button, true, "جارٍ تأكيد البريد...");
       try {
         const result = await api.verifyRegistrationEmail({
           email: pendingEmailVerification,
           code,
-          password: pendingRegistrationPassword,
+          password,
         });
         pendingEmailVerification = "";
         pendingRegistrationPassword = "";
+        setVerificationLocation("");
         await window.CourseHub.features.auth.completeGoogleLogin(result, "تم تأكيد بريدك وإنشاء الحساب بنجاح.");
       } catch (error) {
         utils.toast(error.message || "تعذر تأكيد البريد الإلكتروني.", "err");
@@ -269,6 +303,7 @@ window.CourseHub.features.register = (() => {
       });
       pendingEmailVerification = result?.email || String(formData.email || "").trim();
       pendingRegistrationPassword = String(formData.password || "");
+      setVerificationLocation(pendingEmailVerification);
       utils.toast("أرسلنا رمز تأكيد إلى بريدك الإلكتروني.", "ok");
       utils.refresh();
     } catch (error) {
@@ -297,6 +332,6 @@ window.CourseHub.features.register = (() => {
     ensureSpecializations,
     // Expose the handoff for modules loaded before/after this feature's action wrapper.
     beginGoogleRegistration,
-    actions: { submitRegister, reloadSpecializations, beginGoogleRegistration, cancelGoogleRegistration, cancelEmailVerification, resendRegistrationEmailCode, filterRegisterName, filterOtpCode, filterStudentCode, validateStudentCodeYear, updateRegistrationLevel },
+    actions: { submitRegister, reloadSpecializations, beginGoogleRegistration, openEmailVerification, cancelGoogleRegistration, cancelEmailVerification, resendRegistrationEmailCode, filterRegisterName, filterOtpCode, filterStudentCode, validateStudentCodeYear, updateRegistrationLevel },
   };
 })();

@@ -18,6 +18,10 @@ window.CourseHub.features.admin = (() => {
   let studentsLoaded = false;
   let studentsLoadedForUser = null;
   let studentsLoadError = "";
+  let unverifiedAccounts = [];
+  let unverifiedAccountsLoading = false;
+  let unverifiedAccountsLoaded = false;
+  let unverifiedAccountsError = "";
   let cohortAdmins = [];
   let cohortAdminsLoading = false;
   let cohortAdminsLoaded = false;
@@ -258,6 +262,82 @@ window.CourseHub.features.admin = (() => {
     }
   }
 
+  async function loadUnverifiedAccounts(force = false) {
+    if (!store.isSystemAdmin() || unverifiedAccountsLoading || (unverifiedAccountsLoaded && !force)) return;
+    unverifiedAccountsLoading = true;
+    unverifiedAccountsError = "";
+    try {
+      const accounts = await api.listUnverifiedAccounts();
+      unverifiedAccounts = Array.isArray(accounts) ? accounts : [];
+      unverifiedAccountsLoaded = true;
+    } catch (error) {
+      unverifiedAccountsError = error.message || "تعذر تحميل الحسابات غير المؤكدة";
+    } finally {
+      unverifiedAccountsLoading = false;
+      utils.refresh();
+    }
+  }
+
+  async function refreshManagedStudentLists(button) {
+    if (studentsLoading || unverifiedAccountsLoading) return;
+    if (button) utils.setLoading(button, true, "جارٍ التحديث...");
+    studentsLoaded = false;
+    studentsLoadError = "";
+    const tasks = [loadManagedStudents()];
+    if (store.isSystemAdmin()) {
+      unverifiedAccountsLoaded = false;
+      unverifiedAccountsError = "";
+      tasks.push(loadUnverifiedAccounts(true));
+    }
+    await Promise.all(tasks);
+    const error = studentsLoadError || unverifiedAccountsError;
+    if (error) utils.toast(error, "err");
+    else utils.toast("تم تحديث قائمة الطلاب", "ok");
+    if (button) utils.setLoading(button, false);
+  }
+
+  function renderUnverifiedAccounts() {
+    if (!store.isSystemAdmin()) return "";
+    const matchingAccounts = unverifiedAccounts.filter((account) => !adminStudentQuery
+      || String(account.studentCode || "").replace(/\s/g, "").includes(adminStudentQuery)
+      || String(account.email || "").toLocaleLowerCase().includes(adminStudentQuery.toLocaleLowerCase()));
+    let content;
+    if (unverifiedAccountsError) {
+      content = `<p class="text-er text-sm">${e(unverifiedAccountsError)} <button type="button" class="btn2 !px-2 !py-1 mr-2" onclick="App.retryUnverifiedAccounts()">إعادة المحاولة</button></p>`;
+    } else if (unverifiedAccountsLoading || !unverifiedAccountsLoaded) {
+      content = `<p class="text-mu text-sm">جارٍ تحميل الحسابات غير المؤكدة…</p>`;
+    } else if (!unverifiedAccounts.length) {
+      content = `<p class="text-mu text-sm">لا توجد حسابات بانتظار تأكيد البريد.</p>`;
+    } else if (!matchingAccounts.length) {
+      content = `<p class="text-mu text-sm">لا يوجد حساب غير مؤكد بهذا الكود أو البريد.</p>`;
+    } else {
+      content = `
+        <div class="admin-table-holder mt-3">
+          <table class="admin-table admin-table--mobile-cards w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov">
+            <th class="py-2">الاسم والبريد</th><th>الكود الجامعي</th><th>تاريخ الإنشاء</th><th>إجراءات</th>
+          </tr></thead><tbody>
+            ${matchingAccounts.map((account) => `
+              <tr class="border-b border-ov/60">
+                <td data-label="الاسم والبريد" class="py-2 font-semibold">${e(account.fullName || "—")}<small class="block font-normal text-mu" dir="ltr">${e(account.email)}</small></td>
+                <td data-label="الكود الجامعي" class="mono">${e(account.studentCode || "—")}</td>
+                <td data-label="تاريخ الإنشاء">${e(account.createdAt ? String(account.createdAt).slice(0, 10) : "—")}</td>
+                <td data-label="إجراءات"><div class="admin-row-actions">
+                  <button type="button" class="btn2 btn2--success !px-2 !py-1" onclick="App.verifyUnverifiedAccount('${e(account.id)}',this)">تأكيد الحساب</button>
+                  <button type="button" class="btn2 btn2--danger !px-2 !py-1" onclick="App.deleteUnverifiedAccount('${e(account.id)}',this)">حذف</button>
+                </div></td>
+              </tr>`).join("")}
+          </tbody></table>
+        </div>`;
+    }
+    return `<section id="admin-unverified-accounts" class="card mt-5" aria-labelledby="admin-unverified-title">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div><h2 id="admin-unverified-title" class="font-bold">حسابات لم تؤكد البريد</h2><p class="text-xs text-mu mt-1">يمكنك تأكيد الحساب يدويًا أو حذفه للسماح بإعادة التسجيل.</p></div>
+        <span class="admin-tab__count">${utils.formatNumber(adminStudentQuery ? matchingAccounts.length : unverifiedAccounts.length)}</span>
+      </div>
+      ${content}
+    </section>`;
+  }
+
   function renderSpecializations() {
     const list = store.getState().specializations;
     const page = paginateAdminData(list, "specializations");
@@ -443,16 +523,18 @@ window.CourseHub.features.admin = (() => {
 
   function renderStudents() {
     const rows = store.getState().adminStudents || [];
+    const unverifiedSection = renderUnverifiedAccounts();
+    const refreshButton = `<div class="flex justify-start mb-3"><button type="button" class="btn2" onclick="App.refreshManagedStudentLists(this)">${utils.icon("refresh")}<span>تحديث</span></button></div>`;
     if (studentsLoadError) {
-      return `<div class="card text-center py-8 text-er">${e(studentsLoadError)} <button class="btn2 mr-2" onclick="App.retryManagedStudents()">إعادة المحاولة</button></div>`;
+      return `${refreshButton}${unverifiedSection}<div class="card text-center py-8 text-er">${e(studentsLoadError)} <button class="btn2 mr-2" onclick="App.retryManagedStudents()">إعادة المحاولة</button></div>`;
     }
     if (!studentsLoaded) {
       loadManagedStudents();
-      return `<div class="card text-center py-8 text-mu">جارٍ تحميل طلاب الدفعة…</div>`;
+      return `${refreshButton}${unverifiedSection}<div class="card text-center py-8 text-mu">جارٍ تحميل طلاب الدفعة…</div>`;
     }
-    if (!rows.length) return `<div class="card text-center py-8 text-mu"><strong class="block text-2xl text-p mb-1">0</strong>إجمالي الطلاب المسجلين في هذه الدفعة</div>`;
+    if (!rows.length) return `${refreshButton}${unverifiedSection}<div class="card text-center py-8 text-mu"><strong class="block text-2xl text-p mb-1">0</strong>إجمالي الطلاب المسجلين في هذه الدفعة</div>`;
 
-    return `
+    return `${refreshButton}${unverifiedSection}
       <label class="card grid gap-2 mb-3 text-sm font-semibold" for="admin-student-code-search">
         <span class="flex items-center justify-between gap-3"><span>البحث بكود الطالب</span><span class="admin-student-total">إجمالي الطلاب المسجلين: <b>${utils.formatNumber(rows.length)}</b></span></span>
         <input id="admin-student-code-search" class="input" type="search" inputmode="numeric" dir="ltr" value="${e(adminStudentQuery)}" placeholder="اكتب الكود الجامعي" oninput="App.filterManagedStudentsByCode(this.value)">
@@ -465,6 +547,8 @@ window.CourseHub.features.admin = (() => {
     adminDataPages.students = 1;
     const results = document.getElementById("admin-students-results");
     if (results) results.innerHTML = studentsResultsHtml();
+    const unverified = document.getElementById("admin-unverified-accounts");
+    if (unverified) unverified.outerHTML = renderUnverifiedAccounts();
   }
 
   function filterAdminSubjectsByName(value) {
@@ -670,7 +754,10 @@ window.CourseHub.features.admin = (() => {
       tab = "res";
       store.adminTab.set(tab);
     }
-    if (tab === "students") loadManagedStudents();
+    if (tab === "students") {
+      loadManagedStudents();
+      if (store.isSystemAdmin()) loadUnverifiedAccounts();
+    }
     if (tab === "cohortPeers") loadCohortAdmins();
     const state = store.getState();
     const adminTabs = [
@@ -800,7 +887,10 @@ window.CourseHub.features.admin = (() => {
     const student = (store.getState().adminStudents || []).find((item) => String(item.id) === String(id));
     if (!student || store.isCohortAdmin()) return;
     const count = Number(student.uploadedFileCount) || 0;
-    if (!await utils.confirm(`حذف حساب ${student.fullName} نهائيًا؟ سيتم حذف الحساب وملفاته المرفوعة (${count}) ولا يمكن التراجع.`, {
+    const registrationNote = student.isBanned
+      ? "البريد سيظل محظورًا ولن يستطيع التسجيل به مرة أخرى."
+      : "يمكن استخدام البريد والكود الجامعي مرة أخرى للتسجيل.";
+    if (!await utils.confirm(`حذف حساب ${student.fullName} نهائيًا؟ سيتم حذف الحساب وملفاته المرفوعة (${count}). ${registrationNote}`, {
       title: "حذف حساب الطالب", danger: true, confirmText: "حذف الحساب نهائيًا",
     })) return;
     utils.setLoading(button, true, "جارٍ الحذف...");
@@ -808,11 +898,63 @@ window.CourseHub.features.admin = (() => {
       await api.deleteStudentAccount(id);
       store.patchState({ adminStudents: (store.getState().adminStudents || []).filter((item) => String(item.id) !== String(id)) });
       utils.refresh();
-      utils.toast("تم حذف حساب الطالب وملفاته", "ok");
+      utils.toast(student.isBanned
+        ? "تم حذف الحساب وملفاته، وبقي البريد محظورًا"
+        : "تم حذف الحساب وملفاته ويمكن استخدام البريد والكود الجامعي للتسجيل من جديد", "ok");
     } catch (error) {
       utils.toast(error.message || "تعذر حذف حساب الطالب", "err");
       utils.setLoading(button, false);
     }
+  }
+
+  async function verifyUnverifiedAccount(id, button) {
+    if (!store.isSystemAdmin()) return;
+    const account = unverifiedAccounts.find((item) => String(item.id) === String(id));
+    if (!account || !await utils.confirm(`تأكيد البريد للحساب ${account.email} والسماح له بتسجيل الدخول؟`, {
+      title: "تأكيد حساب الطالب", confirmText: "تأكيد الحساب",
+    })) return;
+    utils.setLoading(button, true, "جارٍ التأكيد...");
+    try {
+      await api.verifyUnverifiedAccount(id);
+      unverifiedAccounts = unverifiedAccounts.filter((item) => String(item.id) !== String(id));
+      unverifiedAccountsLoaded = true;
+      studentsLoaded = false;
+      await loadManagedStudents();
+      utils.toast("تم تأكيد الحساب ويمكنه تسجيل الدخول الآن", "ok");
+      utils.refresh();
+    } catch (error) {
+      utils.toast(error.message || "تعذر تأكيد الحساب", "err");
+      utils.setLoading(button, false);
+    }
+  }
+
+  async function deleteUnverifiedAccount(id, button) {
+    if (!store.isSystemAdmin()) return;
+    const account = unverifiedAccounts.find((item) => String(item.id) === String(id));
+    const registrationNote = account?.isBanned
+      ? "الحساب محظور وسيظل البريد ممنوعًا من التسجيل."
+      : "بعد الحذف يمكن إعادة التسجيل بنفس البريد.";
+    if (!account || !await utils.confirm(`حذف الحساب غير المؤكد ${account.email}؟ ${registrationNote}`, {
+      title: "حذف حساب غير مؤكد", danger: true, confirmText: "حذف الحساب",
+    })) return;
+    utils.setLoading(button, true, "جارٍ الحذف...");
+    try {
+      await api.deleteUnverifiedAccount(id);
+      unverifiedAccounts = unverifiedAccounts.filter((item) => String(item.id) !== String(id));
+      utils.refresh();
+      utils.toast(account.isBanned
+        ? "تم حذف الحساب وبقي البريد محظورًا"
+        : "تم حذف الحساب ويمكن إعادة التسجيل بنفس البريد", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذر حذف الحساب", "err");
+      utils.setLoading(button, false);
+    }
+  }
+
+  function retryUnverifiedAccounts() {
+    unverifiedAccountsLoaded = false;
+    unverifiedAccountsError = "";
+    loadUnverifiedAccounts(true);
   }
 
   async function setManagedStudentBan(id, isBanned, button) {
@@ -1135,6 +1277,9 @@ window.CourseHub.features.admin = (() => {
       setManagedStudentActive,
       setManagedStudentBan,
       deleteManagedStudent,
+      verifyUnverifiedAccount,
+      deleteUnverifiedAccount,
+      retryUnverifiedAccounts,
       editResourceMetadata,
       submitResourceMetadata,
       cancelResourceMetadataEdit,
@@ -1149,6 +1294,7 @@ window.CourseHub.features.admin = (() => {
       promoteCohortAdminToSystemAdmin,
       demoteSystemAdminToCohortAdmin,
       retryManagedStudents,
+      refreshManagedStudentLists,
     },
   };
 })();
