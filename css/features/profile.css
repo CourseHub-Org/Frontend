@@ -124,6 +124,7 @@
   font-size: .78rem;
   font-weight: 600;
 }
+.profile-change-note[hidden] { display: none; }
 .profile-change-note .i { font-size: 1rem; }
 html[data-theme="dark"] .profile-change-note { color: #86efac; }
 
