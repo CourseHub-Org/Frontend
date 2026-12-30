@@ -63,9 +63,10 @@ window.CourseHub.features.register = (() => {
   }
 
   function renderSpecializationField(list, enrollmentYear, selectedId = "") {
-    if (currentStudentLevel(enrollmentYear) <= 2) {
+    const level = currentStudentLevel(enrollmentYear);
+    if (level <= 2) {
       list = list.filter(isGeneralSpecialization);
-    } else {
+    } else if (level >= 4) {
       list = list.filter((sp) => !isGeneralSpecialization(sp));
     }
     if (!list.some((sp) => String(sp.id) === String(selectedId))) selectedId = "";
@@ -295,7 +296,9 @@ window.CourseHub.features.register = (() => {
     const selectedSpecialization = formData.specializationId
       ? store.getSpecializationById(Number(formData.specializationId))
       : null;
-    if (level >= 3 && (!selectedSpecialization || isGeneralSpecialization(selectedSpecialization)))
+    if (level >= 3 && !selectedSpecialization)
+      return utils.toast("اختار تخصص لطلاب السنة الثالثة والرابعة.", "err");
+    if (level >= 4 && isGeneralSpecialization(selectedSpecialization))
       return utils.toast("اختار تخصص لطلاب السنة الثالثة والرابعة.", "err");
     if (!/^[0-9]{8}$/.test(studentCode))
       return utils.toast("الكود الجامعي لازم يتكوّن من 8 أرقام فقط.", "err");
