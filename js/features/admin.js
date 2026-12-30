@@ -523,6 +523,7 @@ window.CourseHub.features.admin = (() => {
               <td data-label="إجراءات" class="py-2"><div class="admin-row-actions">
                 <button class="btn2 !px-2 !py-1" onclick="App.openFile('${resource.id}')">فتح</button>
                 <button class="btn2 btn2--edit !px-2 !py-1" onclick="App.editResourceMetadata('${resource.id}')">تعديل البيانات</button>
+                ${store.isSystemAdmin() && !resource.externalUrl ? `<button class="btn2 ${resource.isWebOnly ? "btn2--success" : ""} !px-2 !py-1" onclick="App.setResourceWebOnly('${resource.id}',${!resource.isWebOnly},this)">${resource.isWebOnly ? "السماح بالتنزيل" : "منع التنزيل"}</button>` : ""}
                 <button class="btn2 btn2--danger !px-2 !py-1" onclick="App.confirmDelete('resource','${resource.id}',this)">حذف</button>
               </div></td>
             </tr>${editingResourceId === String(resource.id) ? renderResourceEditor(resource) : ""}`).join("")}
@@ -1077,6 +1078,24 @@ window.CourseHub.features.admin = (() => {
     utils.refresh();
   }
 
+  async function setResourceWebOnly(id, isWebOnly, button) {
+    if (!store.isSystemAdmin()) return;
+    const message = isWebOnly
+      ? "هيبقى الملف متاح للمعاينة داخل الموقع فقط، وهتتقفل أزرار التنزيل والحفظ أوفلاين. ده لا يمنع تصوير الشاشة بأدوات الجهاز. تفعيل الخاصية؟"
+      : "السماح بتنزيل الملف وحفظه أوفلاين مرة أخرى؟";
+    if (!await utils.confirm(message, { title: isWebOnly ? "تفعيل العرض الحصري" : "السماح بالتنزيل", confirmText: isWebOnly ? "تفعيل" : "السماح" })) return;
+    utils.setLoading(button, true, "جارٍ الحفظ...");
+    try {
+      await api.setResourceWebOnly(id, isWebOnly);
+      await data.loadAllData();
+      utils.refresh();
+      utils.toast(isWebOnly ? "الملف متاح للمعاينة داخل الموقع فقط" : "تم السماح بتنزيل الملف", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذر تحديث إعداد تنزيل الملف", "err");
+      utils.setLoading(button, false);
+    }
+  }
+
   async function submitResourceMetadata(event) {
     event.preventDefault();
     const form = event.target;
@@ -1363,6 +1382,7 @@ window.CourseHub.features.admin = (() => {
       cancelSubjectEdit,
       setManagedStudentActive,
       setManagedStudentBan,
+      setResourceWebOnly,
       deleteManagedStudent,
       verifyUnverifiedAccount,
       deleteUnverifiedAccount,

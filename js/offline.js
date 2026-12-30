@@ -34,6 +34,8 @@ window.CourseHub.offline = (() => {
     const owner = local.owner();
     if (button) button.disabled = true;
     try {
+      const resource = await api.getResource(id);
+      if (resource.isWebOnly) throw new Error("الملف متاح للمعاينة داخل الموقع فقط، ومش متاح للحفظ أوفلاين.");
       if (await local.get(id)) {
         location.href = "offline.html#" + encodeURIComponent(id);
         return;
@@ -42,7 +44,6 @@ window.CourseHub.offline = (() => {
         if (button.hasAttribute("data-offline-icon")) button.innerHTML = window.CourseHub.utils.icon("hourglass_top");
         else button.textContent = "جارٍ تجهيز الأوفلاين...";
       }
-      const resource = await api.getResource(id);
       if (resource.externalUrl) throw new Error("رابط Drive لازم نت عشان يتفتح.");
       await prepare();
       const { blob, filename, contentType } = await api.downloadResource(id);

@@ -323,7 +323,7 @@ window.CourseHub.pdfPreview = (() => {
       if (!viewer.closed && host.isConnected) {
         viewport.classList.remove("is-loading");
         host.className = "text-mu";
-        host.textContent = "تعذر عرض PDF داخل الموقع. تقدر تحمّله من الزر الموجود تحت.";
+        host.textContent = "تعذر عرض ملف PDF داخل الموقع.";
       }
     }
   }
