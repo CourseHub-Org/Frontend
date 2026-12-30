@@ -580,6 +580,21 @@ window.CourseHub.api = (() => {
     return request(`/api/admin/students${qs}`);
   }
 
+  function listUnverifiedAccounts() {
+    requireAdminSession();
+    return request("/api/admin/unverified-accounts");
+  }
+
+  function verifyUnverifiedAccount(id) {
+    requireAdminSession();
+    return request(`/api/admin/unverified-accounts/${encodeURIComponent(id)}/verify`, { method: "POST" });
+  }
+
+  function deleteUnverifiedAccount(id) {
+    requireAdminSession();
+    return request(`/api/admin/unverified-accounts/${encodeURIComponent(id)}`, { method: "DELETE" });
+  }
+
   function getAdminStudent(id) {
     return request(`/api/admin/students/${encodeURIComponent(id)}`);
   }
@@ -794,6 +809,9 @@ window.CourseHub.api = (() => {
     deleteResource,
     updateResourceMetadata,
     listAdminStudents,
+    listUnverifiedAccounts,
+    verifyUnverifiedAccount,
+    deleteUnverifiedAccount,
     getAdminStudent,
     getPublicProfile,
     getMyUploadQuota,
