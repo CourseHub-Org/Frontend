@@ -918,21 +918,6 @@ html[data-theme="dark"] .pdf-preview__viewport { background: #111a27; }
 .web-only-preview-frame img,
 .web-only-preview-frame iframe { user-select: none; -webkit-user-select: none; }
 
-.web-only-watermark {
-  position: absolute;
-  z-index: 30;
-  inset: 32% 4% auto;
-  padding: 1rem .5rem;
-  color: rgba(7, 89, 199, .17);
-  font-size: clamp(1.2rem, 5vw, 3.5rem);
-  font-weight: 900;
-  letter-spacing: .06em;
-  text-align: center;
-  transform: rotate(-22deg);
-  pointer-events: none;
-  white-space: nowrap;
-}
-
 .web-only-login { display: grid; justify-items: center; gap: .6rem; padding: 2rem 1rem; text-align: center; }
 .web-only-login p { margin: 0; color: var(--color-muted); }
 

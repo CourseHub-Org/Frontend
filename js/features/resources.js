@@ -235,7 +235,7 @@ window.CourseHub.features.resources = (() => {
             <button type="button" class="btn2" id="file-preview-toggle" aria-expanded="true" aria-controls="file-preview">${icon("visibility_off")} إخفاء المعاينة</button>
           </div>
           ${resource.isWebOnly ? `<p class="web-only-notice">الملف للعرض داخل الموقع فقط.</p>` : ""}
-          <div class="${resource.isWebOnly ? "web-only-preview-frame" : ""}"><div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div>${resource.isWebOnly ? `<div class="web-only-watermark" aria-hidden="true">CourseHub · عرض حصري داخل الموقع</div>` : ""}</div>
+          <div class="${resource.isWebOnly ? "web-only-preview-frame" : ""}"><div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div></div>
         </section>`}
 
         <section class="file-community-section" aria-labelledby="file-community-title"><header class="file-detail-section-heading"><span class="file-detail-section-heading__icon" aria-hidden="true">${icon("forum")}</span><div><h2 id="file-community-title">التفاعل والنقاش</h2><p>شارك رأيك أو اسأل عن نقطة في المحتوى.</p></div></header>
