@@ -16,6 +16,7 @@ window.CourseHub.features.profile = (() => {
   const { escapeHtml: e, icon } = utils;
   let profileSequence = 0;
   let hasPendingProfileChange = false;
+  let profileChangeNoteTimer = 0;
 
   function item(symbol, label, value, direction = "") {
     return `
@@ -480,7 +481,15 @@ window.CourseHub.features.profile = (() => {
       const panel = document.getElementById("profile-change-panel");
       if (panel) panel.hidden = true;
       const success = document.getElementById("profile-change-success");
-      if (success) success.hidden = false;
+      if (success) {
+        success.hidden = false;
+        window.clearTimeout(profileChangeNoteTimer);
+        profileChangeNoteTimer = window.setTimeout(() => {
+          const note = document.getElementById("profile-change-success");
+          if (note) note.hidden = true;
+          syncProfileChangeSectionVisibility();
+        }, 4000);
+      }
       syncProfileChangeSectionVisibility();
       await loadMyProfileChanges();
     } catch (error) {
