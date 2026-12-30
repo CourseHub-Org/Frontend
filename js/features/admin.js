@@ -362,8 +362,7 @@ window.CourseHub.features.admin = (() => {
 
   function renderBlockedRegistrationEmails() {
     if (!store.isSystemAdmin()) return "";
-    const matchingEmails = blockedRegistrationEmails.filter((item) => !adminStudentQuery
-      || String(item.email || "").toLocaleLowerCase().includes(adminStudentQuery.toLocaleLowerCase()));
+    const matchingEmails = blockedRegistrationEmails;
     let content;
     if (blockedRegistrationEmailsError) {
       content = `<p class="text-er text-sm">${e(blockedRegistrationEmailsError)} <button type="button" class="btn2 !px-2 !py-1 mr-2" onclick="App.retryBlockedRegistrationEmails()">إعادة المحاولة</button></p>`;
@@ -372,13 +371,24 @@ window.CourseHub.features.admin = (() => {
     } else if (!blockedRegistrationEmails.length) {
       content = `<p class="text-mu text-sm">مافيش إيميلات محظورة من التسجيل.</p>`;
     } else if (!matchingEmails.length) {
-      content = `<p class="text-mu text-sm">لا يوجد إيميل محظور بهذا البحث.</p>`;
     } else {
       content = `<div class="admin-table-holder mt-3"><table class="admin-table admin-table--mobile-cards w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov"><th class="py-2">البريد الإلكتروني</th><th>تاريخ الحظر</th><th>إجراءات</th></tr></thead><tbody>
         ${matchingEmails.map((item) => `<tr class="border-b border-ov/60"><td data-label="البريد الإلكتروني" class="py-2 font-semibold" dir="ltr">${e(item.email)}</td><td data-label="تاريخ الحظر">${e(item.blockedAtUtc ? String(item.blockedAtUtc).slice(0, 10) : "—")}</td><td data-label="إجراءات"><button type="button" class="btn2 btn2--success !px-2 !py-1" onclick="App.releaseBlockedRegistrationEmail('${e(item.email)}',this)">السماح بالتسجيل</button></td></tr>`).join("")}
       </tbody></table></div>`;
     }
-    return `<section id="admin-blocked-registration-emails" class="card mt-3" aria-labelledby="admin-blocked-registration-title"><div class="flex flex-wrap items-center justify-between gap-2"><div><h2 id="admin-blocked-registration-title" class="font-bold">إيميلات محظورة من التسجيل</h2><p class="text-xs text-mu mt-1">تقدر تسمح لأي بريد محذوف يرجع يسجل. ده يرفع حظر التسجيل عن البريد المحدد.</p></div><span class="admin-tab__count">${utils.formatNumber(adminStudentQuery ? matchingEmails.length : blockedRegistrationEmails.length)}</span></div>${content}</section>`;
+    return `<section id="admin-blocked-registration-emails" class="card mt-3" aria-labelledby="admin-blocked-registration-title"><div class="flex flex-wrap items-center justify-between gap-2"><div><h2 id="admin-blocked-registration-title" class="font-bold">إيميلات محظورة من التسجيل</h2><p class="text-xs text-mu mt-1">تقدر تسمح لأي بريد محذوف يرجع يسجل. ده يرفع حظر التسجيل عن البريد المحدد.</p></div><span class="admin-tab__count">${utils.formatNumber(blockedRegistrationEmails.length)}</span></div>${content}</section>`;
+  }
+
+  function renderBlockedEmailsShortcut() {
+    if (!store.isSystemAdmin()) return "";
+    const count = blockedRegistrationEmailsLoaded ? blockedRegistrationEmails.length : null;
+    return `<button id="admin-blocked-registration-shortcut" type="button" class="card mt-3 w-full text-right transition hover:border-p" aria-label="فتح صفحة الإيميلات المحظورة" onclick="App.setAdminTab('blockedEmails')"><span class="flex flex-wrap items-center justify-between gap-3"><span><strong class="block">إيميلات محظورة من التسجيل</strong><span class="text-xs text-mu">عرض وإدارة الإيميلات التي مُنع أصحابها من إعادة التسجيل.</span></span><span class="flex items-center gap-2"><span class="admin-tab__count">${count === null ? "عرض" : utils.formatNumber(count)}</span><span class="btn2 !px-3 !py-1">فتح القائمة ${utils.icon("arrow_forward")}</span></span></span></button>`;
+  }
+
+  function renderBlockedEmailsPage() {
+    if (!store.isSystemAdmin()) return `<div class="card text-center py-8 text-mu">هذه الصفحة متاحة لمسؤولي النظام فقط.</div>`;
+    if (!blockedRegistrationEmailsLoaded && !blockedRegistrationEmailsLoading && !blockedRegistrationEmailsError) loadBlockedRegistrationEmails();
+    return `<div class="flex flex-wrap items-center justify-between gap-3 mb-3"><button type="button" class="btn2" onclick="App.setAdminTab('students')">${utils.icon("arrow_back")}<span>العودة إلى طلاب الدفعة</span></button><button type="button" class="btn2" onclick="App.retryBlockedRegistrationEmails()">${utils.icon("refresh")}<span>تحديث القائمة</span></button></div>${renderBlockedRegistrationEmails()}`;
   }
 
   function renderSpecializations() {
@@ -567,7 +577,7 @@ window.CourseHub.features.admin = (() => {
   function renderStudents() {
     const rows = store.getState().adminStudents || [];
     const unverifiedSection = renderUnverifiedAccounts();
-    const blockedEmailsSection = renderBlockedRegistrationEmails();
+    const blockedEmailsSection = renderBlockedEmailsShortcut();
     const refreshButton = `<div class="flex justify-start mb-3"><button type="button" class="btn2" onclick="App.refreshManagedStudentLists(this)">${utils.icon("refresh")}<span>تحديث</span></button></div>`;
     if (studentsLoadError) {
       return `${refreshButton}${unverifiedSection}${blockedEmailsSection}<div class="card text-center py-8 text-er">${e(studentsLoadError)} <button class="btn2 mr-2" onclick="App.retryManagedStudents()">إعادة المحاولة</button></div>`;
@@ -593,8 +603,8 @@ window.CourseHub.features.admin = (() => {
     if (results) results.innerHTML = studentsResultsHtml();
     const unverified = document.getElementById("admin-unverified-accounts");
     if (unverified) unverified.outerHTML = renderUnverifiedAccounts();
-    const blockedEmails = document.getElementById("admin-blocked-registration-emails");
-    if (blockedEmails) blockedEmails.outerHTML = renderBlockedRegistrationEmails();
+    const blockedEmails = document.getElementById("admin-blocked-registration-shortcut");
+    if (blockedEmails) blockedEmails.outerHTML = renderBlockedEmailsShortcut();
   }
 
   function filterAdminSubjectsByName(value) {
@@ -786,7 +796,7 @@ window.CourseHub.features.admin = (() => {
     const systemAdmin = store.isSystemAdmin();
     return cohortAdmin
       ? ["res", "students", "cohortPeers", "reports", "changes"]
-      : ["res", "sub", "spec", "students", "cohortAdmin", "reports", "changes", ...(systemAdmin ? ["audit", "analytics", "release"] : [])];
+      : ["res", "sub", "spec", "students", "cohortAdmin", "reports", "changes", ...(systemAdmin ? ["blockedEmails", "audit", "analytics", "release"] : [])];
   }
 
   function render() {
@@ -804,9 +814,9 @@ window.CourseHub.features.admin = (() => {
       loadManagedStudents();
       if (store.isSystemAdmin()) {
         loadUnverifiedAccounts();
-        loadBlockedRegistrationEmails();
       }
     }
+    if (tab === "blockedEmails") loadBlockedRegistrationEmails();
     if (tab === "cohortPeers") loadCohortAdmins();
     const state = store.getState();
     const adminTabs = [
@@ -814,6 +824,7 @@ window.CourseHub.features.admin = (() => {
       { key: "changes", label: "طلبات الملفات", icon: "edit_note" },
       { key: "reports", label: "بلاغات الملفات", icon: "report" },
       { key: "students", label: "طلاب الدفعة", icon: "groups" },
+      { key: "blockedEmails", label: "إيميلات محظورة", count: blockedRegistrationEmailsLoaded ? blockedRegistrationEmails.length : undefined, icon: "block" },
       { key: "cohortPeers", label: "أدمنز دفعتي", icon: "admin_panel_settings" },
       { key: "sub", label: "المواد", count: state.subjects.length, icon: "menu_book" },
       { key: "spec", label: "التخصصات", count: state.specializations.length, icon: "school" },
@@ -838,7 +849,7 @@ window.CourseHub.features.admin = (() => {
             <span class="admin-mobile-nav__label">قسم لوحة الأدمن</span>
             <span class="admin-mobile-nav__control"><select class="input" aria-label="اختيار قسم لوحة الأدمن" onchange="App.setAdminTab(this.value)">${adminTabs.map((item) => `<option value="${item.key}" data-icon="${item.icon}" ${tab === item.key ? "selected" : ""}>${item.label}</option>`).join("")}</select></span>
           </label>
-          ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "analytics" ? renderAnalytics() : tab === "audit" ? renderAuditLogs() : tab === "release" ? renderReleaseAnnouncement() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
+          ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "analytics" ? renderAnalytics() : tab === "audit" ? renderAuditLogs() : tab === "release" ? renderReleaseAnnouncement() : tab === "blockedEmails" ? renderBlockedEmailsPage() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
         </section>
       </div>
     `;

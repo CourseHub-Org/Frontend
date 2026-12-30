@@ -69,8 +69,8 @@
   "js/features/about.js?v=about-team-cards-4",
   "js/features/terms.js?v=coursehub-team-1",
   "js/features/privacy.js?v=visitor-analytics-1",
-  "js/features/admin.js?v=blocked-email-release-1",
-  "js/router.js?v=blocked-email-release-1",
+  "js/features/admin.js?v=blocked-email-page-1",
+  "js/router.js?v=blocked-email-page-1",
   "js/init.js?v=local-preview-1",
   "offline.html"
 ]
