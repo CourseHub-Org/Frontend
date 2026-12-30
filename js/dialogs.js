@@ -84,12 +84,31 @@ window.CourseHub.dialogs = (() => {
       if (!hideCancel) actions.append(cancel);
       actions.append(submit);
       panel.append(actions);
+
+      let googleHost = null;
+      if (login && String(window.CH_GOOGLE_CLIENT_ID || "").trim()) {
+        const googleWrap = document.createElement("div");
+        googleWrap.className = "app-dialog__google";
+        const divider = document.createElement("div");
+        divider.className = "auth-social-divider";
+        divider.innerHTML = "<span>أو</span>";
+        const shell = document.createElement("div");
+        shell.className = "google-signin-shell";
+        googleHost = document.createElement("div");
+        googleHost.className = "google-signin-button";
+        googleHost.dir = "ltr";
+        shell.append(googleHost);
+        googleWrap.append(divider, shell);
+        panel.append(googleWrap);
+      }
+
       dialog.append(panel);
 
       let settled = false;
       const finish = value => {
         if (settled) return;
         settled = true;
+        if (googleHost) window.CourseHub.features?.googleAuth?.setDialogContext?.(null, null);
         dialog.close();
         dialog.remove();
         if (previousFocus?.isConnected && typeof previousFocus.focus === "function") previousFocus.focus({ preventScroll: true });
@@ -140,6 +159,11 @@ window.CourseHub.dialogs = (() => {
       document.body.append(dialog);
       dialog.showModal();
       requestAnimationFrame(() => {
+        if (googleHost) {
+          const googleAuth = window.CourseHub.features?.googleAuth;
+          googleAuth?.setDialogContext?.(() => finish(false), googleHost);
+          googleAuth?.renderInto?.(googleHost, { isRegister: false, isDialog: true });
+        }
         if (field) {
           field.focus();
           if (readOnly) field.select();
