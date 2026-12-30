@@ -37,7 +37,7 @@ window.CourseHub.features.register = (() => {
   }
 
   function buildSpecializationOptions(list, selectedId = "") {
-    list = store.getUniqueSpecializations(list).filter((sp) => String(sp.code || "").toUpperCase() !== "GEN");
+    list = store.getUniqueSpecializations(list);
     if (loadingSpecs && list.length === 0) {
       return `<option value="" disabled selected>جارٍ تحميل التخصصات...</option>`;
     }
@@ -57,9 +57,15 @@ window.CourseHub.features.register = (() => {
     return Math.min(4, Math.max(1, academicYear - Number(enrollmentYear) + 1));
   }
 
+  function isGeneralSpecialization(sp) {
+    return String(sp.code || "").trim().toUpperCase() === "GEN" ||
+      String(sp.name || "").trim().toLowerCase() === "general";
+  }
+
   function renderSpecializationField(list, enrollmentYear, selectedId = "") {
     if (currentStudentLevel(enrollmentYear) <= 2) {
-      return `<p class="text-xs text-mu rounded-lg border border-ov p-3">التخصص متاح من السنة الثالثة. حسابك هيكون عام، وتقدر تختار تخصصك لما توصل للسنة الثالثة.</p>`;
+      list = list.filter(isGeneralSpecialization);
+      selectedId = list[0]?.id ?? "";
     }
     return ui.field("التخصص", `<select class="input" id="register-specialization" name="specializationId" required ${list.length === 0 ? "disabled" : ""}>${buildSpecializationOptions(list, selectedId)}</select>
       <div id="register-spec-status" class="text-[11px] mt-1" ${specsError ? "" : "hidden"}>${e(specsError)}</div>`);
