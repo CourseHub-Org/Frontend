@@ -47,6 +47,12 @@ window.CourseHub.errorMessages = (() => {
     already_cohort_admin: "الطالب ده أدمن دفعة بالفعل.",
     cannot_change_own_role: "مينفعش تغيّر صلاحيتك بالطريقة دي.",
     not_cohort_super_admin: "الحساب ده مش في الصلاحية المطلوبة للعملية دي.",
+    recipient_not_found: "مفيش حساب مسجل بالإيميل ده.",
+    recipient_disabled: "الحساب ده موقوف أو محظور حاليًا.",
+    invalid_target_email: "اكتب إيميل Gmail صحيح للحساب المستهدف.",
+    profile_change_pending: "عندك طلب تعديل بيانات مستني موافقة الأدمن بالفعل.",
+    profile_change_not_found: "طلب تعديل البيانات مش موجود.",
+    profile_change_already_reviewed: "الطلب ده اتراجع قبل كده.",
     internal_error: "حصلت مشكلة في الخادم. حاول تاني بعد شوية."
   };
 
