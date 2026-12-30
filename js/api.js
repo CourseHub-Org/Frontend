@@ -625,6 +625,11 @@ window.CourseHub.api = (() => {
     return request("/api/admin/cohort-admins", { method: "POST", body: data });
   }
 
+  function createVerifiedStudent(data) {
+    requireAdminSession();
+    return request("/api/admin/students", { method: "POST", body: data });
+  }
+
   function listCohortAdmins() {
     return request("/api/admin/cohort-admins");
   }
@@ -798,6 +803,7 @@ window.CourseHub.api = (() => {
     setStudentBan,
     deleteStudentAccount,
     createCohortAdmin,
+    createVerifiedStudent,
     listCohortAdmins,
     listAuditLogs,
     trackVisit,

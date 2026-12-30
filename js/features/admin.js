@@ -549,19 +549,20 @@ window.CourseHub.features.admin = (() => {
           <div id="cohort-admins-results">${cohortAdminsResultsHtml()}</div>
         </section>
 
-        <form class="card cohort-admin-form" onsubmit="App.submitCohortAdmin(event)" dir="rtl">
-          <h2 class="font-bold mb-2">إنشاء أدمن دفعة</h2>
-          <p class="text-xs text-mu mb-3">الأدمن الجديد يدير حسابات دفعته وملفات مواد مستواها الحالي حسب سنة الالتحاق.</p>
+        ${store.isSystemAdmin() ? `<form class="card cohort-admin-form" onsubmit="App.submitCohortAdmin(event)" dir="rtl">
+          <h2 class="font-bold mb-2">إنشاء حساب جديد</h2>
+          <p class="text-xs text-mu mb-3">متاح للسوبر أدمن فقط. اختار نوع الحساب وهيتفعّل مباشرة بدون OTP.</p>
           <div class="grid gap-3">
+            ${ui.field("نوع الحساب", `<select class="input" name="role" required onchange="App.syncAdminCreateAccountRole(this.form)"><option value="CohortAdmin" selected>أدمن دفعة</option><option value="Student">طالب</option></select>`)}
             ${ui.field("الاسم الكامل", `<input class="input" name="fullName" required minlength="3" maxlength="150">`)}
-            ${ui.field("البريد الإلكتروني (Gmail)", `<input class="input" name="email" type="email" required maxlength="254" placeholder="name@gmail.com" pattern="[A-Za-z0-9]+([.][A-Za-z0-9]+)*([+][A-Za-z0-9]+([._-][A-Za-z0-9]+)*)?@gmail[.]com" title="اكتب عنوان Gmail صحيحًا؛ بدون نقاط متكررة أو في بداية/نهاية الاسم">`)}
-            ${ui.field("كلمة المرور المؤقتة", ui.passwordInput("password", { autocomplete: "new-password", minLength: 8 }))}
-            ${ui.field("الكود الجامعي", `<input class="input" name="studentCode" required pattern="[0-9]{8}" maxlength="8">`)}
-            ${ui.field("سنة الالتحاق", `<input class="input" name="enrollmentYear" type="number" required min="2015" max="${thisYear}">`)}
-            ${ui.field("التخصص", `<select class="input" name="specializationId" required>${specializations}</select>`)}
+            ${ui.field("البريد الإلكتروني (Gmail)", `<input class="input" name="email" type="email" required maxlength="254" placeholder="name@gmail.com" dir="ltr" pattern="[A-Za-z0-9]+([.][A-Za-z0-9]+)*([+][A-Za-z0-9]+([._-][A-Za-z0-9]+)*)?@gmail[.]com" title="اكتب عنوان Gmail صحيحًا؛ بدون نقاط متكررة أو في بداية/نهاية الاسم">`)}
+            ${ui.field("كلمة المرور المؤقتة", ui.passwordInput("password", { autocomplete: "new-password", minLength: 8, pattern: "[A-Za-z].*", title: "ابدأ كلمة المرور بحرف إنجليزي، ثم استخدم 8 أحرف على الأقل مع حرف كبير وصغير ورقم" }))}
+            ${ui.field("الكود الجامعي", `<input class="input" name="studentCode" required pattern="[0-9]{8}" maxlength="8" inputmode="numeric" dir="ltr">`)}
+            ${ui.field("سنة الالتحاق", `<input class="input" name="enrollmentYear" type="number" required min="2015" max="${thisYear}" oninput="App.syncAdminCreateAccountRole(this.form)">`)}
+            ${ui.field("التخصص", `<select class="input" name="specializationId" required>${specializations}</select><p id="admin-create-spec-hint" class="text-[11px] text-mu mt-1" hidden>التخصص اختياري لطلاب السنة الأولى والثانية.</p>`)}
             <button class="btn justify-center" type="submit">إنشاء الحساب</button>
           </div>
-        </form>
+        </form>` : ""}
       </div>`;
   }
 
@@ -886,25 +887,52 @@ window.CourseHub.features.admin = (() => {
     </form></td></tr>`;
   }
 
+  function syncAdminCreateAccountRole(form) {
+    if (!form) return;
+    const role = form.elements.role?.value || "CohortAdmin";
+    const year = Number(form.elements.enrollmentYear?.value || 0);
+    const now = new Date();
+    const academicYear = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+    const level = year ? Math.min(4, Math.max(1, academicYear - year + 1)) : 0;
+    const specSelect = form.elements.specializationId;
+    const hint = form.querySelector("#admin-create-spec-hint");
+    const optionalSpec = role === "Student" && level > 0 && level <= 2;
+    if (specSelect) specSelect.required = !optionalSpec;
+    if (hint) hint.hidden = !optionalSpec;
+  }
+
   async function submitCohortAdmin(event) {
     event.preventDefault();
+    if (!store.isSystemAdmin()) return;
     const form = event.target;
     const button = form.querySelector('button[type="submit"]');
     const values = Object.fromEntries(new FormData(form));
+    const role = String(values.role || "CohortAdmin");
+    const payload = {
+      fullName: String(values.fullName || "").trim(),
+      email: String(values.email || "").trim(),
+      password: String(values.password || ""),
+      studentCode: String(values.studentCode || "").trim(),
+      enrollmentYear: Number(values.enrollmentYear),
+      specializationId: values.specializationId ? Number(values.specializationId) : null,
+    };
     utils.setLoading(button, true, "جارٍ الإنشاء...");
     try {
-      await api.createCohortAdmin({
-        fullName: String(values.fullName || "").trim(),
-        email: String(values.email || "").trim(),
-        password: String(values.password || ""),
-        studentCode: String(values.studentCode || "").trim(),
-        enrollmentYear: Number(values.enrollmentYear),
-        specializationId: Number(values.specializationId),
-      });
-      form.reset();
-      cohortAdminsLoaded = false;
-      await loadCohortAdmins(true);
-      utils.toast("تم إنشاء أدمن الدفعة", "ok");
+      if (role === "Student") {
+        await api.createVerifiedStudent(payload);
+        form.reset();
+        syncAdminCreateAccountRole(form);
+        studentsLoaded = false;
+        await loadManagedStudents(true);
+        utils.toast("تم إنشاء حساب الطالب وتأكيده مباشرة.", "ok");
+      } else {
+        await api.createCohortAdmin(payload);
+        form.reset();
+        syncAdminCreateAccountRole(form);
+        cohortAdminsLoaded = false;
+        await loadCohortAdmins(true);
+        utils.toast("تم إنشاء أدمن الدفعة وتأكيده مباشرة.", "ok");
+      }
     } catch (error) {
       utils.toast(error.message || "تعذر إنشاء الحساب", "err");
     } finally {
@@ -1113,6 +1141,7 @@ window.CourseHub.features.admin = (() => {
       filterManagedStudentsByCode,
       filterAdminSubjectsByName,
       promoteStudentToCohortAdmin,
+      syncAdminCreateAccountRole,
       submitCohortAdmin,
       reloadCohortAdmins,
       filterCohortAdminsByCode,
