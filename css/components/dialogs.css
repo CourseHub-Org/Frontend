@@ -98,6 +98,15 @@
 .app-dialog__button--secondary:hover { background: var(--color-surface-soft); }
 .app-dialog__button[hidden] { display: none; }
 
+.app-dialog--login .app-dialog__panel { position: relative; padding: 1.65rem; }
+.app-dialog__close {
+  position: absolute; top: .9rem; left: .9rem; display: grid; place-items: center;
+  width: 2.1rem; height: 2.1rem; border: 1px solid var(--color-outline); border-radius: .7rem;
+  background: var(--color-surface-light); color: var(--color-muted); font-size: 1.4rem; cursor: pointer;
+}
+.app-dialog__close:hover { color: var(--color-text); }
+.app-dialog--login .app-dialog__mark { width: 3.1rem; height: 3.1rem; }
+
 html[data-theme="dark"] .app-dialog__panel { border-color: #394a60; box-shadow: 0 24px 70px rgba(0, 0, 0, .48); }
 html[data-theme="dark"] .app-dialog__input { border-color: #465971; background: #152132; }
 html[data-theme="dark"] .app-dialog__button--secondary { border-color: #42536a; background: #263448; color: #e6edf7; }

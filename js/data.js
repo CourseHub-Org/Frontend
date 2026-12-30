@@ -77,6 +77,8 @@ window.CourseHub.data = (() => {
       const resources = subjects.map(subject => ({
         id: subject.id, title: "ملخص " + subject.name, subject, subjectId: subject.id,
         category: "Summary", uploader: previewLeaderboard().items[subject.id - 1],
+        fileName: "summary.pdf", fileSize: 1048576, likeCount: 2,
+        description: "ملخص دراسي للمعاينة المحلية.",
       }));
       store.patchState({ specializations, subjects, resources });
       window.CourseHub.roleBadges?.rememberResources(resources);

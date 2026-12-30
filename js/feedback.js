@@ -46,7 +46,7 @@ window.CourseHub.feedback = (() => {
             <button class="btn" type="submit">حفظ التقييم</button>
             ${data.mine ? `<button type="button" class="btn2 btn2--danger" data-remove>مسح تقييمي</button>` : ""}
           </div>
-        </form>` : `<p><a class="btn2" href="#auth">سجّل الدخول عشان تقيّم أو تعمل لايك</a></p>`}
+        </form>` : `<button type="button" class="btn2" data-guest-rate>${icon("rate_review")} أضف تقييمًا أو لايك</button>`}
 
       <div class="feedback-entries-list">
         ${reviews.length ? reviews.map(entry => `
@@ -58,6 +58,7 @@ window.CourseHub.feedback = (() => {
             ${entry.review ? `<p class="feedback-review">${e(entry.review)}</p>` : ""}
           </article>`).join("") : `<p class="text-mu">لسه مفيش تعليقات على الملف.</p>`}
       </div>`;
+    host.querySelector("[data-guest-rate]")?.addEventListener("click", () => window.CourseHub.dialogs.requireLogin("تقيّم الملف أو تعمل لايك"));
     const form = host.querySelector("form");
     if (!form) return;
     function updateChoices() {
@@ -107,10 +108,33 @@ window.CourseHub.feedback = (() => {
   }
   async function mount(host, id) {
     try {
-      const data = await api.request(path(id));
+      const data = window.CourseHub.data?.isLocalPreview
+        ? { likeCount: 2, ratingCount: 2, average: 4.5, entries: [
+          { authorId: 103, author: "سارة محمود", liked: true, stars: 5, review: "ملخص واضح وسهّل عليّ المراجعة." },
+          { authorId: 104, author: "عمر خالد", liked: true, stars: 4, review: "الأمثلة مفيدة جدًا." },
+        ] }
+        : await api.request(path(id));
       if (host.isConnected) paint(host, id, data);
     } catch (_) {
       if (host.isConnected) host.textContent = "تعذر تحميل التقييمات دلوقتي.";
+    }
+  }
+
+  async function mountSummary(host, id) {
+    if (!host) return;
+    host.innerHTML = `<div class="feedback-header"><h2 class="text-xl font-bold">التقييمات والتعليقات</h2>
+      <div class="feedback-summary"><span class="feedback-stat feedback-stat--like" data-summary-likes>${icon("favorite")} جارٍ تحميل الإعجابات</span></div></div>
+      <button type="button" class="btn2" data-show-feedback>${icon("rate_review")} عرض التقييمات والتعليقات</button>`;
+    host.querySelector("[data-show-feedback]").onclick = () => mount(host, id);
+    try {
+      const data = window.CourseHub.data?.isLocalPreview
+        ? { likeCount: store.getState().resources.find(item => String(item.id) === String(id))?.likeCount || 0 }
+        : await api.request(path(id));
+      const count = host.querySelector("[data-summary-likes]");
+      if (count) count.innerHTML = `${icon("favorite")} ${utils.formatNumber(Math.max(0, Number(data.likeCount) || 0))} إعجاب`;
+    } catch (_) {
+      const count = host.querySelector("[data-summary-likes]");
+      if (count) count.textContent = "تعذر تحميل عدد الإعجابات";
     }
   }
   function formatLikeCount(value) {
@@ -151,6 +175,10 @@ window.CourseHub.feedback = (() => {
   }
 
   function openReview(id) {
+    if (!store.getCurrentUser()?.id || store.isGuest()) {
+      window.CourseHub.dialogs.requireLogin("تشوف التقييمات والتعليقات");
+      return;
+    }
     const dialog = document.createElement("dialog");
     dialog.className = "card report-dialog";
     dialog.dir = "rtl";
@@ -172,8 +200,8 @@ window.CourseHub.feedback = (() => {
     const review = event.target.closest("[data-card-review]");
     if (review) { openReview(review.dataset.cardReview); return; }
     if (!like) return;
-    if (!store.getCurrentUser()?.id) {
-      if (await utils.confirm("سجّل الدخول الأول عشان تعمل لايك. تحب تسجّل دلوقتي؟", { title: "تسجيل الدخول", confirmText: "تسجيل الدخول" })) location.hash = "auth";
+    if (!store.getCurrentUser()?.id || store.isGuest()) {
+      await window.CourseHub.dialogs.requireLogin("تعمل لايك للملف");
       return;
     }
     const card = like.closest("[data-feedback-card]");
@@ -198,5 +226,5 @@ window.CourseHub.feedback = (() => {
       node.querySelectorAll("[data-feedback-card]").forEach(initializeCard);
     }
   }).observe(document.documentElement, { childList: true, subtree: true });
-  return { mount };
+  return { mount, mountSummary };
 })();

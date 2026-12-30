@@ -17,12 +17,14 @@ window.CourseHub.dialogs = (() => {
     required = false,
     readOnly = false,
     hideCancel = false,
+    login = false,
   } = {}) {
     return new Promise(resolve => {
       const previousFocus = document.activeElement;
       const id = ++sequence;
       const dialog = document.createElement("dialog");
-      dialog.className = `app-dialog${danger ? " app-dialog--danger" : ""}${hideCancel ? " app-dialog--single" : ""}`;
+      dialog.className = `app-dialog${danger ? " app-dialog--danger" : ""}${hideCancel ? " app-dialog--single" : ""}${login ? " app-dialog--login" : ""}`;
+      dialog.dir = "rtl";
       dialog.setAttribute("aria-labelledby", `app-dialog-title-${id}`);
       if (message) dialog.setAttribute("aria-describedby", `app-dialog-message-${id}`);
 
@@ -32,7 +34,8 @@ window.CourseHub.dialogs = (() => {
       const mark = document.createElement("span");
       mark.className = "app-dialog__mark";
       mark.setAttribute("aria-hidden", "true");
-      mark.textContent = danger ? "!" : prompt ? "✎" : "?";
+      if (login) mark.innerHTML = window.CourseHub.utils.icon("person");
+      else mark.textContent = danger ? "!" : prompt ? "✎" : "?";
       const heading = document.createElement("h2");
       heading.className = "app-dialog__title";
       heading.id = `app-dialog-title-${id}`;
@@ -94,6 +97,15 @@ window.CourseHub.dialogs = (() => {
       };
 
       cancel.addEventListener("click", () => finish(prompt ? null : false));
+      if (login) {
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "app-dialog__close";
+        close.setAttribute("aria-label", "إغلاق");
+        close.textContent = "×";
+        close.addEventListener("click", () => finish(false));
+        panel.prepend(close);
+      }
       submit.addEventListener("click", () => {
         if (!prompt) return finish(true);
         const value = field.value;
@@ -144,5 +156,17 @@ window.CourseHub.dialogs = (() => {
     return ask({ ...options, message, prompt: true });
   }
 
-  return { confirm, prompt };
+  async function requireLogin(action) {
+    const store = window.CourseHub.store;
+    if (store.getCurrentUser()?.id && !store.isGuest()) return true;
+    const proceed = await ask({
+      title: "سجّل الدخول للمتابعة",
+      message: `تحتاج تسجّل الدخول عشان ${action}.`,
+      confirmText: "تسجيل الدخول", cancelText: "إغلاق", login: true,
+    });
+    if (proceed) location.hash = "auth";
+    return false;
+  }
+
+  return { confirm, prompt, requireLogin };
 })();
