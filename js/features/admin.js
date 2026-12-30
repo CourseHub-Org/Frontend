@@ -738,12 +738,21 @@ window.CourseHub.features.admin = (() => {
     </section>`;
   }
 
+  function toggleReleaseTargetEmail(select) {
+    const wrap = document.getElementById("release-target-email-wrap");
+    const input = document.getElementById("release-target-email");
+    const show = select?.value === "specific";
+    if (wrap) wrap.hidden = !show;
+    if (input) input.required = show;
+  }
+
   function renderReleaseAnnouncement() {
     return `<section class="card grid gap-3" dir="rtl">
-      <div><h2 class="text-xl font-bold">إشعار إصدار جديد</h2><p class="text-sm text-mu mt-1">اختار طريقة الإرسال والمستلمين، واكتب ملخص الإصدار.</p></div>
+      <div><h2 class="text-xl font-bold">إشعار إصدار جديد</h2><p class="text-sm text-mu mt-1">اختار طريقة الإرسال والمستلمين، واكتب ملخص الإشعار.</p></div>
       <form class="grid gap-3" onsubmit="App.broadcastReleaseAnnouncement(event)">
         <label>طريقة الإرسال<select class="input" name="delivery" required><option value="notification">إشعار داخل الموقع</option><option value="email">إشعار بالبريد الإلكتروني</option><option value="both">إشعار داخل الموقع والبريد معًا</option></select><small class="text-mu">البريد يُرسل للحسابات النشطة التي أكدت عنوانها.</small></label>
-        <label>المستلمين<select class="input" name="audience" required><option value="students">الطلاب</option><option value="admins">الأدمنز</option><option value="all">الجميع: الطلاب والأدمنز</option></select></label>
+        <label>المستلمين<select class="input" name="audience" required onchange="App.toggleReleaseTargetEmail(this)"><option value="students">الطلاب</option><option value="admins">الأدمنز</option><option value="all">الجميع: الطلاب والأدمنز</option><option value="specific">حساب معيّن (Gmail)</option></select></label>
+        <label id="release-target-email-wrap" hidden>بريد الحساب المستهدف (Gmail)<input id="release-target-email" class="input" name="targetEmail" type="email" maxlength="254" dir="ltr" placeholder="name@gmail.com"></label>
         <label>عنوان الإشعار<input class="input" name="title" required maxlength="150" placeholder="نزل تحديث جديد لـ CourseHub"></label>
         <label>الجديد في الإصدار<textarea class="input" name="message" required maxlength="500" rows="6" placeholder="اكتب كل نقطة في سطر لوحدها، وابدأها بـ - أو •. مثال:\n- ملاحظاتك بتتحفظ على جهازك\n- تقدر تستخدمها من غير إنترنت"></textarea><small class="text-mu">ابدأ كل نقطة بـ - أو • عشان تظهر مرتبة تحت بعض في الإشعار.</small></label>
         <label>رابط داخلي اختياري<input class="input" name="link" maxlength="300" placeholder="#home"></label>
@@ -756,10 +765,19 @@ window.CourseHub.features.admin = (() => {
     event.preventDefault();
     const form = event.currentTarget;
     const values = Object.fromEntries(new FormData(form));
-    const audienceName = values.audience === "admins" ? "الأدمنز" : values.audience === "all" ? "الطلاب والأدمنز" : "الطلاب";
+    const isSpecific = values.audience === "specific";
+    const targetEmail = isSpecific ? String(values.targetEmail || "").trim().toLowerCase() : null;
+    if (isSpecific && !targetEmail) {
+      utils.toast("اكتب إيميل الحساب المستهدف الأول.", "err");
+      return;
+    }
+    const audienceName = isSpecific ? targetEmail : values.audience === "admins" ? "الأدمنز" : values.audience === "all" ? "الطلاب والأدمنز" : "الطلاب";
     const deliveryName = values.delivery === "email" ? "بريد إلكتروني" : values.delivery === "both" ? "إشعار داخل الموقع وبريد إلكتروني" : "إشعار داخل الموقع";
-    if (!await utils.confirm(`هيتم إرسال ${deliveryName} لكل ${audienceName} النشطين. متأكد إن النص جاهز للإرسال؟`, {
-      title: "إرسال إشعار إصدار", confirmText: "تأكيد الإرسال",
+    const confirmMsg = isSpecific
+      ? `هيتم إرسال ${deliveryName} إلى الحساب ${targetEmail}. متأكد؟`
+      : `هيتم إرسال ${deliveryName} لكل ${audienceName} النشطين. متأكد إن النص جاهز للإرسال؟`;
+    if (!await utils.confirm(confirmMsg, {
+      title: isSpecific ? "إرسال إشعار لحساب معيّن" : "إرسال إشعار إصدار", confirmText: "تأكيد الإرسال",
     })) return;
     const button = form.querySelector('button[type="submit"]');
     utils.setLoading(button, true, "جارٍ الإرسال...");
@@ -767,17 +785,25 @@ window.CourseHub.features.admin = (() => {
       const result = await api.broadcastReleaseNotification({
         delivery: values.delivery,
         audience: values.audience,
+        targetEmail,
         title: String(values.title || "").trim(),
         message: String(values.message || "").trim(),
         link: String(values.link || "").trim() || null,
       });
-      const message = values.delivery === "email"
-        ? `تم تجهيز البريد الإلكتروني للإرسال إلى ${result.emailQueuedCount} من ${audienceName}.`
-        : values.delivery === "both"
-          ? `تم نشر الإشعار إلى ${result.recipientCount} من ${audienceName} وتجهيز ${result.emailQueuedCount} بريدًا للإرسال.`
-          : `وصل الإشعار إلى ${result.recipientCount} ${audienceName}.`;
+      const message = isSpecific
+        ? (values.delivery === "email"
+          ? `تم تجهيز الإيميل للإرسال إلى ${result.recipientName || targetEmail}.`
+          : values.delivery === "both"
+            ? `تم إرسال الإشعار وتجهيز الإيميل إلى ${result.recipientName || targetEmail}.`
+            : `وصل الإشعار إلى ${result.recipientName || targetEmail}.`)
+        : (values.delivery === "email"
+          ? `تم تجهيز البريد الإلكتروني للإرسال إلى ${result.emailQueuedCount} من ${audienceName}.`
+          : values.delivery === "both"
+            ? `تم نشر الإشعار إلى ${result.recipientCount} من ${audienceName} وتجهيز ${result.emailQueuedCount} بريدًا للإرسال.`
+            : `وصل الإشعار إلى ${result.recipientCount} ${audienceName}.`);
       utils.toast(message, "ok");
       form.reset();
+      toggleReleaseTargetEmail(form.elements.audience);
     } catch (error) {
       utils.toast(error.message || "تعذر إرسال الإشعار.", "err");
     } finally {
@@ -792,12 +818,99 @@ window.CourseHub.features.admin = (() => {
     if (results) results.innerHTML = cohortAdminsResultsHtml();
   }
 
+  function changeAttemptLabel(num) {
+    const n = Math.max(1, Number(num) || 1);
+    if (n === 1) return "أول مرة يغيّر بياناته (رقم 1)";
+    if (n === 2) return "تاني مرة يغيّر بياناته (رقم 2)";
+    if (n === 3) return "تالت مرة يغيّر بياناته (رقم 3)";
+    return `المرة رقم ${n}`;
+  }
+
+  function renderProfileChanges() {
+    queueMicrotask(() => {
+      const host = document.getElementById("admin-profile-changes");
+      if (host) loadProfileChanges(host, 1, "Pending");
+    });
+    return `<section id="admin-profile-changes" class="card grid gap-3" dir="rtl">جارٍ تحميل طلبات تعديل البيانات...</section>`;
+  }
+
+  async function loadProfileChanges(host, page = 1, status = "Pending") {
+    const views = { Pending: "مستنية الموافقة", Approved: "تمت الموافقة عليها", Rejected: "المرفوضة" };
+    const statusLabels = { Pending: "مستني المراجعة", Approved: "مقبول", Rejected: "مرفوض" };
+    try {
+      const data = await api.request(`/api/profile-changes?page=${page}&pageSize=10&status=${encodeURIComponent(status)}`);
+      if (!host.isConnected) return;
+      const rows = data?.items || [];
+      host.innerHTML = `
+        <h2 class="text-xl font-bold">طلبات تعديل البيانات</h2>
+        <p class="text-mu">راجع طلبات تغيير الاسم أو الكود أو التخصص وشوف دي المرة رقم كام لكل طالب.</p>
+        <nav class="flex flex-wrap gap-2" aria-label="حالة الطلبات">
+          ${Object.entries(views).map(([key, label]) => `<button type="button" class="btn2 ${status === key ? "!bg-p !text-white" : ""}" data-pc-status="${key}">${label}${status === key ? ` (${data.totalCount || 0})` : ""}</button>`).join("")}
+        </nav>
+        ${rows.length ? rows.map((r) => {
+          const diffs = [];
+          if (r.requestedFullName) diffs.push(`<li><b>الاسم:</b> ${e(r.previousFullName)} ← <b>${e(r.requestedFullName)}</b></li>`);
+          if (r.requestedStudentCode) diffs.push(`<li><b>الكود:</b> <span dir="ltr">${e(r.previousStudentCode || "—")}</span> ← <b dir="ltr">${e(r.requestedStudentCode)}</b></li>`);
+          if (r.requestedSpecializationId) diffs.push(`<li><b>التخصص:</b> ${e(r.previousSpecializationName || "—")} ← <b>${e(r.requestedSpecializationName || "—")}</b></li>`);
+          return `<article class="feedback-entry grid gap-2">
+            <div class="flex flex-wrap justify-between items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <a class="font-bold text-p underline" href="#profile/${encodeURIComponent(r.userId)}">${e(r.previousFullName)}</a>
+                <span class="tag">${e(changeAttemptLabel(r.changeNumber))}</span>
+              </div>
+              <span class="tag">${e(statusLabels[r.status] || r.status)}</span>
+            </div>
+            <p class="text-xs text-mu" dir="ltr">${e(r.userEmail)} · <span dir="rtl">${e(utils.formatDate(r.createdAtUtc))} · تغييرات سابقة مقبولة: ${r.approvedChangesCount}</span></p>
+            <ul class="text-sm list-disc pr-5 grid gap-1">${diffs.join("")}</ul>
+            ${r.reviewedByName ? `<p class="text-xs text-mu">${r.status === "Approved" ? "وافق عليه" : "راجعه"}: <b>${e(r.reviewedByName)}</b></p>` : ""}
+            ${r.rejectionReason ? `<p class="text-sm text-er"><b>سبب الرفض:</b> ${e(r.rejectionReason)}</p>` : ""}
+            ${r.status === "Pending" ? `<div class="flex flex-wrap gap-2">
+              <button type="button" class="btn" data-pc-review="${r.id}" data-pc-approve="true">موافقة</button>
+              <button type="button" class="btn2 btn2--danger" data-pc-review="${r.id}" data-pc-approve="false">رفض بسبب</button>
+            </div>` : ""}
+          </article>`;
+        }).join("") : `<p class="text-mu">مفيش طلبات تعديل بيانات في القسم ده دلوقتي.</p>`}
+        ${(data?.totalPages || 0) > 1 ? `<div class="flex justify-center gap-2">
+          <button type="button" class="btn2" data-pc-page="${page - 1}" ${page <= 1 ? "disabled" : ""}>السابق</button>
+          <span>صفحة ${page} من ${data.totalPages}</span>
+          <button type="button" class="btn2" data-pc-page="${page + 1}" ${page >= data.totalPages ? "disabled" : ""}>التالي</button>
+        </div>` : ""}`;
+      host.querySelectorAll("[data-pc-status]").forEach((b) => b.onclick = () => loadProfileChanges(host, 1, b.dataset.pcStatus));
+      host.querySelectorAll("[data-pc-page]").forEach((b) => b.onclick = () => loadProfileChanges(host, Number(b.dataset.pcPage), status));
+      host.querySelectorAll("[data-pc-review]").forEach((b) => b.onclick = async () => {
+        const approve = b.dataset.pcApprove === "true";
+        let reason = null;
+        if (approve) {
+          if (!await utils.confirm("متأكد إنك عايز توافق على تعديل البيانات؟", { title: "موافقة على تعديل البيانات" })) return;
+        } else {
+          reason = await utils.prompt("اكتب سبب الرفض عشان الطالب يشوفه.", {
+            title: "سبب رفض تعديل البيانات", placeholder: "اكتب سببًا واضحًا", multiline: true,
+            required: true, confirmText: "رفض الطلب", danger: true,
+          });
+          if (!reason?.trim()) return;
+          reason = reason.trim().slice(0, 1000);
+        }
+        b.disabled = true;
+        try {
+          await api.request(`/api/profile-changes/${b.dataset.pcReview}/review`, { method: "PUT", body: { approve, reason } });
+          utils.toast(approve ? "تمت الموافقة وتحديث بيانات الطالب." : "تم رفض طلب تعديل البيانات.", "ok");
+          await loadProfileChanges(host, 1, status);
+        } catch (error) {
+          utils.toast(error?.message || "تعذر مراجعة الطلب.", "err");
+          b.disabled = false;
+        }
+      });
+    } catch (error) {
+      if (host.isConnected) host.textContent = error?.message || "تعذر تحميل طلبات تعديل البيانات.";
+    }
+  }
+
   function getAllowedAdminTabKeys() {
     const cohortAdmin = store.isCohortAdmin();
     const systemAdmin = store.isSystemAdmin();
     return cohortAdmin
-      ? ["res", "students", "cohortPeers", "reports", "changes"]
-      : ["res", "sub", "spec", "students", "cohortAdmin", "reports", "changes", ...(systemAdmin ? ["blockedEmails", "audit", "analytics", "release"] : [])];
+      ? ["res", "students", "cohortPeers", "reports", "changes", "profileChanges"]
+      : ["res", "sub", "spec", "students", "cohortAdmin", "reports", "changes", "profileChanges", ...(systemAdmin ? ["blockedEmails", "audit", "analytics", "release"] : [])];
   }
 
   function render() {
@@ -823,6 +936,7 @@ window.CourseHub.features.admin = (() => {
     const adminTabs = [
       { key: "res", label: "الملفات", count: getManagedResources().length, icon: "folder_open" },
       { key: "changes", label: "طلبات الملفات", icon: "edit_note" },
+      { key: "profileChanges", label: "طلبات تعديل البيانات", icon: "manage_accounts" },
       { key: "reports", label: "بلاغات الملفات", icon: "report" },
       { key: "students", label: "طلاب الدفعة", icon: "groups" },
       { key: "blockedEmails", label: "إيميلات محظورة", count: blockedRegistrationEmailsLoaded ? blockedRegistrationEmails.length : undefined, icon: "block" },
@@ -850,7 +964,7 @@ window.CourseHub.features.admin = (() => {
             <span class="admin-mobile-nav__label">قسم لوحة الأدمن</span>
             <span class="admin-mobile-nav__control"><select class="input" aria-label="اختيار قسم لوحة الأدمن" onchange="App.setAdminTab(this.value)">${adminTabs.map((item) => `<option value="${item.key}" data-icon="${item.icon}" ${tab === item.key ? "selected" : ""}>${item.label}</option>`).join("")}</select></span>
           </label>
-          ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "analytics" ? renderAnalytics() : tab === "audit" ? renderAuditLogs() : tab === "release" ? renderReleaseAnnouncement() : tab === "blockedEmails" ? renderBlockedEmailsPage() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
+          ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "profileChanges" ? renderProfileChanges() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "analytics" ? renderAnalytics() : tab === "audit" ? renderAuditLogs() : tab === "release" ? renderReleaseAnnouncement() : tab === "blockedEmails" ? renderBlockedEmailsPage() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
         </section>
       </div>
     `;
@@ -1372,6 +1486,7 @@ window.CourseHub.features.admin = (() => {
       setAdminTab,
       setAdminDataPage,
       broadcastReleaseAnnouncement,
+      toggleReleaseTargetEmail,
       loadAuditLogs,
       reloadAnalytics,
       searchAuditLogs,

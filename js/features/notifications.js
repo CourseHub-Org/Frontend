@@ -27,8 +27,8 @@ window.CourseHub.features.notifications = (() => {
     })),
   ].map(item => previewReadAll || previewRead.has(item.id) ? { ...item, readAtUtc: "preview" } : item);
   const isPreview = () => Boolean(window.CourseHub.data?.isLocalPreview);
-  const notificationIcon = kind => ({ Release: "system_update", ResourceFeedback: "favorite", ResourceQuestion: "help", QuestionAnswer: "forum", ResourceReport: "report" })[kind] || "task_alt";
-  const notificationKind = kind => ["Release", "ResourceFeedback", "ResourceQuestion", "QuestionAnswer", "ResourceReport"].includes(kind) ? kind : "Other";
+  const notificationIcon = kind => ({ Release: "system_update", ResourceFeedback: "favorite", ResourceQuestion: "help", QuestionAnswer: "forum", ResourceReport: "report", ProfileChange: "manage_accounts" })[kind] || "task_alt";
+  const notificationKind = kind => ["Release", "ResourceFeedback", "ResourceQuestion", "QuestionAnswer", "ResourceReport", "ProfileChange"].includes(kind) ? kind : "Other";
 
   function closePopover(restoreFocus = false) {
     if (!popover) return;

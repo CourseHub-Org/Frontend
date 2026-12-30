@@ -218,6 +218,20 @@ window.CourseHub.features.profile = (() => {
 
         ${studentStatus}
 
+        ${isOwn ? `<section class="card grid gap-3" id="profile-change-section" aria-labelledby="profile-change-heading">
+          <details id="profile-change-details">
+            <summary class="font-bold text-p cursor-pointer flex items-center gap-2" id="profile-change-heading">${icon("edit")} طلب تعديل البيانات (الاسم / الكود / التخصص)</summary>
+            <p class="text-xs text-mu mt-2 mb-3">أي تعديل بيتم إرساله للمراجعة ويفضل <b>معلّق (Pending)</b> لحد ما الأدمن يوافق عليه.</p>
+            <form class="grid sm:grid-cols-2 gap-3" onsubmit="App.submitProfileChangeRequest(event)">
+              ${ui.field("الاسم الكامل", `<input class="input" name="fullName" minlength="3" maxlength="150" value="${e(person.fullName || "")}">`)}
+              ${ui.field("كود الطالب (8 أرقام)", `<input class="input" name="studentCode" pattern="[0-9]{8}" maxlength="8" inputmode="numeric" dir="ltr" value="${e(student?.studentCode || "")}">`)}
+              <div class="sm:col-span-2">${ui.field("التخصص", `<select class="input" name="specializationId">${ui.optionsHtml([["", "بدون تغيير"], ...store.getUniqueSpecializations().filter(sp => sp.isActive !== false).map(sp => [sp.id, `${sp.name}${sp.code ? ` (${sp.code})` : ""}`])], student?.specialization?.id || "")}</select>`)}</div>
+              <div class="sm:col-span-2"><button class="btn justify-center" type="submit">${icon("send")} إرسال طلب التعديل</button></div>
+            </form>
+          </details>
+          <div id="my-profile-changes" class="grid gap-2 text-sm"></div>
+        </section>` : ""}
+
         ${isOwn ? window.CourseHub.changes.renderMine() : ""}
         ${isOwn ? window.CourseHub.personalFiles.renderSection() : ""}
 
@@ -317,6 +331,7 @@ window.CourseHub.features.profile = (() => {
 
       const quota = document.getElementById("profile-upload-quota");
       if (quota) quota.outerHTML = uploadQuotaHtml(uploadQuota);
+      loadMyProfileChanges();
 
       const count = document.getElementById("profile-file-count");
       const files = document.getElementById("profile-files");
@@ -350,5 +365,57 @@ window.CourseHub.features.profile = (() => {
     }
   }
 
-  return { render, actions: { submitPasswordChange, setStudentProfileActive } };
+  const profileChangeStatuses = { Pending: "مستني موافقة الأدمن", Approved: "تمت الموافقة", Rejected: "مرفوض" };
+
+  async function loadMyProfileChanges() {
+    const host = document.getElementById("my-profile-changes");
+    if (!host) return;
+    try {
+      const rows = await api.request("/api/profile-changes/mine");
+      if (!host.isConnected) return;
+      if (!Array.isArray(rows) || !rows.length) { host.innerHTML = ""; return; }
+      host.innerHTML = `<h3 class="font-bold text-sm mt-2">طلبات تعديل بياناتي</h3>` + rows.map(r => {
+        const changes = [];
+        if (r.requestedFullName) changes.push(`الاسم: <b>${e(r.previousFullName)}</b> ← <b>${e(r.requestedFullName)}</b>`);
+        if (r.requestedStudentCode) changes.push(`الكود: <b dir="ltr">${e(r.previousStudentCode || "—")}</b> ← <b dir="ltr">${e(r.requestedStudentCode)}</b>`);
+        if (r.requestedSpecializationId) changes.push(`التخصص: <b>${e(r.previousSpecializationName || "—")}</b> ← <b>${e(r.requestedSpecializationName || "—")}</b>`);
+        return `<article class="feedback-entry grid gap-1">
+          <div class="flex flex-wrap justify-between gap-2"><strong>طلب تعديل بيانات</strong><span class="tag">${e(profileChangeStatuses[r.status] || r.status)}</span></div>
+          <div class="text-xs text-mu">${e(utils.formatDate(r.createdAtUtc))}</div>
+          <div class="text-xs">${changes.join(" · ")}</div>
+          ${r.rejectionReason ? `<p class="text-xs text-er"><b>سبب الرفض:</b> ${e(r.rejectionReason)}</p>` : ""}
+        </article>`;
+      }).join("");
+    } catch (_) {
+      /* Non-fatal if endpoint fails. */
+    }
+  }
+
+  async function submitProfileChangeRequest(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const button = form.querySelector('button[type="submit"]');
+    const values = Object.fromEntries(new FormData(form));
+    utils.setLoading(button, true, "جارٍ إرسال الطلب...");
+    try {
+      await api.request("/api/profile-changes", {
+        method: "POST",
+        body: {
+          fullName: String(values.fullName || "").trim() || null,
+          studentCode: String(values.studentCode || "").trim() || null,
+          specializationId: values.specializationId ? Number(values.specializationId) : null,
+        },
+      });
+      utils.toast("تم إرسال طلب تعديل البيانات وهو بانتظار موافقة الأدمن.", "ok");
+      const details = document.getElementById("profile-change-details");
+      if (details) details.open = false;
+      await loadMyProfileChanges();
+    } catch (error) {
+      utils.toast(error?.message || "تعذر إرسال طلب تعديل البيانات.", "err");
+    } finally {
+      utils.setLoading(button, false);
+    }
+  }
+
+  return { render, actions: { submitPasswordChange, setStudentProfileActive, submitProfileChangeRequest } };
 })();
