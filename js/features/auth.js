@@ -13,6 +13,45 @@ window.CourseHub.features.auth = (() => {
   const ui = window.CourseHub.ui;
   const { icon } = utils;
 
+  const RETURN_HASH_KEY = "coursehub_auth_return_hash";
+  let returnHash = "";
+
+  function normalizeReturnHash(hash = location.hash) {
+    const clean = String(hash || "").replace(/^#/, "").trim();
+    if (!clean || clean === "auth" || clean.startsWith("auth/")) return "";
+    return clean;
+  }
+
+  function rememberReturnHash(hash = location.hash) {
+    const clean = normalizeReturnHash(hash);
+    if (!clean) return;
+    returnHash = clean;
+    try {
+      sessionStorage.setItem(RETURN_HASH_KEY, clean);
+    } catch (_) {
+      /* Storage may be unavailable. */
+    }
+  }
+
+  function consumeReturnHash() {
+    let target = returnHash;
+    returnHash = "";
+    try {
+      if (!target) target = sessionStorage.getItem(RETURN_HASH_KEY) || "";
+      sessionStorage.removeItem(RETURN_HASH_KEY);
+    } catch (_) {
+      /* Storage may be unavailable. */
+    }
+    return normalizeReturnHash(target);
+  }
+
+  function redirectAfterAuth() {
+    const target = consumeReturnHash() || "home";
+    const expectedHash = `#${target}`;
+    if (location.hash === expectedHash) utils.refresh();
+    else location.hash = target;
+  }
+
   function render() {
     const isRegister = store.authTab.get() === "register";
     const features = window.CourseHub.features;
@@ -73,8 +112,7 @@ window.CourseHub.features.auth = (() => {
     await window.CourseHub.data.loadAllData();
     utils.resetResourceFiltersFromUser();
     utils.toast(message, "ok");
-    if (location.hash === "#home") utils.refresh();
-    else location.hash = "home";
+    redirectAfterAuth();
   }
 
   async function loadCurrentUser() {
@@ -135,5 +173,8 @@ window.CourseHub.features.auth = (() => {
     loadCurrentUser,
     actions: { setAuthTab, logout, togglePasswordVisibility },
     completeGoogleLogin,
+    rememberReturnHash,
+    consumeReturnHash,
+    redirectAfterAuth,
   };
 })();

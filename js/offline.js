@@ -26,6 +26,7 @@ window.CourseHub.offline = (() => {
       if (await utils.confirm("سجّل الدخول الأول عشان تحفظ الملف. بعد الحفظ تقدر تفتحه من «ملفاتي أوفلاين» حتى لو سجلت خروج. تسجّل الدخول دلوقتي؟", {
         title: "الحفظ أوفلاين", confirmText: "تسجيل الدخول",
       })) {
+        window.CourseHub.features?.auth?.rememberReturnHash?.(location.hash);
         location.hash = "auth";
       }
       return;
