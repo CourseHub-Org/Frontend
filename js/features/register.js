@@ -69,13 +69,13 @@ window.CourseHub.features.register = (() => {
     } else if (level >= 4) {
       list = list.filter((sp) => !isGeneralSpecialization(sp));
     }
-    if (!list.some((sp) => String(sp.id) === String(selectedId))) selectedId = "";
+    if (!list.some((sp) => String(sp.id) === String(selectedId)))
+      selectedId = level <= 2 ? String(list[0]?.id || "") : "";
     return ui.field("التخصص", `<select class="input" id="register-specialization" name="specializationId" required ${list.length === 0 ? "disabled" : ""}>${buildSpecializationOptions(list, selectedId)}</select>
       <div id="register-spec-status" class="text-[11px] mt-1" ${specsError ? "" : "hidden"}>${e(specsError)}</div>`);
   }
 
   function registrationSpecializationId(formData) {
-    if (currentStudentLevel(formData.enrollmentYear) <= 2) return null;
     return formData.specializationId ? Number(formData.specializationId) : null;
   }
 
