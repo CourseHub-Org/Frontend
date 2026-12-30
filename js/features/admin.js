@@ -1086,8 +1086,11 @@ window.CourseHub.features.admin = (() => {
     if (!await utils.confirm(message, { title: isWebOnly ? "تفعيل العرض الحصري" : "السماح بالتنزيل", confirmText: isWebOnly ? "تفعيل" : "السماح" })) return;
     utils.setLoading(button, true, "جارٍ الحفظ...");
     try {
-      await api.setResourceWebOnly(id, isWebOnly);
-      await data.loadAllData();
+      const updated = await api.setResourceWebOnly(id, isWebOnly);
+      const resources = (store.getState().resources || []).map((resource) => String(resource.id) === String(id)
+        ? { ...resource, isWebOnly: Boolean(updated?.isWebOnly ?? isWebOnly) }
+        : resource);
+      store.patchState({ resources });
       utils.refresh();
       utils.toast(isWebOnly ? "الملف متاح للمعاينة داخل الموقع فقط" : "تم السماح بتنزيل الملف", "ok");
     } catch (error) {
