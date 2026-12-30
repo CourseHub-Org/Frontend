@@ -577,15 +577,9 @@ window.CourseHub.api = (() => {
 
   function setResourceWebOnly(id, isWebOnly) {
     requireAdminSession();
-    const resource = window.CourseHub.store?.getState().resources.find((item) => String(item.id) === String(id));
-    if (!resource) throw makeError(404, { error: { code: "resource_not_found" } });
-    return updateResourceMetadata(id, {
-      title: resource.title,
-      description: resource.description || null,
-      category: resource.category,
-      academicYear: resource.academicYear ?? null,
-      subjectId: Number(resource.subject?.id ?? resource.subjectId),
-      isWebOnly: Boolean(isWebOnly),
+    return request(`/api/resources/${encodeURIComponent(id)}/web-only`, {
+      method: "PUT",
+      body: { isWebOnly: Boolean(isWebOnly) },
     });
   }
 
