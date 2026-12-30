@@ -14,7 +14,10 @@ window.CourseHub.reports = (() => {
 
   async function open(id, title) {
     if (!store.getCurrentUser()) {
-      if (await utils.confirm("سجّل الدخول الأول عشان تبلغ عن الملف. تحب تسجّل دلوقتي؟", { title: "تسجيل الدخول", confirmText: "تسجيل الدخول" })) location.hash = "auth";
+      if (await utils.confirm("سجّل الدخول الأول عشان تبلغ عن الملف. تحب تسجّل دلوقتي؟", { title: "تسجيل الدخول", confirmText: "تسجيل الدخول" })) {
+        window.CourseHub.features?.auth?.rememberReturnHash?.(location.hash);
+        location.hash = "auth";
+      }
       return;
     }
     const dialog = document.createElement("dialog");

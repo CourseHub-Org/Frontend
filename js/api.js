@@ -74,7 +74,10 @@ window.CourseHub.api = (() => {
     window.CourseHub.store?.setCurrentUser(null);
     window.CourseHub.store?.authTab?.set("login");
     window.CourseHub.utils?.toast("انتهت جلستك. سجّل الدخول مرة أخرى للمتابعة.", "err");
-    if (window.location.hash !== "#auth") window.location.hash = "auth";
+    if (window.location.hash !== "#auth") {
+      window.CourseHub.features?.auth?.rememberReturnHash?.(window.location.hash);
+      window.location.hash = "auth";
+    }
     else window.CourseHub.utils?.refresh();
   }
 

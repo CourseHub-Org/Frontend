@@ -58,8 +58,7 @@ window.CourseHub.features.login = (() => {
       await window.CourseHub.data.loadAllData();
       utils.resetResourceFiltersFromUser();
       utils.toast("تم تسجيل الدخول بنجاح", "ok");
-      if (location.hash === "#home") utils.refresh();
-      else location.hash = "home";
+      window.CourseHub.features.auth.redirectAfterAuth();
     } catch (error) {
       utils.toast(error.message || "فشل تسجيل الدخول", "err");
     } finally {

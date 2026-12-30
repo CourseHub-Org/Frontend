@@ -164,7 +164,10 @@ window.CourseHub.dialogs = (() => {
       message: `تحتاج تسجّل الدخول عشان ${action}.`,
       confirmText: "تسجيل الدخول", cancelText: "إغلاق", login: true,
     });
-    if (proceed) location.hash = "auth";
+    if (proceed) {
+      window.CourseHub.features?.auth?.rememberReturnHash?.(location.hash);
+      location.hash = "auth";
+    }
     return false;
   }
 
