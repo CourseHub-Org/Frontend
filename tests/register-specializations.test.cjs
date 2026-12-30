@@ -26,10 +26,11 @@ function registrationFeature() {
   return { feature: window.CourseHub.features.register, specializations };
 }
 
-test("early years select the existing General specialization", () => {
+test("early years must choose the existing General specialization", () => {
   const { feature } = registrationFeature();
   const html = feature.render();
-  assert.match(html, /value="1" selected>General \(GEN\)/);
+  assert.match(html, /value="" disabled selected>اختر التخصص/);
+  assert.match(html, /value="1" >General \(GEN\)/);
   assert.doesNotMatch(html, /Computer Science/);
 });
 
