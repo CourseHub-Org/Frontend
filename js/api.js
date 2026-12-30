@@ -575,6 +575,14 @@ window.CourseHub.api = (() => {
     return request(`/api/resources/${encodeURIComponent(id)}`, { method: "PUT", body: data });
   }
 
+  function setResourceWebOnly(id, isWebOnly) {
+    requireAdminSession();
+    return request(`/api/resources/${encodeURIComponent(id)}/web-only`, {
+      method: "PUT",
+      body: { isWebOnly: Boolean(isWebOnly) },
+    });
+  }
+
   function listAdminStudents(enrollmentYear) {
     const qs = enrollmentYear ? `?enrollmentYear=${encodeURIComponent(enrollmentYear)}` : "";
     return request(`/api/admin/students${qs}`);
@@ -818,6 +826,7 @@ window.CourseHub.api = (() => {
     addDriveLink,
     deleteResource,
     updateResourceMetadata,
+    setResourceWebOnly,
     listAdminStudents,
     listUnverifiedAccounts,
     verifyUnverifiedAccount,
