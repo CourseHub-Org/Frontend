@@ -38,7 +38,7 @@
   "js/dialogs.js?v=forgot-password-1",
   "js/error-messages.js?v=forgot-password-1",
   "js/utils.js?v=html-preview-navigation-4",
-  "js/api.js?v=forgot-password-1",
+  "js/api.js?v=verified-student-1",
   "js/offline-store.js?v=study-notes-device-13",
   "js/notes.js?v=notes-save-guard-20261228",
   "js/store.js?v=academic-filter-scope-1",
@@ -51,7 +51,7 @@
   "js/features/notifications.js?v=notification-layout-8",
   "js/features/home.js?v=role-badges-2",
   "js/features/login.js?v=forgot-password-1",
-  "js/features/register.js?v=register-level-specialization-1",
+  "js/features/register.js?v=register-otp-fix-1",
   "js/features/google-auth.js?v=google-responsive-medium-4",
   "js/features/auth.js?v=forgot-password-1",
   "js/pdf-preview.js?v=pdf-page-scroll-1",
@@ -69,8 +69,8 @@
   "js/features/about.js?v=about-team-cards-4",
   "js/features/terms.js?v=coursehub-team-1",
   "js/features/privacy.js?v=visitor-analytics-1",
-  "js/features/admin.js?v=role-badges-1",
-  "js/router.js?v=badge-directory-1",
+  "js/features/admin.js?v=account-role-form-1",
+  "js/router.js?v=account-role-form-1",
   "js/init.js?v=local-preview-1",
   "offline.html"
 ]
