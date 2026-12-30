@@ -119,10 +119,11 @@ window.CourseHub.features.register = (() => {
           <p class="text-sm text-mu mt-2">أرسلنا رمزًا من 6 أرقام إلى</p>
           <p class="font-semibold mt-1" dir="ltr">${e(pendingEmailVerification)}</p>
         </div>
-        ${ui.field("رمز التحقق", `<input class="input text-center tracking-[.4em]" name="verificationCode" required pattern="[0-9]{6}" minlength="6" maxlength="6" inputmode="numeric" autocomplete="one-time-code" dir="ltr" placeholder="000000">`)}
+        ${ui.field("رمز التحقق", `<input class="input text-center tracking-[.4em]" name="verificationCode" required pattern="[0-9]{6}" minlength="6" maxlength="12" inputmode="numeric" autocomplete="one-time-code" dir="ltr" placeholder="000000" oninput="App.filterOtpCode(this)">`)}
         <p class="text-xs text-mu text-center">الرمز صالح لمدة 10 دقائق.</p>
         <button class="btn justify-center mt-1" type="submit">تأكيد البريد وإنشاء الحساب</button>
         <button class="btn2 justify-center" type="button" onclick="App.resendRegistrationEmailCode(event)">إعادة إرسال الرمز</button>
+        <button class="btn2 justify-center" type="button" onclick="App.cancelEmailVerification()">رجوع لتعديل البيانات</button>
       </form>
     `;
   }
@@ -145,6 +146,8 @@ window.CourseHub.features.register = (() => {
   }
 
   function beginGoogleRegistration(idToken, profile) {
+    pendingEmailVerification = "";
+    pendingRegistrationPassword = "";
     googleRegistration = {
       idToken,
       email: profile?.email || "",
@@ -153,6 +156,12 @@ window.CourseHub.features.register = (() => {
     store.authTab.set("register");
     utils.refresh();
     ensureSpecializations(false);
+  }
+
+  function cancelEmailVerification() {
+    pendingEmailVerification = "";
+    pendingRegistrationPassword = "";
+    utils.refresh();
   }
 
   function cancelGoogleRegistration() {
@@ -167,6 +176,10 @@ window.CourseHub.features.register = (() => {
 
   function filterRegisterName(input) {
     input.value = String(input.value || "").replace(/[^\p{L} ]/gu, "").replace(/ {2,}/g, " ").replace(/^ +/, "");
+  }
+
+  function filterOtpCode(input) {
+    input.value = utils.englishDigits(input.value || "").replace(/[^0-9]/g, "").slice(0, 6);
   }
 
   function filterStudentCode(input) {
@@ -192,12 +205,16 @@ window.CourseHub.features.register = (() => {
     const button = form.querySelector('button[type="submit"]');
     const formData = Object.fromEntries(new FormData(form));
 
-    if (pendingEmailVerification) {
+    if (pendingEmailVerification && !googleRegistration) {
+      const code = utils.englishDigits(formData.verificationCode || "").replace(/[^0-9]/g, "");
+      if (code.length !== 6) {
+        return utils.toast("اكتب رمز التحقق المكوّن من 6 أرقام.", "err");
+      }
       utils.setLoading(button, true, "جارٍ تأكيد البريد...");
       try {
         const result = await api.verifyRegistrationEmail({
           email: pendingEmailVerification,
-          code: String(formData.verificationCode || "").trim(),
+          code,
           password: pendingRegistrationPassword,
         });
         pendingEmailVerification = "";
@@ -280,6 +297,6 @@ window.CourseHub.features.register = (() => {
     ensureSpecializations,
     // Expose the handoff for modules loaded before/after this feature's action wrapper.
     beginGoogleRegistration,
-    actions: { submitRegister, reloadSpecializations, beginGoogleRegistration, cancelGoogleRegistration, resendRegistrationEmailCode, filterRegisterName, filterStudentCode, validateStudentCodeYear, updateRegistrationLevel },
+    actions: { submitRegister, reloadSpecializations, beginGoogleRegistration, cancelGoogleRegistration, cancelEmailVerification, resendRegistrationEmailCode, filterRegisterName, filterOtpCode, filterStudentCode, validateStudentCodeYear, updateRegistrationLevel },
   };
 })();
