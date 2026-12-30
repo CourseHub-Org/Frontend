@@ -15,6 +15,7 @@ window.CourseHub.features.profile = (() => {
   const ui = window.CourseHub.ui;
   const { escapeHtml: e, icon } = utils;
   let profileSequence = 0;
+  let hasPendingProfileChange = false;
 
   function item(symbol, label, value, direction = "") {
     return `
@@ -213,16 +214,12 @@ window.CourseHub.features.profile = (() => {
         <div class="profile-card card">
           ${isOwn ? `<div class="profile-card__header">
             <h2 class="profile-card__title">${icon("badge")} بيانات الحساب</h2>
-            <button type="button" class="btn profile-edit-btn" onclick="App.toggleProfileChangeForm(true)">${icon("edit")} تعديل البيانات</button>
+            <button type="button" class="btn profile-edit-btn" id="profile-edit-btn" onclick="App.toggleProfileChangeForm(true)">${icon("edit")} تعديل البيانات</button>
           </div>` : ""}
           ${details}
         </div>
 
-        ${isOwn ? `<section class="card grid gap-3" id="profile-change-section" aria-labelledby="profile-change-heading" hidden>
-          <div id="profile-change-success" class="profile-change-success" role="status" hidden>
-            ${icon("check_circle")}
-            <div><strong>تم إرسال الطلب بنجاح</strong><span>طلبك بانتظار موافقة الأدمن وهنبلغك أول ما يتراجع.</span></div>
-          </div>
+        ${isOwn ? `<section class="card grid gap-2" id="profile-change-section" aria-labelledby="profile-change-heading" hidden>
           <div id="profile-change-panel" class="profile-change-panel" hidden>
             <div class="profile-change-panel__header">
               <div>
@@ -242,6 +239,7 @@ window.CourseHub.features.profile = (() => {
             </form>
           </div>
           <div id="my-profile-changes" class="grid gap-2 text-sm"></div>
+          <p id="profile-change-success" class="profile-change-note" role="status" hidden>${icon("check_circle")} تم إرسال الطلب بنجاح — مش هتقدر تبعت طلب تاني لحد ما الأدمن يقبله أو يرفضه.</p>
         </section>` : ""}
 
         ${isOwn ? uploadQuotaHtml(uploadQuota) : ""}
@@ -393,11 +391,25 @@ window.CourseHub.features.profile = (() => {
     section.hidden = !hasContent;
   }
 
+  function syncEditButtonState() {
+    const btn = document.getElementById("profile-edit-btn");
+    if (!btn) return;
+    btn.disabled = hasPendingProfileChange;
+    btn.title = hasPendingProfileChange ? "عندك طلب تعديل بيانات مستني موافقة الأدمن" : "";
+    btn.innerHTML = hasPendingProfileChange
+      ? `${icon("hourglass_top")} طلب التعديل معلّق`
+      : `${icon("edit")} تعديل البيانات`;
+  }
+
   function toggleProfileChangeForm(open) {
     const panel = document.getElementById("profile-change-panel");
     const success = document.getElementById("profile-change-success");
     if (!panel) return;
     const nextOpen = typeof open === "boolean" ? open : panel.hidden;
+    if (nextOpen && hasPendingProfileChange) {
+      utils.toast("عندك طلب تعديل بيانات مستني موافقة الأدمن بالفعل.", "err");
+      return;
+    }
     panel.hidden = !nextOpen;
     if (nextOpen && success) success.hidden = true;
     syncProfileChangeSectionVisibility();
@@ -413,12 +425,19 @@ window.CourseHub.features.profile = (() => {
     try {
       const rows = await api.request("/api/profile-changes/mine");
       if (!host.isConnected) return;
-      if (!Array.isArray(rows) || !rows.length) {
+      const list = Array.isArray(rows) ? rows : [];
+      hasPendingProfileChange = list.some(r => r.status === "Pending");
+      syncEditButtonState();
+      if (hasPendingProfileChange) {
+        const panel = document.getElementById("profile-change-panel");
+        if (panel) panel.hidden = true;
+      }
+      if (!list.length) {
         host.innerHTML = "";
         syncProfileChangeSectionVisibility();
         return;
       }
-      host.innerHTML = `<h3 class="font-bold text-sm mt-1">طلبات تعديل بياناتي</h3>` + rows.map(r => {
+      host.innerHTML = `<h3 class="font-bold text-sm mt-1">طلبات تعديل بياناتي</h3>` + list.map(r => {
         const changes = [];
         if (r.requestedFullName) changes.push(`الاسم: <b>${e(r.previousFullName)}</b> ← <b>${e(r.requestedFullName)}</b>`);
         if (r.requestedStudentCode) changes.push(`الكود: <b dir="ltr">${e(r.previousStudentCode || "—")}</b> ← <b dir="ltr">${e(r.requestedStudentCode)}</b>`);
@@ -438,6 +457,10 @@ window.CourseHub.features.profile = (() => {
 
   async function submitProfileChangeRequest(event) {
     event.preventDefault();
+    if (hasPendingProfileChange) {
+      utils.toast("عندك طلب تعديل بيانات مستني موافقة الأدمن بالفعل.", "err");
+      return;
+    }
     const form = event.currentTarget;
     const button = form.querySelector('button[type="submit"]');
     const values = Object.fromEntries(new FormData(form));
@@ -451,6 +474,8 @@ window.CourseHub.features.profile = (() => {
           specializationId: values.specializationId ? Number(values.specializationId) : null,
         },
       });
+      hasPendingProfileChange = true;
+      syncEditButtonState();
       utils.toast("تم إرسال الطلب بنجاح", "ok");
       const panel = document.getElementById("profile-change-panel");
       if (panel) panel.hidden = true;
