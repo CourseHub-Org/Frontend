@@ -34,7 +34,7 @@ test("early years must choose the existing General specialization", () => {
   assert.doesNotMatch(html, /Computer Science/);
 });
 
-test("later years can choose General alongside other specializations", () => {
+test("later years exclude General and offer available specializations", () => {
   const { feature } = registrationFeature();
   const wrapper = { innerHTML: "" };
   const form = {
@@ -42,6 +42,6 @@ test("later years can choose General alongside other specializations", () => {
     querySelector: () => wrapper,
   };
   feature.actions.updateRegistrationLevel(form);
-  assert.match(wrapper.innerHTML, /General \(GEN\)/);
+  assert.doesNotMatch(wrapper.innerHTML, /General \(GEN\)/);
   assert.match(wrapper.innerHTML, /Computer Science \(CS\)/);
 });

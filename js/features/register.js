@@ -63,10 +63,9 @@ window.CourseHub.features.register = (() => {
   }
 
   function renderSpecializationField(list, enrollmentYear, selectedId = "") {
-    if (currentStudentLevel(enrollmentYear) <= 2) {
-      list = list.filter(isGeneralSpecialization);
-      if (!list.some((sp) => String(sp.id) === String(selectedId))) selectedId = "";
-    }
+    const isGeneralYear = currentStudentLevel(enrollmentYear) <= 2;
+    list = list.filter((sp) => isGeneralSpecialization(sp) === isGeneralYear);
+    if (!list.some((sp) => String(sp.id) === String(selectedId))) selectedId = "";
     return ui.field("التخصص", `<select class="input" id="register-specialization" name="specializationId" required ${list.length === 0 ? "disabled" : ""}>${buildSpecializationOptions(list, selectedId)}</select>
       <div id="register-spec-status" class="text-[11px] mt-1" ${specsError ? "" : "hidden"}>${e(specsError)}</div>`);
   }
@@ -284,8 +283,11 @@ window.CourseHub.features.register = (() => {
     }
     const studentCode = String(formData.studentCode || "");
     const enrollmentYear = String(formData.enrollmentYear || "");
-    if (currentStudentLevel(enrollmentYear) >= 3 && !formData.specializationId)
-      return utils.toast("اختار تخصص لطلاب السنة الثالثة والرابعة.", "err");
+    const isGeneralYear = currentStudentLevel(enrollmentYear) <= 2;
+    if (!formData.specializationId)
+      return utils.toast("اختار التخصص أولاً.", "err");
+    // The API expects no specialization ID for years 1 and 2.
+    const specializationId = isGeneralYear ? null : Number(formData.specializationId);
     if (!/^[0-9]{8}$/.test(studentCode))
       return utils.toast("الكود الجامعي لازم يتكوّن من 8 أرقام فقط.", "err");
     if (studentCode.slice(0, 2) !== enrollmentYear.slice(-2))
@@ -299,7 +301,7 @@ window.CourseHub.features.register = (() => {
           idToken: googleRegistration.idToken,
           studentCode: String(formData.studentCode || "").trim(),
           enrollmentYear: Number(formData.enrollmentYear),
-          specializationId: formData.specializationId ? Number(formData.specializationId) : null,
+          specializationId,
         });
         googleRegistration = null;
         await window.CourseHub.features.auth.completeGoogleLogin(result, "تم إنشاء الحساب وتسجيل الدخول بحساب Google.");
@@ -312,7 +314,7 @@ window.CourseHub.features.register = (() => {
         password: String(formData.password || ""),
         studentCode: String(formData.studentCode || "").trim(),
         enrollmentYear: Number(formData.enrollmentYear),
-        specializationId: formData.specializationId ? Number(formData.specializationId) : null,
+        specializationId,
       });
       pendingEmailVerification = result?.email || String(formData.email || "").trim();
       pendingRegistrationPassword = String(formData.password || "");
