@@ -1211,3 +1211,21 @@ html[data-theme="dark"] .card-feedback-like.on { color: var(--color-danger); }
   .resource-card .resource-card__primary .i { font-size: 1rem; }
   .resource-card .resource-card__tools .resource-icon-button { width: 1.75rem; flex-basis: 1.75rem; }
 }
+
+.resource-card .resource-card__tools .resource-icon-button--edit {
+  color: #0759b9; background: #e7f1ff; border-color: #b5d3fa;
+}
+.resource-card .resource-card__tools .resource-icon-button--delete {
+  color: #b3153d; background: #fff0f3; border-color: #f4bac8;
+}
+.resource-card .resource-card__tools .resource-icon-button--edit:hover { background: #d4e6ff; border-color: #80b5f3; }
+.resource-card .resource-card__tools .resource-icon-button--delete:hover { background: #ffdae3; border-color: #eb91a8; }
+.resource-card .resource-card__tools :is(.resource-icon-button--edit, .resource-icon-button--delete) .i { color: inherit; }
+html[data-theme="dark"] .resource-card .resource-card__tools .resource-icon-button--edit {
+  color: #a8d0ff; background: #203b59; border-color: #42678c;
+}
+html[data-theme="dark"] .resource-card .resource-card__tools .resource-icon-button--delete {
+  color: #fda4af; background: #34202a; border-color: #653341;
+}
+html[data-theme="dark"] .resource-card .resource-card__tools .resource-icon-button--edit:hover { background: #2a4b70; }
+html[data-theme="dark"] .resource-card .resource-card__tools .resource-icon-button--delete:hover { background: #45202d; }
