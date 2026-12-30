@@ -162,7 +162,7 @@ window.CourseHub.dialogs = (() => {
     const proceed = await ask({
       title: "سجّل الدخول للمتابعة",
       message: `تحتاج تسجّل الدخول عشان ${action}.`,
-      confirmText: "تسجيل الدخول", cancelText: "إغلاق", login: true,
+      confirmText: "تسجيل الدخول", hideCancel: true, login: true,
     });
     if (proceed) {
       window.CourseHub.features?.auth?.rememberReturnHash?.(location.hash);
