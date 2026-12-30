@@ -34,11 +34,29 @@ test("early years must choose the existing General specialization", () => {
   assert.doesNotMatch(html, /Computer Science/);
 });
 
-test("later years exclude General and offer available specializations", () => {
+function enrollmentYearForLevel(level) {
+  const now = new Date();
+  const academicYear = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1;
+  return String(academicYear - level + 1);
+}
+
+test("third-year students can choose General or a specific specialization", () => {
   const { feature } = registrationFeature();
   const wrapper = { innerHTML: "" };
   const form = {
-    elements: { enrollmentYear: { value: String(new Date().getFullYear() - 5) } },
+    elements: { enrollmentYear: { value: enrollmentYearForLevel(3) } },
+    querySelector: () => wrapper,
+  };
+  feature.actions.updateRegistrationLevel(form);
+  assert.match(wrapper.innerHTML, /General \(GEN\)/);
+  assert.match(wrapper.innerHTML, /Computer Science \(CS\)/);
+});
+
+test("fourth-year students must choose a specific specialization", () => {
+  const { feature } = registrationFeature();
+  const wrapper = { innerHTML: "" };
+  const form = {
+    elements: { enrollmentYear: { value: enrollmentYearForLevel(4) } },
     querySelector: () => wrapper,
   };
   feature.actions.updateRegistrationLevel(form);
