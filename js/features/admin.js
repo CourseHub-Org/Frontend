@@ -22,6 +22,10 @@ window.CourseHub.features.admin = (() => {
   let unverifiedAccountsLoading = false;
   let unverifiedAccountsLoaded = false;
   let unverifiedAccountsError = "";
+  let blockedRegistrationEmails = [];
+  let blockedRegistrationEmailsLoading = false;
+  let blockedRegistrationEmailsLoaded = false;
+  let blockedRegistrationEmailsError = "";
   let cohortAdmins = [];
   let cohortAdminsLoading = false;
   let cohortAdminsLoaded = false;
@@ -278,8 +282,24 @@ window.CourseHub.features.admin = (() => {
     }
   }
 
+  async function loadBlockedRegistrationEmails(force = false) {
+    if (!store.isSystemAdmin() || blockedRegistrationEmailsLoading || (blockedRegistrationEmailsLoaded && !force)) return;
+    blockedRegistrationEmailsLoading = true;
+    blockedRegistrationEmailsError = "";
+    try {
+      const emails = await api.listBlockedRegistrationEmails();
+      blockedRegistrationEmails = Array.isArray(emails) ? emails : [];
+      blockedRegistrationEmailsLoaded = true;
+    } catch (error) {
+      blockedRegistrationEmailsError = error.message || "تعذر تحميل الإيميلات المحظورة من التسجيل";
+    } finally {
+      blockedRegistrationEmailsLoading = false;
+      utils.refresh();
+    }
+  }
+
   async function refreshManagedStudentLists(button) {
-    if (studentsLoading || unverifiedAccountsLoading) return;
+    if (studentsLoading || unverifiedAccountsLoading || blockedRegistrationEmailsLoading) return;
     if (button) utils.setLoading(button, true, "جارٍ التحديث...");
     studentsLoaded = false;
     studentsLoadError = "";
@@ -287,10 +307,12 @@ window.CourseHub.features.admin = (() => {
     if (store.isSystemAdmin()) {
       unverifiedAccountsLoaded = false;
       unverifiedAccountsError = "";
-      tasks.push(loadUnverifiedAccounts(true));
+      blockedRegistrationEmailsLoaded = false;
+      blockedRegistrationEmailsError = "";
+      tasks.push(loadUnverifiedAccounts(true), loadBlockedRegistrationEmails(true));
     }
     await Promise.all(tasks);
-    const error = studentsLoadError || unverifiedAccountsError;
+    const error = studentsLoadError || unverifiedAccountsError || blockedRegistrationEmailsError;
     if (error) utils.toast(error, "err");
     else utils.toast("تم تحديث قائمة الطلاب", "ok");
     if (button) utils.setLoading(button, false);
@@ -336,6 +358,27 @@ window.CourseHub.features.admin = (() => {
       </div>
       ${content}
     </section>`;
+  }
+
+  function renderBlockedRegistrationEmails() {
+    if (!store.isSystemAdmin()) return "";
+    const matchingEmails = blockedRegistrationEmails.filter((item) => !adminStudentQuery
+      || String(item.email || "").toLocaleLowerCase().includes(adminStudentQuery.toLocaleLowerCase()));
+    let content;
+    if (blockedRegistrationEmailsError) {
+      content = `<p class="text-er text-sm">${e(blockedRegistrationEmailsError)} <button type="button" class="btn2 !px-2 !py-1 mr-2" onclick="App.retryBlockedRegistrationEmails()">إعادة المحاولة</button></p>`;
+    } else if (blockedRegistrationEmailsLoading || !blockedRegistrationEmailsLoaded) {
+      content = `<p class="text-mu text-sm">جارٍ تحميل الإيميلات المحظورة…</p>`;
+    } else if (!blockedRegistrationEmails.length) {
+      content = `<p class="text-mu text-sm">مافيش إيميلات محظورة من التسجيل.</p>`;
+    } else if (!matchingEmails.length) {
+      content = `<p class="text-mu text-sm">لا يوجد إيميل محظور بهذا البحث.</p>`;
+    } else {
+      content = `<div class="admin-table-holder mt-3"><table class="admin-table admin-table--mobile-cards w-full text-sm"><thead><tr class="text-right text-mu border-b border-ov"><th class="py-2">البريد الإلكتروني</th><th>تاريخ الحظر</th><th>إجراءات</th></tr></thead><tbody>
+        ${matchingEmails.map((item) => `<tr class="border-b border-ov/60"><td data-label="البريد الإلكتروني" class="py-2 font-semibold" dir="ltr">${e(item.email)}</td><td data-label="تاريخ الحظر">${e(item.blockedAtUtc ? String(item.blockedAtUtc).slice(0, 10) : "—")}</td><td data-label="إجراءات"><button type="button" class="btn2 btn2--success !px-2 !py-1" onclick="App.releaseBlockedRegistrationEmail('${e(item.email)}',this)">السماح بالتسجيل</button></td></tr>`).join("")}
+      </tbody></table></div>`;
+    }
+    return `<section id="admin-blocked-registration-emails" class="card mt-3" aria-labelledby="admin-blocked-registration-title"><div class="flex flex-wrap items-center justify-between gap-2"><div><h2 id="admin-blocked-registration-title" class="font-bold">إيميلات محظورة من التسجيل</h2><p class="text-xs text-mu mt-1">تقدر تسمح لأي بريد محذوف يرجع يسجل. ده يرفع حظر التسجيل عن البريد المحدد.</p></div><span class="admin-tab__count">${utils.formatNumber(adminStudentQuery ? matchingEmails.length : blockedRegistrationEmails.length)}</span></div>${content}</section>`;
   }
 
   function renderSpecializations() {
@@ -524,17 +567,18 @@ window.CourseHub.features.admin = (() => {
   function renderStudents() {
     const rows = store.getState().adminStudents || [];
     const unverifiedSection = renderUnverifiedAccounts();
+    const blockedEmailsSection = renderBlockedRegistrationEmails();
     const refreshButton = `<div class="flex justify-start mb-3"><button type="button" class="btn2" onclick="App.refreshManagedStudentLists(this)">${utils.icon("refresh")}<span>تحديث</span></button></div>`;
     if (studentsLoadError) {
-      return `${refreshButton}${unverifiedSection}<div class="card text-center py-8 text-er">${e(studentsLoadError)} <button class="btn2 mr-2" onclick="App.retryManagedStudents()">إعادة المحاولة</button></div>`;
+      return `${refreshButton}${unverifiedSection}${blockedEmailsSection}<div class="card text-center py-8 text-er">${e(studentsLoadError)} <button class="btn2 mr-2" onclick="App.retryManagedStudents()">إعادة المحاولة</button></div>`;
     }
     if (!studentsLoaded) {
       loadManagedStudents();
-      return `${refreshButton}${unverifiedSection}<div class="card text-center py-8 text-mu">جارٍ تحميل طلاب الدفعة…</div>`;
+      return `${refreshButton}${unverifiedSection}${blockedEmailsSection}<div class="card text-center py-8 text-mu">جارٍ تحميل طلاب الدفعة…</div>`;
     }
-    if (!rows.length) return `${refreshButton}${unverifiedSection}<div class="card text-center py-8 text-mu"><strong class="block text-2xl text-p mb-1">0</strong>إجمالي الطلاب المسجلين في هذه الدفعة</div>`;
+    if (!rows.length) return `${refreshButton}${unverifiedSection}${blockedEmailsSection}<div class="card text-center py-8 text-mu"><strong class="block text-2xl text-p mb-1">0</strong>إجمالي الطلاب المسجلين في هذه الدفعة</div>`;
 
-    return `${refreshButton}${unverifiedSection}
+    return `${refreshButton}${unverifiedSection}${blockedEmailsSection}
       <label class="card grid gap-2 mb-3 text-sm font-semibold" for="admin-student-code-search">
         <span class="flex items-center justify-between gap-3"><span>البحث بكود الطالب</span><span class="admin-student-total">إجمالي الطلاب المسجلين: <b>${utils.formatNumber(rows.length)}</b></span></span>
         <input id="admin-student-code-search" class="input" type="search" inputmode="numeric" dir="ltr" value="${e(adminStudentQuery)}" placeholder="اكتب الكود الجامعي" oninput="App.filterManagedStudentsByCode(this.value)">
@@ -549,6 +593,8 @@ window.CourseHub.features.admin = (() => {
     if (results) results.innerHTML = studentsResultsHtml();
     const unverified = document.getElementById("admin-unverified-accounts");
     if (unverified) unverified.outerHTML = renderUnverifiedAccounts();
+    const blockedEmails = document.getElementById("admin-blocked-registration-emails");
+    if (blockedEmails) blockedEmails.outerHTML = renderBlockedRegistrationEmails();
   }
 
   function filterAdminSubjectsByName(value) {
@@ -756,7 +802,10 @@ window.CourseHub.features.admin = (() => {
     }
     if (tab === "students") {
       loadManagedStudents();
-      if (store.isSystemAdmin()) loadUnverifiedAccounts();
+      if (store.isSystemAdmin()) {
+        loadUnverifiedAccounts();
+        loadBlockedRegistrationEmails();
+      }
     }
     if (tab === "cohortPeers") loadCohortAdmins();
     const state = store.getState();
@@ -897,6 +946,7 @@ window.CourseHub.features.admin = (() => {
     try {
       await api.deleteStudentAccount(id);
       store.patchState({ adminStudents: (store.getState().adminStudents || []).filter((item) => String(item.id) !== String(id)) });
+      if (store.isSystemAdmin()) await loadBlockedRegistrationEmails(true);
       utils.refresh();
       utils.toast(student.isBanned
         ? "تم حذف الحساب وملفاته، وبقي البريد محظورًا"
@@ -941,6 +991,7 @@ window.CourseHub.features.admin = (() => {
     try {
       await api.deleteUnverifiedAccount(id);
       unverifiedAccounts = unverifiedAccounts.filter((item) => String(item.id) !== String(id));
+      await loadBlockedRegistrationEmails(true);
       utils.refresh();
       utils.toast(account.isBanned
         ? "تم حذف الحساب وبقي البريد محظورًا"
@@ -957,6 +1008,30 @@ window.CourseHub.features.admin = (() => {
     loadUnverifiedAccounts(true);
   }
 
+  function retryBlockedRegistrationEmails() {
+    blockedRegistrationEmailsLoaded = false;
+    blockedRegistrationEmailsError = "";
+    loadBlockedRegistrationEmails(true);
+  }
+
+  async function releaseBlockedRegistrationEmail(email, button) {
+    if (!store.isSystemAdmin()) return;
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    if (!normalizedEmail || !await utils.confirm(`السماح للبريد ${normalizedEmail} بالتسجيل من جديد؟`, {
+      title: "السماح بالتسجيل", confirmText: "السماح بالتسجيل",
+    })) return;
+    utils.setLoading(button, true, "جارٍ السماح...");
+    try {
+      await api.releaseBlockedRegistrationEmail(normalizedEmail);
+      blockedRegistrationEmails = blockedRegistrationEmails.filter((item) => item.email.toLowerCase() !== normalizedEmail);
+      utils.refresh();
+      utils.toast("تم رفع حظر التسجيل عن البريد. يقدر صاحبه يسجل من جديد بالـOTP.", "ok");
+    } catch (error) {
+      utils.toast(error.message || "تعذر رفع حظر التسجيل عن البريد", "err");
+      utils.setLoading(button, false);
+    }
+  }
+
   async function setManagedStudentBan(id, isBanned, button) {
     const student = (store.getState().adminStudents || []).find((item) => String(item.id) === String(id));
     if (!student || !store.isSystemAdmin()) return;
@@ -969,6 +1044,7 @@ window.CourseHub.features.admin = (() => {
     utils.setLoading(button, true, isBanned ? "جارٍ الحظر..." : "جارٍ رفع الحظر...");
     try {
       await api.setStudentBan(id, isBanned, isBanned ? Boolean(student.hasKnownIp) : true);
+      if (!isBanned) await loadBlockedRegistrationEmails(true);
       store.patchState({ adminStudents: (store.getState().adminStudents || []).map((item) => String(item.id) === String(id)
         ? { ...item, isBanned, isIpBanned: isBanned }
         : item) });
@@ -1280,6 +1356,8 @@ window.CourseHub.features.admin = (() => {
       verifyUnverifiedAccount,
       deleteUnverifiedAccount,
       retryUnverifiedAccounts,
+      retryBlockedRegistrationEmails,
+      releaseBlockedRegistrationEmail,
       editResourceMetadata,
       submitResourceMetadata,
       cancelResourceMetadataEdit,

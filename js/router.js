@@ -15,7 +15,7 @@ window.CourseHub.router = (() => {
   let lastRenderedHash = null;
   const pendingPages = new Map();
   const deferredPages = {
-    admin: { src: "js/features/admin.js?v=unverified-otp-recovery-2", ready: () => window.CourseHub.features.admin },
+    admin: { src: "js/features/admin.js?v=blocked-email-release-1", ready: () => window.CourseHub.features.admin },
     leaderboard: { src: "js/leaderboard.js?v=badge-directory-1", ready: () => window.CourseHub.leaderboard },
   };
 

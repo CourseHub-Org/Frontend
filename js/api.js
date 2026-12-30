@@ -595,6 +595,16 @@ window.CourseHub.api = (() => {
     return request(`/api/admin/unverified-accounts/${encodeURIComponent(id)}`, { method: "DELETE" });
   }
 
+  function listBlockedRegistrationEmails() {
+    requireAdminSession();
+    return request("/api/admin/blocked-registration-emails");
+  }
+
+  function releaseBlockedRegistrationEmail(email) {
+    requireAdminSession();
+    return request("/api/admin/blocked-registration-emails/release", { method: "POST", body: { email } });
+  }
+
   function getAdminStudent(id) {
     return request(`/api/admin/students/${encodeURIComponent(id)}`);
   }
@@ -812,6 +822,8 @@ window.CourseHub.api = (() => {
     listUnverifiedAccounts,
     verifyUnverifiedAccount,
     deleteUnverifiedAccount,
+    listBlockedRegistrationEmails,
+    releaseBlockedRegistrationEmail,
     getAdminStudent,
     getPublicProfile,
     getMyUploadQuota,
