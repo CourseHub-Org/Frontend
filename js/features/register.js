@@ -65,7 +65,7 @@ window.CourseHub.features.register = (() => {
   function renderSpecializationField(list, enrollmentYear, selectedId = "") {
     if (currentStudentLevel(enrollmentYear) <= 2) {
       list = list.filter(isGeneralSpecialization);
-      selectedId = list[0]?.id ?? "";
+      if (!list.some((sp) => String(sp.id) === String(selectedId))) selectedId = "";
     }
     return ui.field("التخصص", `<select class="input" id="register-specialization" name="specializationId" required ${list.length === 0 ? "disabled" : ""}>${buildSpecializationOptions(list, selectedId)}</select>
       <div id="register-spec-status" class="text-[11px] mt-1" ${specsError ? "" : "hidden"}>${e(specsError)}</div>`);
