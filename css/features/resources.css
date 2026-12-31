@@ -922,12 +922,6 @@ html[data-theme="dark"] .pdf-preview__viewport { background: #111a27; }
   position: relative;
 }
 
-.web-only-protected.is-shielded #file-preview,
-.web-only-protected.is-shielded .file-preview__frame {
-  filter: blur(18px);
-  transition: filter 0.12s ease;
-}
-
 .file-preview--web-only {
   user-select: none;
   -webkit-user-select: none;
