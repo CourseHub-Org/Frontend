@@ -184,7 +184,7 @@ window.CourseHub.features.register = (() => {
     `;
   }
 
-  function beginGoogleRegistration(idToken, profile) {
+  function beginGoogleRegistration(idToken, profile, rememberMe = false) {
     pendingEmailVerification = "";
     pendingRegistrationPassword = "";
     setVerificationLocation("");
@@ -192,6 +192,7 @@ window.CourseHub.features.register = (() => {
       idToken,
       email: profile?.email || "",
       fullName: profile?.fullName || profile?.name || "",
+      rememberMe: Boolean(rememberMe),
     };
     store.authTab.set("register");
     utils.refresh();
@@ -314,6 +315,7 @@ window.CourseHub.features.register = (() => {
           studentCode: String(formData.studentCode || "").trim(),
           enrollmentYear: Number(formData.enrollmentYear),
           specializationId: registrationSpecializationId(formData),
+          rememberMe: Boolean(googleRegistration.rememberMe),
         });
         googleRegistration = null;
         await window.CourseHub.features.auth.completeGoogleLogin(result, "تم إنشاء الحساب وتسجيل الدخول بحساب Google.");

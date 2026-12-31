@@ -108,13 +108,21 @@ window.CourseHub.features.googleAuth = (() => {
     const closeDialog = activeDialogClose;
     const openedFromDialog = Boolean(closeDialog);
     try {
-      const result = await api.googleSignIn(idToken);
+      const rememberMe = await utils.confirm(
+        "هل تريد البقاء مسجل الدخول لمدة 30 يومًا على هذا الجهاز؟",
+        {
+          title: "تذكرني (Remember Me)",
+          confirmText: "نعم، تذكرني 30 يومًا",
+          cancelText: "لا، الجلسة العادية",
+        }
+      );
+      const result = await api.googleSignIn(idToken, rememberMe);
       if (result?.registrationRequired) {
         if (openedFromDialog) {
           window.CourseHub.features?.auth?.rememberReturnHash?.(location.hash);
           closeDialog?.();
         }
-        window.CourseHub.features.register.actions.beginGoogleRegistration(idToken, result);
+        window.CourseHub.features.register.actions.beginGoogleRegistration(idToken, result, rememberMe);
         if (location.hash !== "#auth") location.hash = "auth";
         return;
       }
