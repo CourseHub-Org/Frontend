@@ -390,14 +390,14 @@ window.CourseHub.features.resources = (() => {
     utils.setLoading(button, true, "جارٍ الرفع...");
     try {
       const result = await api.uploadResource(data);
-      const saved = await window.CourseHub.offline.rememberUpload(file, result, {
-        title: form.title.value.trim(), subject: store.getSubjectName(subjectId)
-      });
       const published = store.isAdmin();
-      utils.toast(saved
-        ? (published ? "تم نشر الملف المرتبط مباشرة واتحفظت نسخة أوفلاين" : "اترسل طلب النشر للمراجعة واتحفظت نسخة أوفلاين")
-        : (published ? "تم نشر الملف المرتبط مباشرة، لكن النسخة الأوفلاين متحفظتش." : "اترسل طلب النشر للمراجعة، لكن النسخة الأوفلاين متحفظتش."), saved ? "ok" : "info");
+      const details = { title: form.title.value.trim(), subject: store.getSubjectName(subjectId) };
+      utils.toast(published ? "تم نشر الملف المرتبط مباشرة" : "اترسل طلب النشر للمراجعة", "ok");
       utils.refresh();
+      // Offline storage is optional and must not hold up the completed upload.
+      void window.CourseHub.offline?.rememberUpload(file, result, details).then(saved => {
+        if (!saved) utils.toast("الملف اترفع، لكن النسخة الأوفلاين متحفظتش.", "info");
+      }).catch(() => utils.toast("الملف اترفع، لكن النسخة الأوفلاين متحفظتش.", "info"));
     } catch (error) { utils.toast(error.message || "تعذر رفع الملف", "err"); }
     finally { utils.setLoading(button, false); }
   }
