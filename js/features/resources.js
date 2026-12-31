@@ -233,7 +233,7 @@ window.CourseHub.features.resources = (() => {
         <section class="card file-viewer-card grid gap-3 ${resource.isWebOnly ? "file-viewer-card--web-only" : ""}" aria-label="معاينة الملف">
           <div class="file-viewer-card__header">
             <h2 class="${headerOpenPreview ? "sr-only" : "text-lg font-bold flex items-center gap-2"}">${icon("picture_as_pdf")} <span>معاينة الملف</span></h2>
-            ${headerOpenPreview ? `<button type="button" class="btn2" data-open-html-preview>${icon("visibility")} فتح المعاينة</button>` : `<button type="button" class="btn2" id="file-preview-toggle" aria-expanded="true" aria-controls="file-preview">${icon("visibility_off")} إخفاء المعاينة</button>`}
+            ${headerOpenPreview ? `<button type="button" class="btn file-preview-open" data-open-html-preview>${icon("visibility")} فتح المعاينة</button>` : `<button type="button" class="btn2" id="file-preview-toggle" aria-expanded="true" aria-controls="file-preview">${icon("visibility_off")} إخفاء المعاينة</button>`}
           </div>
           ${resource.isWebOnly ? `<p class="web-only-notice">الملف للعرض داخل الموقع فقط. تقدر تحفظه أوفلاين للمشاهدة داخل الموقع فقط بدون تنزيل.</p>` : ""}
           <div class="${resource.isWebOnly ? "web-only-preview-frame" : ""}"><div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div></div>

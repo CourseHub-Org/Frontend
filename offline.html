@@ -690,6 +690,16 @@ html[data-theme="dark"] .offline-empty__icon {
   min-width: 0;
 }
 
+.file-preview-overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: .75rem; background: rgb(12 27 54 / 55%); backdrop-filter: blur(3px); }
+.file-preview { display: flex; flex-direction: column; width: min(100%, 960px); height: min(90dvh, 900px); overflow: hidden; border: 1px solid var(--color-outline); border-radius: 1rem; background: var(--color-surface); box-shadow: var(--shadow-card-hover); }
+.file-preview__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; padding: .75rem; border-bottom: 1px solid var(--color-outline); }
+.file-preview__bar .btn2 { padding: .45rem .75rem; border: 1px solid var(--color-outline); border-radius: .65rem; background: var(--color-surface-light); color: var(--color-text); cursor: pointer; }
+.file-preview__frame { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff; }
+@media (max-width: 600px) {
+  .file-preview-overlay { padding: .45rem; }
+  .file-preview { height: calc(100dvh - .9rem); }
+}
+
 .offline-view__html-frame {
   display: block;
   width: 100%;
@@ -1045,14 +1055,14 @@ html[data-theme="dark"] .study-notes__editor h3 { color: #9fc9f3; }
 html[data-theme="dark"] .study-notes__action--copy.is-done { background: #203b31; color: #9be0b3; }
 @keyframes study-notes-in { from { opacity: 0; transform: translateY(.45rem) scale(.985); } to { opacity: 1; transform: none; } }
 @media (max-width: 700px) {
-  .study-notes { right: .8rem; bottom: calc(5.3rem + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 3rem); }
+  .study-notes { left: .8rem; right: auto; bottom: calc(5.3rem + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 1.6rem); align-items: flex-end; }
   .study-notes__launcher { min-height: 2.9rem; padding: .58rem .85rem; font-size: .8rem; }
   .study-notes__panel { width: 100%; max-height: min(70dvh, 38rem); padding: .85rem; }
   .study-notes__editor { min-height: 11rem; }
   .study-notes__toolbar { grid-template-columns: repeat(13, minmax(0, 1fr)); }
 }
 .study-notes.is-keyboard-open .study-notes__panel { gap: .42rem; padding: .6rem; }
-.study-notes.is-keyboard-open { z-index: 1000; display: block; width: 100vw; height: 100dvh; padding: 0; background: var(--color-surface, #fff); }
+.study-notes.is-keyboard-open { z-index: 1000; display: block; left: 0; right: auto; bottom: 0; width: 100vw; height: 100dvh; padding: 0; background: var(--color-surface, #fff); }
 .study-notes.is-keyboard-open .study-notes__launcher,
 .study-notes.is-keyboard-open .study-notes__label,
 .study-notes.is-keyboard-open .study-notes__foot,
@@ -1877,6 +1887,7 @@ window.CourseHub.utils = (() => {
     mimeForFilename,
     blobWithMime,
     fileKind,
+    createPreviewOverlay,
     openPdfPreview,
     openImagePreview,
     openHtmlPreview,
@@ -3325,6 +3336,33 @@ window.CourseHub.pdfPreview = (() => {
     await generalNotesReady;
     const file = await store.get(id);
     if (!file) return;
+    if (/\.html?$/i.test(file.fileName) || /text\/html/i.test(file.contentType || "")) {
+      const html = prepareOfflineHtmlDocument(await file.blob.text(), Boolean(file.isWebOnly));
+      closeView(false);
+      window.CourseHub.utils.createPreviewOverlay(file.title || file.fileName, dialog => {
+        const frame = document.createElement("iframe");
+        frame.className = "file-preview__frame";
+        frame.title = file.title || file.fileName;
+        frame.setAttribute("sandbox", file.isWebOnly ? "allow-scripts allow-forms" : "allow-scripts allow-forms allow-modals allow-popups allow-downloads");
+        frame.setAttribute("referrerpolicy", "no-referrer");
+        frame.srcdoc = html;
+        const reset = document.createElement("button");
+        reset.type = "button";
+        reset.className = "btn2";
+        reset.textContent = "الرجوع لبداية الملف";
+        reset.addEventListener("click", () => { frame.srcdoc = html; });
+        const bar = dialog.querySelector(".file-preview__bar");
+        bar.insertBefore(reset, bar.lastElementChild);
+        dialog.append(frame);
+      }, () => {
+        window.CourseHub.notes?.unmount();
+        showGeneralNotes();
+      });
+      void window.CourseHub.notes?.mount(file.id, file.title);
+      const notes = document.querySelector("body > .study-notes");
+      if (notes) notes.style.zIndex = "70";
+      return;
+    }
     closeView(false);
     activeId = String(file.id);
     view.hidden = false;
@@ -3361,8 +3399,6 @@ window.CourseHub.pdfPreview = (() => {
     }
     actions.append(button("إغلاق المعاينة", "offline-btn offline-btn--secondary", ICONS.close, closeView));
     header.append(info, actions);
-    await window.CourseHub.notes?.mount(file.id, file.title);
-
     const studyTip = document.createElement("p");
     studyTip.className = "study-orientation-tip";
     studyTip.setAttribute("role", "note");
@@ -3371,6 +3407,8 @@ window.CourseHub.pdfPreview = (() => {
     const preview = document.createElement("div");
     preview.className = "offline-view__body";
     view.append(header, studyTip, preview);
+    void window.CourseHub.notes?.mount(file.id, file.title);
+    view.scrollIntoView({ behavior: "instant", block: "start" });
 
     document.querySelectorAll(".offline-card").forEach(card => {
       card.classList.toggle("is-selected", card.dataset.offlineCardId === activeId);
@@ -3385,31 +3423,6 @@ window.CourseHub.pdfPreview = (() => {
       image.alt = file.title;
       if (isWebOnly) image.draggable = false;
       preview.append(image);
-    } else if (/\.html?$/i.test(file.fileName) || /text\/html/i.test(file.contentType || "")) {
-      const frame = document.createElement("iframe");
-      frame.className = "offline-view__html-frame";
-      frame.title = file.title;
-      frame.setAttribute(
-        "sandbox",
-        isWebOnly
-          ? "allow-scripts allow-forms"
-          : "allow-scripts allow-forms allow-modals allow-popups allow-downloads"
-      );
-      frame.setAttribute("referrerpolicy", "no-referrer");
-      const rawHtml = await file.blob.text();
-      const html = prepareOfflineHtmlDocument(rawHtml, isWebOnly);
-      frame.srcdoc = html;
-      const reset = document.createElement("button");
-      reset.type = "button";
-      reset.className = "offline-btn offline-btn--secondary";
-      reset.textContent = "الرجوع لبداية الملف";
-      reset.addEventListener("click", () => { frame.srcdoc = html; });
-      const home = document.createElement("a");
-      home.className = "offline-btn offline-btn--secondary";
-      home.href = "index.html#home";
-      home.textContent = "الصفحة الرئيسية";
-      actions.append(reset, home);
-      preview.append(frame);
     } else {
       const note = document.createElement("p");
       note.className = "offline-card__subject";
@@ -3421,7 +3434,6 @@ window.CourseHub.pdfPreview = (() => {
     if (isWebOnly) {
       cleanupOfflineProtection = applyOfflineWebOnlyProtection(view);
     }
-    view.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   function normalizeSearch(value) {
