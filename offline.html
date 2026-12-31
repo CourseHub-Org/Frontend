@@ -1178,7 +1178,41 @@ html[data-theme="dark"] .app-dialog__button--secondary { border-color: #42536a; 
 @media (prefers-reduced-motion: reduce) {
   .app-dialog::backdrop, .app-dialog__panel, .app-dialog__button { animation: none; transition: none; }
 }
-  </style>
+  /* Web-only offline protection */
+.offline-web-only-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.7rem;
+  border: 1px solid rgba(7, 89, 199, 0.22);
+  background: var(--color-surface-light);
+  color: var(--color-primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.offline-view--web-only .offline-view__body {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.offline-view--web-only .offline-view__body img,
+.offline-view--web-only .offline-view__body iframe,
+.offline-view--web-only .pdf-preview__text-layer {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.offline-view--web-only.is-shielded .offline-view__body > * {
+  filter: blur(18px);
+  transition: filter 0.12s ease;
+}
+@media print {
+  .offline-view--web-only { display: none !important; }
+}
+</style>
 </head>
 <body>
   <header class="offline-header">
@@ -2289,7 +2323,41 @@ window.CourseHub.notes = (() => {
     root.querySelector(".study-notes__action--html").addEventListener("click", () => {
       if (!plainText(editor.innerHTML)) { status.textContent = "اكتب ملاحظاتك الأول"; return; }
       const safeTitle = String(title || "ملف CourseHub").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
-      const html = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ملاحظاتي على ${safeTitle}</title><style>body{max-width:760px;margin:40px auto;padding:0 20px;font:18px/1.9 system-ui,sans-serif;color:#1b2737}h1{font-size:1.35rem;color:#0759c7;border-bottom:1px solid #d5e4f5;padding-bottom:12px}ul,ol{padding-inline-start:2rem}blockquote{margin:1rem 0;padding:.5rem 1rem;border-inline-start:4px solid #0759c7;background:#eef5ff}p,h3,li{unicode-bidi:plaintext}img{display:block;width:min(100%,26rem);max-width:min(100%,26rem);height:auto;max-height:32rem;margin:.75rem auto;border-radius:.7rem;object-fit:contain;object-position:center}</style><h1>ملاحظاتي على: ${safeTitle}</h1>${sanitize(editor.innerHTML)}</html>`;
+      const html = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>ملاحظاتي على ${safeTitle}</title><style>body{max-width:760px;margin:40px auto;padding:0 20px;font:18px/1.9 system-ui,sans-serif;color:#1b2737}h1{font-size:1.35rem;color:#0759c7;border-bottom:1px solid #d5e4f5;padding-bottom:12px}ul,ol{padding-inline-start:2rem}blockquote{margin:1rem 0;padding:.5rem 1rem;border-inline-start:4px solid #0759c7;background:#eef5ff}p,h3,li{unicode-bidi:plaintext}img{display:block;width:min(100%,26rem);max-width:min(100%,26rem);height:auto;max-height:32rem;margin:.75rem auto;border-radius:.7rem;object-fit:contain;object-position:center}/* Web-only offline protection */
+.offline-web-only-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 0.7rem;
+  border: 1px solid rgba(7, 89, 199, 0.22);
+  background: var(--color-surface-light);
+  color: var(--color-primary);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.offline-view--web-only .offline-view__body {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.offline-view--web-only .offline-view__body img,
+.offline-view--web-only .offline-view__body iframe,
+.offline-view--web-only .pdf-preview__text-layer {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.offline-view--web-only.is-shielded .offline-view__body > * {
+  filter: blur(18px);
+  transition: filter 0.12s ease;
+}
+@media print {
+  .offline-view--web-only { display: none !important; }
+}
+</style><h1>ملاحظاتي على: ${safeTitle}</h1>${sanitize(editor.innerHTML)}</html>`;
       const url = URL.createObjectURL(new Blob([html], { type: "text/html;charset=utf-8" }));
       const link = document.createElement("a");
       link.href = url;
@@ -3165,7 +3233,65 @@ window.CourseHub.pdfPreview = (() => {
     return;
   }
 
+  let cleanupOfflineProtection = () => {};
+
+  function applyOfflineWebOnlyProtection(viewEl) {
+    let timer = 0;
+    const setShielded = (on) => viewEl.classList.toggle("is-shielded", Boolean(on));
+    const block = (e) => { e.preventDefault(); e.stopPropagation(); };
+    const onKey = (e) => {
+      const k = String(e.key || "").toLowerCase();
+      const mod = e.ctrlKey || e.metaKey;
+      if (k === "printscreen") {
+        e.preventDefault();
+        setShielded(true);
+        clearTimeout(timer);
+        timer = setTimeout(() => setShielded(false), 2200);
+        try { navigator.clipboard?.writeText?.("").catch(() => {}); } catch (_) {}
+        return;
+      }
+      if ((mod && ["s", "p", "c", "u", "x"].includes(k)) || (mod && e.shiftKey && ["s", "i", "j", "c"].includes(k)) || k === "f12") block(e);
+    };
+    const onBlur = () => setShielded(true);
+    const onFocus = () => setShielded(false);
+    const onVis = () => setShielded(document.hidden);
+    viewEl.addEventListener("contextmenu", block, true);
+    viewEl.addEventListener("copy", block, true);
+    viewEl.addEventListener("cut", block, true);
+    viewEl.addEventListener("dragstart", block, true);
+    window.addEventListener("keydown", onKey, true);
+    window.addEventListener("blur", onBlur);
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      clearTimeout(timer);
+      viewEl.classList.remove("is-shielded");
+      viewEl.removeEventListener("contextmenu", block, true);
+      viewEl.removeEventListener("copy", block, true);
+      viewEl.removeEventListener("cut", block, true);
+      viewEl.removeEventListener("dragstart", block, true);
+      window.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("blur", onBlur);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVis);
+    };
+  }
+
+  function injectOfflineWebOnlyHtmlGuard(html) {
+    const guard = `<style>html,body,body *{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}img,svg,canvas,video{-webkit-user-drag:none!important}body.ch-shielded>*{filter:blur(18px)!important}@media print{html,body{display:none!important;visibility:hidden!important}}</style><script>(function(){var b=function(e){e.preventDefault();e.stopPropagation();};document.addEventListener('contextmenu',b,true);document.addEventListener('copy',b,true);document.addEventListener('cut',b,true);document.addEventListener('dragstart',b,true);document.addEventListener('selectstart',b,true);var t=0;window.addEventListener('blur',function(){document.body&&document.body.classList.add('ch-shielded');});window.addEventListener('focus',function(){document.body&&document.body.classList.remove('ch-shielded');});document.addEventListener('visibilitychange',function(){if(!document.body)return;if(document.hidden)document.body.classList.add('ch-shielded');else document.body.classList.remove('ch-shielded');});document.addEventListener('keydown',function(e){var k=String(e.key||'').toLowerCase(),m=e.ctrlKey||e.metaKey;if(k==='printscreen'){e.preventDefault();document.body&&document.body.classList.add('ch-shielded');clearTimeout(t);t=setTimeout(function(){document.body&&document.body.classList.remove('ch-shielded');},2200);return;}if((m&&['s','p','c','u','x'].indexOf(k)>=0)||(m&&e.shiftKey&&['s','i','j','c'].indexOf(k)>=0)||k==='f12')b(e);},true);})();<\/script>`;
+    const parsed = new DOMParser().parseFromString(html, "text/html");
+    parsed.querySelectorAll("a[download]").forEach(link => link.removeAttribute("download"));
+    const wrap = parsed.createElement("div");
+    wrap.innerHTML = guard;
+    while (wrap.firstChild) parsed.head.prepend(wrap.firstChild);
+    const doctype = parsed.doctype ? new XMLSerializer().serializeToString(parsed.doctype) : "";
+    return doctype + parsed.documentElement.outerHTML;
+  }
+
   function closeView(restoreGeneralNotes = true) {
+    cleanupOfflineProtection();
+    cleanupOfflineProtection = () => {};
+    view.classList.remove("offline-view--web-only");
     window.CourseHub.notes?.unmount();
     window.CourseHub.pdfPreview.dispose();
     if (objectUrl) URL.revokeObjectURL(objectUrl);
@@ -3209,13 +3335,23 @@ window.CourseHub.pdfPreview = (() => {
 
     const actions = document.createElement("div");
     actions.className = "offline-actions";
-    const download = document.createElement("a");
-    download.className = "offline-btn offline-btn--primary";
-    objectUrl = URL.createObjectURL(file.blob);
-    download.href = objectUrl;
-    download.download = file.fileName;
-    download.innerHTML = `${ICONS.download}<span>تحميل نسخة</span>`;
-    actions.append(download, button("إغلاق المعاينة", "offline-btn offline-btn--secondary", ICONS.close, closeView));
+    const isWebOnly = Boolean(file.isWebOnly);
+    view.classList.toggle("offline-view--web-only", isWebOnly);
+    if (isWebOnly) {
+      const badge = document.createElement("span");
+      badge.className = "offline-web-only-badge";
+      badge.textContent = "عرض حصري داخل الموقع";
+      actions.append(badge);
+    } else {
+      const download = document.createElement("a");
+      download.className = "offline-btn offline-btn--primary";
+      objectUrl = URL.createObjectURL(file.blob);
+      download.href = objectUrl;
+      download.download = file.fileName;
+      download.innerHTML = `${ICONS.download}<span>تحميل نسخة</span>`;
+      actions.append(download);
+    }
+    actions.append(button("إغلاق المعاينة", "offline-btn offline-btn--secondary", ICONS.close, closeView));
     header.append(info, actions);
     await window.CourseHub.notes?.mount(file.id, file.title);
 
@@ -3235,17 +3371,25 @@ window.CourseHub.pdfPreview = (() => {
     if (/\.pdf$/i.test(file.fileName)) {
       await window.CourseHub.pdfPreview.mount(preview, file.blob);
     } else if (/\.(jpg|jpeg|png|webp)$/i.test(file.fileName)) {
+      if (!objectUrl) objectUrl = URL.createObjectURL(file.blob);
       const image = document.createElement("img");
       image.src = objectUrl;
       image.alt = file.title;
+      if (isWebOnly) image.draggable = false;
       preview.append(image);
     } else if (/\.html?$/i.test(file.fileName) || /text\/html/i.test(file.contentType || "")) {
       const frame = document.createElement("iframe");
       frame.className = "offline-view__html-frame";
       frame.title = file.title;
-      frame.setAttribute("sandbox", "allow-scripts allow-forms allow-modals allow-popups allow-downloads");
+      frame.setAttribute(
+        "sandbox",
+        isWebOnly
+          ? "allow-scripts allow-forms"
+          : "allow-scripts allow-forms allow-modals allow-popups allow-downloads"
+      );
       frame.setAttribute("referrerpolicy", "no-referrer");
-      const html = await file.blob.text();
+      const rawHtml = await file.blob.text();
+      const html = isWebOnly ? injectOfflineWebOnlyHtmlGuard(rawHtml) : rawHtml;
       frame.srcdoc = html;
       const reset = document.createElement("button");
       reset.type = "button";
@@ -3261,8 +3405,13 @@ window.CourseHub.pdfPreview = (() => {
     } else {
       const note = document.createElement("p");
       note.className = "offline-card__subject";
-      note.textContent = "المعاينة غير متاحة لهذا النوع، تقدر تحمّل النسخة المحفوظة من الزر بالأعلى.";
+      note.textContent = isWebOnly
+        ? "هذا الملف للعرض داخل الموقع فقط."
+        : "المعاينة غير متاحة لهذا النوع، تقدر تحمّل النسخة المحفوظة من الزر بالأعلى.";
       preview.append(note);
+    }
+    if (isWebOnly) {
+      cleanupOfflineProtection = applyOfflineWebOnlyProtection(view);
     }
     view.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -3331,7 +3480,7 @@ window.CourseHub.pdfPreview = (() => {
       meta.className = "offline-card__meta";
       const sizeText = formatSize(file.blob?.size);
       const dateText = file.savedAt ? window.CourseHub.utils.formatDate(file.savedAt) : "";
-      meta.textContent = [sizeText, dateText].filter(Boolean).join(" · ") || "محفوظ على الجهاز";
+      meta.textContent = [sizeText, dateText, file.isWebOnly ? "عرض حصري داخل الموقع" : ""].filter(Boolean).join(" · ") || "محفوظ على الجهاز";
 
       const actions = document.createElement("div");
       actions.className = "offline-card__actions";

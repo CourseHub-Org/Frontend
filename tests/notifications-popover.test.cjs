@@ -3,6 +3,45 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const vm = require("node:vm");
 
+test("long popup messages expand and scroll inside the notification list", async () => {
+  const handlers = {};
+  const detail = { hidden: true, getBoundingClientRect: () => ({ top: 180, bottom: 700 }) };
+  const preview = { hidden: false };
+  const entry = { querySelector: selector => selector === "[data-popup-detail]" ? detail : preview };
+  const expand = {
+    dataset: { popupExpand: "42" }, attributes: { "aria-expanded": "false" },
+    closest: () => entry, addEventListener(type, fn) { this[type] = fn; },
+    getAttribute(key) { return this.attributes[key]; }, setAttribute(key, value) { this.attributes[key] = value; },
+  };
+  const list = {
+    innerHTML: "", scrollTop: 0, getBoundingClientRect: () => ({ top: 100, bottom: 400 }),
+    querySelectorAll: selector => selector === "[data-popup-expand]" ? [expand] : [],
+    querySelector: () => null, addEventListener() {}, append() {},
+  };
+  const control = () => ({ addEventListener() {}, focus() {} });
+  const panel = { style: {}, setAttribute() {}, getBoundingClientRect: () => ({ width: 300 }),
+    querySelector: selector => selector === "[data-popup-list]" ? list : control() };
+  const document = { addEventListener(type, fn) { handlers[type] = fn; }, body: { append() {} },
+    createElement: () => panel };
+  const window = { innerWidth: 800, innerHeight: 600, addEventListener() {}, CourseHub: {
+    features: {}, store: { getCurrentUser: () => ({ id: 1 }), isGuest: () => false },
+    api: { listNotifications: async () => ({ items: [{ id: 42, title: "عنوان", message: "رسالة ".repeat(50) }], totalPages: 1 }) },
+    utils: { escapeHtml: String, icon: String, formatDateTime: () => "date" },
+  } };
+  vm.runInNewContext(fs.readFileSync("js/features/notifications.js", "utf8"), { window, document, Date, Set });
+  const bell = { isConnected: true, setAttribute() {}, getBoundingClientRect: () => ({ right: 400, bottom: 50 }) };
+  handlers.click({ target: { closest: () => bell }, preventDefault() {} });
+  await new Promise(resolve => setImmediate(resolve));
+  assert.match(list.innerHTML, /قراءة المزيد/);
+  expand.click();
+  assert.equal(detail.hidden, false);
+  assert.equal(preview.hidden, true);
+  assert.equal(list.scrollTop, 72);
+  expand.click();
+  assert.equal(detail.hidden, true);
+  assert.equal(expand.getAttribute("aria-expanded"), "false");
+});
+
 test("local notification popover opens, marks read and closes with Escape", async () => {
   const handlers = {};
   const controls = {};

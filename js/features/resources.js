@@ -217,7 +217,7 @@ window.CourseHub.features.resources = (() => {
           </div></div>
           ${resource.description ? `<p class="file-hero-card__description">${e(resource.description)}</p>` : ""}
           <div class="file-hero-card__action-bar"><div class="file-hero-card__primary-actions">
-            ${resource.externalUrl ? `<a class="btn" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Google Drive</a>` : resource.isWebOnly ? `<span class="web-only-badge">${icon("visibility")} عرض حصري داخل الموقع</span>` : `<button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل الملف</button><button class="btn2 offline-save-button" data-offline-id="${e(resource.id)}" aria-pressed="false" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")} حفظ في ملفاتي أوفلاين</button>`}
+            ${resource.externalUrl ? `<a class="btn" href="${e(resource.externalUrl)}" target="_blank" rel="noopener noreferrer">${icon("open_in_new")} فتح Google Drive</a>` : resource.isWebOnly ? `<span class="web-only-badge">${icon("visibility")} عرض حصري داخل الموقع</span><button class="btn2 offline-save-button" data-offline-id="${e(resource.id)}" aria-pressed="false" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")} حفظ في ملفاتي أوفلاين</button>` : `<button class="btn" onclick="App.downloadFilePage('${resource.id}')">${icon("download")} تحميل الملف</button><button class="btn2 offline-save-button" data-offline-id="${e(resource.id)}" aria-pressed="false" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")} حفظ في ملفاتي أوفلاين</button>`}
           </div><div class="file-hero-card__secondary-actions">
             <button type="button" class="btn2" data-resource-id="${e(resource.id)}" data-resource-title="${e(resource.title)}" onclick="CourseHub.reports.open(this.dataset.resourceId,this.dataset.resourceTitle)">${icon("report")} إبلاغ</button>
           </div></div>
@@ -234,7 +234,7 @@ window.CourseHub.features.resources = (() => {
             <h2 class="text-lg font-bold flex items-center gap-2">${icon("picture_as_pdf")} <span>معاينة الملف</span></h2>
             <button type="button" class="btn2" id="file-preview-toggle" aria-expanded="true" aria-controls="file-preview">${icon("visibility_off")} إخفاء المعاينة</button>
           </div>
-          ${resource.isWebOnly ? `<p class="web-only-notice">الملف للعرض داخل الموقع فقط.</p>` : ""}
+          ${resource.isWebOnly ? `<p class="web-only-notice">الملف للعرض داخل الموقع فقط. تقدر تحفظه أوفلاين للمشاهدة داخل الموقع فقط بدون تنزيل.</p>` : ""}
           <div class="${resource.isWebOnly ? "web-only-preview-frame" : ""}"><div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div></div>
         </section>`}
 
@@ -292,16 +292,8 @@ window.CourseHub.features.resources = (() => {
           previewToggle.innerHTML = `${icon(nextOpen ? "visibility_off" : "visibility")} ${nextOpen ? "إخفاء المعاينة" : "عرض المعاينة"}`;
         };
         if (resource.isWebOnly && signedIn) {
-          preview.tabIndex = 0;
-          preview.addEventListener("contextmenu", (event) => event.preventDefault());
-          preview.addEventListener("dragstart", (event) => event.preventDefault());
-          preview.addEventListener("copy", (event) => event.preventDefault());
-          preview.addEventListener("keydown", (event) => {
-            if ((event.ctrlKey || event.metaKey) && ["s", "p", "c", "u"].includes(event.key.toLowerCase())) {
-              event.preventDefault();
-              event.stopPropagation();
-            }
-          });
+          const frameWrap = preview.closest(".web-only-preview-frame") || preview;
+          utils.applyWebOnlyProtection?.(frameWrap);
         }
       }
       if (!signedIn) {
@@ -311,7 +303,27 @@ window.CourseHub.features.resources = (() => {
       const ext = utils.fileExtension(resource.fileName);
       if (["html", "htm"].includes(ext)) {
         if (!resource.isWebOnly) window.CourseHub.offline?.rememberViewed(resource).catch(() => {});
-        preview.innerHTML = `<button class="btn2" onclick="App.openFile('${resource.id}')">فتح المعاينة</button>`;
+        preview.innerHTML = `<button type="button" class="btn2" data-open-html-preview>${icon("visibility")} فتح المعاينة</button>`;
+        preview.querySelector("[data-open-html-preview]")?.addEventListener("click", async (event) => {
+          const btn = event.currentTarget;
+          btn.disabled = true;
+          try {
+            utils.toast("جارٍ تجهيز الملف...", "info");
+            const { blob, filename, contentType } = await api.downloadResource(resource.id, true);
+            const resolvedName = resource.fileName || filename || `resource-${resource.id}.html`;
+            utils.openHtmlPreview(blob, resolvedName, {
+              id: resource.id,
+              title: resource.title,
+              fileName: resolvedName,
+              contentType: resource.contentType || contentType,
+              isWebOnly: Boolean(resource.isWebOnly),
+            });
+          } catch (err) {
+            utils.toast(err?.message || "تعذر فتح معاينة الملف.", "err");
+          } finally {
+            btn.disabled = false;
+          }
+        });
         return;
       }
       try {
@@ -327,6 +339,7 @@ window.CourseHub.features.resources = (() => {
         const element = document.createElement(["jpg", "jpeg", "png", "webp"].includes(ext) ? "img" : "iframe");
         element.src = previewUrl;
         element.title = resource.title;
+        if (resource.isWebOnly) element.draggable = false;
         element.style.cssText = element.tagName === "IMG" ? "max-width:100%;max-height:70vh" : "width:100%;height:70vh;border:0";
         preview.replaceChildren(element);
       } catch (_) { if (preview.isConnected) preview.textContent = "تعذر عرض المعاينة. تقدر تحمّل الملف."; }
@@ -608,7 +621,7 @@ window.CourseHub.features.resources = (() => {
               <h3 class="resource-title font-bold" title="${e(resource.title)}" aria-label="${e(resource.title)}">${e(displayTitle)}</h3>
             </div>
             <div class="resource-card__quick">
-              ${resource.externalUrl || resource.isWebOnly ? "" : `<button type="button" class="resource-icon-button resource-offline-button" data-offline-icon data-offline-id="${e(resource.id)}" data-tooltip="حفظ في ملفاتي أوفلاين" aria-label="حفظ في ملفاتي أوفلاين" aria-pressed="false" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")}</button>`}
+              ${resource.externalUrl ? "" : `<button type="button" class="resource-icon-button resource-offline-button" data-offline-icon data-offline-id="${e(resource.id)}" data-tooltip="حفظ في ملفاتي أوفلاين" aria-label="حفظ في ملفاتي أوفلاين" aria-pressed="false" onclick="CourseHub.offline.save(this.dataset.offlineId, this)">${icon("bookmark_add")}</button>`}
               <div class="resource-like" data-tooltip="لايك · 0">
                 ${isOwner ? `<span class="resource-icon-button resource-like__readonly" aria-hidden="true">${icon("favorite")}</span>` :
                   `<button type="button" class="resource-icon-button card-feedback-like" data-card-like aria-pressed="false" aria-label="لايك">${icon("favorite")}</button>`}
@@ -1042,8 +1055,12 @@ window.CourseHub.features.resources = (() => {
     const listedResource = store.getState().resources.find((item) => String(item.id) === String(id));
     if (download && listedResource?.isWebOnly) return utils.toast("الملف متاح للمعاينة داخل الموقع فقط.", "err");
     if (!download && listedResource?.isWebOnly) {
-      location.hash = `file/${encodeURIComponent(id)}`;
-      return;
+      const targetHash = `#file/${encodeURIComponent(id)}`;
+      const isHtml = ["html", "htm"].includes(utils.fileExtension(listedResource.fileName));
+      if (!isHtml || location.hash !== targetHash) {
+        location.hash = `file/${encodeURIComponent(id)}`;
+        return;
+      }
     }
     try {
       utils.toast("جارٍ تجهيز الملف...", "info");
@@ -1061,6 +1078,7 @@ window.CourseHub.features.resources = (() => {
         contentType: resource?.contentType || contentType,
         id: resource?.id || id,
         title: resource?.title || resolvedName,
+        isWebOnly: Boolean(resource?.isWebOnly),
       };
 
       if (!download) {
