@@ -134,14 +134,14 @@ html[data-theme="dark"] .study-notes__editor h3 { color: #9fc9f3; }
 html[data-theme="dark"] .study-notes__action--copy.is-done { background: #203b31; color: #9be0b3; }
 @keyframes study-notes-in { from { opacity: 0; transform: translateY(.45rem) scale(.985); } to { opacity: 1; transform: none; } }
 @media (max-width: 700px) {
-  .study-notes { right: .8rem; bottom: calc(5.3rem + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 3rem); }
+  .study-notes { left: .8rem; right: auto; bottom: calc(5.3rem + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 1.6rem); align-items: flex-end; }
   .study-notes__launcher { min-height: 2.9rem; padding: .58rem .85rem; font-size: .8rem; }
   .study-notes__panel { width: 100%; max-height: min(70dvh, 38rem); padding: .85rem; }
   .study-notes__editor { min-height: 11rem; }
   .study-notes__toolbar { grid-template-columns: repeat(13, minmax(0, 1fr)); }
 }
 .study-notes.is-keyboard-open .study-notes__panel { gap: .42rem; padding: .6rem; }
-.study-notes.is-keyboard-open { z-index: 1000; display: block; width: 100vw; height: 100dvh; padding: 0; background: var(--color-surface, #fff); }
+.study-notes.is-keyboard-open { z-index: 1000; display: block; left: 0; right: auto; bottom: 0; width: 100vw; height: 100dvh; padding: 0; background: var(--color-surface, #fff); }
 .study-notes.is-keyboard-open .study-notes__launcher,
 .study-notes.is-keyboard-open .study-notes__label,
 .study-notes.is-keyboard-open .study-notes__foot,
