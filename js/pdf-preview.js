@@ -171,8 +171,9 @@ window.CourseHub.pdfPreview = (() => {
           canvas.style.width = `${Math.round(view.width)}px`;
           canvas.style.height = `${Math.round(view.height)}px`;
           canvas.setAttribute("aria-label", `صفحة ${viewer.page}`);
-          viewer.renderTask = page.render({ canvasContext: canvas.getContext("2d"), viewport: view,
+          const renderTask = page.render({ canvasContext: canvas.getContext("2d"), viewport: view,
             transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0] });
+          viewer.renderTask = renderTask;
           const pageContainer = document.createElement("div");
           pageContainer.className = "pdf-preview__page";
           pageContainer.style.width = `${Math.round(view.width)}px`;
@@ -210,17 +211,20 @@ window.CourseHub.pdfPreview = (() => {
             externalLinkTarget: 2,
             externalLinkRel: "noopener noreferrer nofollow",
           };
-          const annotations = await page.getAnnotations({ intent: "display" });
           await Promise.all([
-            viewer.renderTask.promise,
+            renderTask.promise,
             textLayer.render(),
-            annotationLayer.render({ annotations, linkService, renderForms: false }),
+            page.getAnnotations({ intent: "display" }).then(annotations => {
+              if (viewer.closed || revision !== viewer.revision) return;
+              return annotationLayer.render({ annotations, linkService, renderForms: false });
+            }),
           ]);
           if (!viewer.closed && revision === viewer.revision && host.isConnected) {
             viewport.classList.remove("is-loading");
             viewport.replaceChildren(pageContainer);
-            if (reveal && viewport.getBoundingClientRect().top < 0) {
-              viewport.scrollIntoView({ block: "start", inline: "nearest", behavior: "instant" });
+            if (reveal) {
+              const top = viewport.getBoundingClientRect().top;
+              if (top < 0) window.scrollBy({ top: top - 12, behavior: "instant" });
             }
           }
         } catch (error) {
