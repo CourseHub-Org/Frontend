@@ -3,7 +3,7 @@ window.CourseHub.offline = (() => {
   const local = window.CourseHubOfflineStore;
   let savedCount = 0;
   let updateSequence = 0;
-  async function prepare() {
+  async function prepareWorker() {
     if (!("serviceWorker" in navigator) || !("indexedDB" in window)) {
       throw new Error("الحفظ أوفلاين مش متاح في المتصفح ده.");
     }
@@ -19,6 +19,19 @@ window.CourseHub.offline = (() => {
       worker.addEventListener("statechange", check);
       check();
     });
+  }
+  async function prepare() {
+    let timeout;
+    try {
+      await Promise.race([
+        prepareWorker(),
+        new Promise((_, reject) => {
+          timeout = setTimeout(() => reject(new Error("تأخر تجهيز وضع الأوفلاين.")), 10000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timeout);
+    }
   }
   async function save(id, button) {
     const { utils, api } = window.CourseHub;
