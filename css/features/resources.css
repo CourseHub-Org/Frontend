@@ -878,6 +878,9 @@ html[data-theme="dark"] .pdf-preview__viewport { background: #111a27; }
 }
 .file-preview-open { min-height: 2.6rem; border-radius: .75rem; font-weight: 750; }
 .file-preview-open .i { font-size: 1.15rem; }
+@media (max-width: 700px) {
+  .file-viewer-card__header--center-preview { justify-content: center; }
+}
 
 .file-viewer-card #file-preview[hidden] {
   display: none;

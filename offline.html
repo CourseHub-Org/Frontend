@@ -923,9 +923,11 @@ html[data-theme="dark"] .offline-note-card { box-shadow: 0 3px 12px rgba(0, 0, 0
   --notes-accent: #315f99;
   position: fixed;
   z-index: 28;
-  width: min(25rem, calc(100vw - 2rem));
-  right: 1.25rem;
-  bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  width: auto;
+  left: 0;
+  right: auto;
+  top: 38%;
+  bottom: auto;
   display: flex;
   flex-direction: column-reverse;
   align-items: flex-start;
@@ -935,13 +937,15 @@ html[data-theme="dark"] .offline-note-card { box-shadow: 0 3px 12px rgba(0, 0, 0
 }
 .study-notes__launcher {
   display: inline-flex;
-  min-height: 3.15rem;
+  min-height: 8rem;
+  width: 2.8rem;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: .5rem;
-  padding: .65rem 1rem;
+  padding: .65rem .4rem;
   border: 1px solid color-mix(in srgb, var(--notes-accent) 72%, white);
-  border-radius: 999px;
+  border-radius: 0 .85rem .85rem 0;
   background: var(--notes-accent);
   color: #fff;
   font: inherit;
@@ -953,6 +957,8 @@ html[data-theme="dark"] .offline-note-card { box-shadow: 0 3px 12px rgba(0, 0, 0
 }
 .study-notes__launcher:hover { transform: translateY(-2px); background: #064da9; box-shadow: 0 11px 25px color-mix(in srgb, var(--notes-accent) 30%, transparent); }
 .study-notes__launcher .i { font-size: 1.35rem; }
+.study-notes__launcher { touch-action: none; }
+.study-notes__launcher-label { writing-mode: vertical-rl; transform: rotate(180deg); }
 .study-notes .i { position: relative; font-family: inherit; font-size: 0 !important; font-style: normal; font-weight: 800; line-height: 1; }
 .study-notes .i::before { display: inline-block; font-size: 1.15rem; }
 .study-notes__launcher .i::before { content: "✎"; font-size: 1.45rem; }
@@ -971,6 +977,9 @@ html[data-theme="dark"] .offline-note-card { box-shadow: 0 3px 12px rgba(0, 0, 0
 .study-notes__close:focus-visible,
 .study-notes__action:focus-visible { outline: 3px solid color-mix(in srgb, var(--notes-accent) 38%, white); outline-offset: 2px; }
 .study-notes__panel {
+  position: fixed;
+  left: 3.2rem;
+  top: 12dvh;
   display: grid;
   width: min(25rem, calc(100vw - 2rem));
   max-height: min(75vh, 42rem);
@@ -1024,7 +1033,7 @@ html[data-theme="dark"] .offline-note-card { box-shadow: 0 3px 12px rgba(0, 0, 0
 .study-notes__action--copy.is-done { color: #317653; background: #edf8f1; }
 .study-notes__action--clear { color: #a54650; }
 .study-notes__action--html { color: #527747; }
-.study-notes__launcher { border-radius: 1.1rem; cursor: grab; touch-action: none; }
+.study-notes__launcher { border-radius: 0 .85rem .85rem 0; cursor: pointer; touch-action: none; }
 .study-notes__launcher:active, .study-notes__head { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .study-notes__head:active { cursor: grabbing; }
 .study-notes__toolbar { display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 0; overflow: visible; }
@@ -1055,20 +1064,19 @@ html[data-theme="dark"] .study-notes__editor h3 { color: #9fc9f3; }
 html[data-theme="dark"] .study-notes__action--copy.is-done { background: #203b31; color: #9be0b3; }
 @keyframes study-notes-in { from { opacity: 0; transform: translateY(.45rem) scale(.985); } to { opacity: 1; transform: none; } }
 @media (max-width: 700px) {
-  .study-notes { left: .8rem; right: auto; bottom: calc(5.3rem + env(safe-area-inset-bottom, 0px)); width: calc(100vw - 1.6rem); align-items: flex-end; }
-  .study-notes__launcher { min-height: 2.9rem; padding: .58rem .85rem; font-size: .8rem; }
-  .study-notes__panel { width: 100%; max-height: min(70dvh, 38rem); padding: .85rem; }
+  .study-notes__launcher { min-height: 7.5rem; font-size: .8rem; }
+  .study-notes__panel { left: .5rem; width: calc(100vw - 1rem); max-height: min(76dvh, 38rem); padding: .85rem; }
   .study-notes__editor { min-height: 11rem; }
   .study-notes__toolbar { grid-template-columns: repeat(13, minmax(0, 1fr)); }
 }
 .study-notes.is-keyboard-open .study-notes__panel { gap: .42rem; padding: .6rem; }
-.study-notes.is-keyboard-open { z-index: 1000; display: block; left: 0; right: auto; bottom: 0; width: 100vw; height: 100dvh; padding: 0; background: var(--color-surface, #fff); }
+.study-notes.is-keyboard-open { z-index: 1000; display: block; top: 0; left: 0; right: auto; bottom: 0; width: 100vw; height: 100dvh; padding: 0; background: var(--color-surface, #fff); }
 .study-notes.is-keyboard-open .study-notes__launcher,
 .study-notes.is-keyboard-open .study-notes__label,
 .study-notes.is-keyboard-open .study-notes__foot,
 .study-notes.is-keyboard-open .study-notes__actions { display: none; }
 .study-notes.is-keyboard-open .study-notes__panel,
-.study-notes.is-keyboard-open .study-notes__panel[hidden] { display: flex; width: 100%; height: 100%; max-height: none !important; flex-direction: column; gap: .55rem; overflow: hidden; padding: .65rem max(.75rem, env(safe-area-inset-right, 0px)) calc(.65rem + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 0; background: var(--color-surface, #fff); box-shadow: none; animation: none; }
+.study-notes.is-keyboard-open .study-notes__panel[hidden] { display: flex; position: static; width: 100%; height: 100%; max-height: none !important; flex-direction: column; gap: .55rem; overflow: hidden; padding: .65rem max(.75rem, env(safe-area-inset-right, 0px)) calc(.65rem + env(safe-area-inset-bottom, 0px)); border: 0; border-radius: 0; background: var(--color-surface, #fff); box-shadow: none; animation: none; }
 .study-notes.is-keyboard-open .study-notes__head { flex: 0 0 auto; }
 .study-notes.is-keyboard-open .study-notes__toolbar { flex: 0 0 auto; }
 .study-notes.is-keyboard-open .study-notes__editor { min-height: 0; max-height: none; flex: 1 1 auto; resize: none; border-radius: .65rem; }
@@ -2285,7 +2293,26 @@ window.CourseHub.notes = (() => {
       placePanel(drag.left + event.clientX - drag.x, drag.top + event.clientY - drag.y);
     }
     function endDrag() { drag = null; }
-    launcher.addEventListener("click", () => setOpen(panel.hidden));
+    let tabGesture = null;
+    let tabDragged = false;
+    launcher.addEventListener("pointerdown", event => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      tabDragged = false;
+      tabGesture = { x: event.clientX, y: event.clientY, id: event.pointerId };
+      launcher.setPointerCapture?.(event.pointerId);
+    });
+    launcher.addEventListener("pointerup", event => {
+      if (!tabGesture || tabGesture.id !== event.pointerId) return;
+      tabDragged = Math.hypot(event.clientX - tabGesture.x, event.clientY - tabGesture.y) >= 24;
+      tabGesture = null;
+      if (tabDragged) setOpen(true);
+    });
+    launcher.addEventListener("pointercancel", () => { tabGesture = null; tabDragged = false; });
+    launcher.addEventListener("click", event => {
+      if (tabDragged && event.detail !== 0) { tabDragged = false; return; }
+      tabDragged = false;
+      setOpen(panel.hidden);
+    });
     root.querySelector(".study-notes__head").addEventListener("pointerdown", startDrag);
     window.addEventListener("pointermove", moveDrag);
     window.addEventListener("pointerup", endDrag);
