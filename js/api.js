@@ -56,6 +56,24 @@ window.CourseHub.api = (() => {
     return accessToken;
   }
 
+  function hasRememberedSession() {
+    try {
+      return localStorage.getItem(window.CourseHub.config.REMEMBER_ME_KEY || "coursehub_remember_me") === "1";
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function setRememberedSession(remember) {
+    try {
+      const key = window.CourseHub.config.REMEMBER_ME_KEY || "coursehub_remember_me";
+      if (remember) localStorage.setItem(key, "1");
+      else localStorage.removeItem(key);
+    } catch (_) {
+      /* Storage may be unavailable. */
+    }
+  }
+
   function setAccessToken(token) {
     accessToken = token || null;
     if (accessToken) sessionExpiryHandled = false;
@@ -70,6 +88,7 @@ window.CourseHub.api = (() => {
 
   function handleExpiredSession() {
     setAccessToken(null);
+    setRememberedSession(false);
     if (sessionExpiryHandled) return;
     sessionExpiryHandled = true;
     window.CourseHub.store?.setGuestMode(false);
@@ -383,13 +402,17 @@ window.CourseHub.api = (() => {
 
   /** POST /api/auth/login */
   async function login(data) {
+    const rememberMe = Boolean(data?.rememberMe);
     const result = await request("/api/auth/login", {
       method: "POST",
-      body: data,
+      body: { ...data, rememberMe },
       omitAuth: true,
       retry: false,
     });
-    if (result?.accessToken) setAccessToken(result.accessToken);
+    if (result?.accessToken) {
+      setAccessToken(result.accessToken);
+      setRememberedSession(rememberMe);
+    }
     return result;
   }
 
@@ -408,6 +431,7 @@ window.CourseHub.api = (() => {
       .catch((error) => {
         if (isExpiredRefreshError(error)) {
           setAccessToken(null);
+          setRememberedSession(false);
           const expired = new Error("انتهت الجلسة. سجّل الدخول مرة أخرى للمتابعة.");
           expired.status = 401;
           expired.code = "session_expired";
@@ -429,6 +453,7 @@ window.CourseHub.api = (() => {
       }
     } finally {
       setAccessToken(null);
+      setRememberedSession(false);
     }
   }
 
@@ -789,6 +814,8 @@ window.CourseHub.api = (() => {
     setBaseUrl,
     getAccessToken,
     setAccessToken,
+    hasRememberedSession,
+    setRememberedSession,
     request,
     // health
     health,

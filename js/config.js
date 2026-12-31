@@ -20,6 +20,7 @@ window.CourseHub.config = {
   // ----- Backend -----
   API_BASE_URL: String(window.CH_API_BASE_URL ?? "https://coursehub-app.runasp.net").replace(/\/+$/, ""),
   TOKEN_KEY: "coursehub_access_token",
+  REMEMBER_ME_KEY: "coursehub_remember_me",
 
   // ----- Static UI options (aligned with backend schemas) -----
   YEARS: ["Year 1", "Year 2", "Year 3", "Year 4"],
