@@ -384,7 +384,26 @@ window.CourseHub.notes = (() => {
       placePanel(drag.left + event.clientX - drag.x, drag.top + event.clientY - drag.y);
     }
     function endDrag() { drag = null; }
-    launcher.addEventListener("click", () => setOpen(panel.hidden));
+    let tabGesture = null;
+    let tabDragged = false;
+    launcher.addEventListener("pointerdown", event => {
+      if (event.pointerType === "mouse" && event.button !== 0) return;
+      tabDragged = false;
+      tabGesture = { x: event.clientX, y: event.clientY, id: event.pointerId };
+      launcher.setPointerCapture?.(event.pointerId);
+    });
+    launcher.addEventListener("pointerup", event => {
+      if (!tabGesture || tabGesture.id !== event.pointerId) return;
+      tabDragged = Math.hypot(event.clientX - tabGesture.x, event.clientY - tabGesture.y) >= 24;
+      tabGesture = null;
+      if (tabDragged) setOpen(true);
+    });
+    launcher.addEventListener("pointercancel", () => { tabGesture = null; tabDragged = false; });
+    launcher.addEventListener("click", event => {
+      if (tabDragged && event.detail !== 0) { tabDragged = false; return; }
+      tabDragged = false;
+      setOpen(panel.hidden);
+    });
     root.querySelector(".study-notes__head").addEventListener("pointerdown", startDrag);
     window.addEventListener("pointermove", moveDrag);
     window.addEventListener("pointerup", endDrag);

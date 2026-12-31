@@ -231,9 +231,9 @@ window.CourseHub.features.resources = (() => {
 
         ${resource.externalUrl ? "" : `
         <section class="card file-viewer-card grid gap-3 ${resource.isWebOnly ? "file-viewer-card--web-only" : ""}" aria-label="معاينة الملف">
-          <div class="file-viewer-card__header">
+          <div class="file-viewer-card__header ${resource.isWebOnly && headerOpenPreview ? "file-viewer-card__header--center-preview" : ""}">
             <h2 class="${headerOpenPreview ? "sr-only" : "text-lg font-bold flex items-center gap-2"}">${icon("picture_as_pdf")} <span>معاينة الملف</span></h2>
-            ${headerOpenPreview ? `<button type="button" class="btn file-preview-open" data-open-html-preview>${icon("visibility")} فتح المعاينة</button>` : `<button type="button" class="btn2" id="file-preview-toggle" aria-expanded="true" aria-controls="file-preview">${icon("visibility_off")} إخفاء المعاينة</button>`}
+            ${headerOpenPreview ? `<button type="button" class="btn file-preview-open" data-open-html-preview>${icon("visibility")} فتح المعاينة</button>` : `<button type="button" class="btn file-preview-open" id="file-preview-toggle" aria-expanded="true" aria-controls="file-preview">${icon("visibility_off")} إخفاء المعاينة</button>`}
           </div>
           ${resource.isWebOnly ? `<p class="web-only-notice">الملف للعرض داخل الموقع فقط. تقدر تحفظه أوفلاين للمشاهدة داخل الموقع فقط بدون تنزيل.</p>` : ""}
           <div class="${resource.isWebOnly ? "web-only-preview-frame" : ""}"><div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div></div>
@@ -291,7 +291,7 @@ window.CourseHub.features.resources = (() => {
           const nextOpen = preview.hidden;
           preview.hidden = !nextOpen;
           previewToggle.setAttribute("aria-expanded", String(nextOpen));
-          previewToggle.innerHTML = `${icon(nextOpen ? "visibility_off" : "visibility")} ${nextOpen ? "إخفاء المعاينة" : "عرض المعاينة"}`;
+          previewToggle.innerHTML = `${icon(nextOpen ? "visibility_off" : "visibility")} ${nextOpen ? "إخفاء المعاينة" : "فتح المعاينة"}`;
         };
         if (resource.isWebOnly && signedIn) {
           const frameWrap = preview.closest(".web-only-preview-frame") || preview;
