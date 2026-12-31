@@ -1205,10 +1205,6 @@ html[data-theme="dark"] .app-dialog__button--secondary { border-color: #42536a; 
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.offline-view--web-only.is-shielded .offline-view__body > * {
-  filter: blur(18px);
-  transition: filter 0.12s ease;
-}
 @media print {
   .offline-view--web-only { display: none !important; }
 }
@@ -2350,10 +2346,6 @@ window.CourseHub.notes = (() => {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-.offline-view--web-only.is-shielded .offline-view__body > * {
-  filter: blur(18px);
-  transition: filter 0.12s ease;
-}
 @media print {
   .offline-view--web-only { display: none !important; }
 }
@@ -3236,54 +3228,66 @@ window.CourseHub.pdfPreview = (() => {
   let cleanupOfflineProtection = () => {};
 
   function applyOfflineWebOnlyProtection(viewEl) {
-    let timer = 0;
-    const setShielded = (on) => viewEl.classList.toggle("is-shielded", Boolean(on));
-    const block = (e) => { e.preventDefault(); e.stopPropagation(); };
+    const block = (e) => {
+      if (e.target?.closest?.("input, textarea, select, [contenteditable]")) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
     const onKey = (e) => {
       const k = String(e.key || "").toLowerCase();
       const mod = e.ctrlKey || e.metaKey;
-      if (k === "printscreen") {
-        e.preventDefault();
-        setShielded(true);
-        clearTimeout(timer);
-        timer = setTimeout(() => setShielded(false), 2200);
-        try { navigator.clipboard?.writeText?.("").catch(() => {}); } catch (_) {}
-        return;
-      }
-      if ((mod && ["s", "p", "c", "u", "x"].includes(k)) || (mod && e.shiftKey && ["s", "i", "j", "c"].includes(k)) || k === "f12") block(e);
+      if (mod && (k === "s" || k === "p")) block(e);
     };
-    const onBlur = () => setShielded(true);
-    const onFocus = () => setShielded(false);
-    const onVis = () => setShielded(document.hidden);
     viewEl.addEventListener("contextmenu", block, true);
-    viewEl.addEventListener("copy", block, true);
-    viewEl.addEventListener("cut", block, true);
     viewEl.addEventListener("dragstart", block, true);
     window.addEventListener("keydown", onKey, true);
-    window.addEventListener("blur", onBlur);
-    window.addEventListener("focus", onFocus);
-    document.addEventListener("visibilitychange", onVis);
     return () => {
-      clearTimeout(timer);
-      viewEl.classList.remove("is-shielded");
       viewEl.removeEventListener("contextmenu", block, true);
-      viewEl.removeEventListener("copy", block, true);
-      viewEl.removeEventListener("cut", block, true);
       viewEl.removeEventListener("dragstart", block, true);
       window.removeEventListener("keydown", onKey, true);
-      window.removeEventListener("blur", onBlur);
-      window.removeEventListener("focus", onFocus);
-      document.removeEventListener("visibilitychange", onVis);
     };
   }
 
-  function injectOfflineWebOnlyHtmlGuard(html) {
-    const guard = `<style>html,body,body *{user-select:none!important;-webkit-user-select:none!important;-webkit-touch-callout:none!important}img,svg,canvas,video{-webkit-user-drag:none!important}body.ch-shielded>*{filter:blur(18px)!important}@media print{html,body{display:none!important;visibility:hidden!important}}</style><script>(function(){var b=function(e){e.preventDefault();e.stopPropagation();};document.addEventListener('contextmenu',b,true);document.addEventListener('copy',b,true);document.addEventListener('cut',b,true);document.addEventListener('dragstart',b,true);document.addEventListener('selectstart',b,true);var t=0;window.addEventListener('blur',function(){document.body&&document.body.classList.add('ch-shielded');});window.addEventListener('focus',function(){document.body&&document.body.classList.remove('ch-shielded');});document.addEventListener('visibilitychange',function(){if(!document.body)return;if(document.hidden)document.body.classList.add('ch-shielded');else document.body.classList.remove('ch-shielded');});document.addEventListener('keydown',function(e){var k=String(e.key||'').toLowerCase(),m=e.ctrlKey||e.metaKey;if(k==='printscreen'){e.preventDefault();document.body&&document.body.classList.add('ch-shielded');clearTimeout(t);t=setTimeout(function(){document.body&&document.body.classList.remove('ch-shielded');},2200);return;}if((m&&['s','p','c','u','x'].indexOf(k)>=0)||(m&&e.shiftKey&&['s','i','j','c'].indexOf(k)>=0)||k==='f12')b(e);},true);})();<\/script>`;
+  function offlinePreviewAnchorNavigation() {
+    function handleLink(event) {
+      const link = event.target?.closest?.("a[href], area[href]");
+      if (!link) return;
+      event.preventDefault();
+      const href = (link.getAttribute("href") || "").trim();
+      const hash = href.startsWith("#") ? href : href.startsWith("about:srcdoc#") ? href.slice("about:srcdoc".length) : "";
+      if (hash.length <= 1 || event.type === "auxclick") return;
+      let fragment = hash.slice(1);
+      try { fragment = decodeURIComponent(fragment); } catch (_) { return; }
+      const target = document.getElementById(fragment) || document.getElementsByName(fragment)[0];
+      target?.scrollIntoView();
+    }
+    document.addEventListener("click", handleLink, true);
+    document.addEventListener("auxclick", handleLink, true);
+  }
+
+  function prepareOfflineHtmlDocument(html, isWebOnly = false) {
     const parsed = new DOMParser().parseFromString(html, "text/html");
-    parsed.querySelectorAll("a[download]").forEach(link => link.removeAttribute("download"));
-    const wrap = parsed.createElement("div");
-    wrap.innerHTML = guard;
-    while (wrap.firstChild) parsed.head.prepend(wrap.firstChild);
+    parsed.querySelectorAll("a[href], area[href]").forEach(link => {
+      const href = (link.getAttribute("href") || "").trim();
+      if (isWebOnly && link.hasAttribute("download")) link.removeAttribute("download");
+      if (!href.startsWith("#") || href.length === 1) return;
+      let id = href.slice(1);
+      try { id = decodeURIComponent(id); } catch (_) { return; }
+      if (!parsed.getElementById(id) && !parsed.getElementsByName(id).length) return;
+      link.setAttribute("href", `about:srcdoc#${encodeURIComponent(id)}`);
+      link.removeAttribute("target");
+      link.removeAttribute("download");
+    });
+    if (isWebOnly) {
+      parsed.querySelectorAll("a[download]").forEach(link => link.removeAttribute("download"));
+      const guard = `<style>img,svg,canvas,video{-webkit-user-drag:none!important}@media print{html,body{display:none!important;visibility:hidden!important}}</style><script>(function(){var isEd=function(el){return el&&el.closest&&el.closest('input,textarea,select,[contenteditable]');};var b=function(e){if(isEd(e.target))return;e.preventDefault();e.stopPropagation();};document.addEventListener('contextmenu',b,true);document.addEventListener('dragstart',b,true);document.addEventListener('keydown',function(e){var k=String(e.key||'').toLowerCase(),m=e.ctrlKey||e.metaKey;if(m&&(k==='s'||k==='p'))b(e);},true);})();<\/script>`;
+      const wrap = parsed.createElement("div");
+      wrap.innerHTML = guard;
+      while (wrap.firstChild) parsed.head.prepend(wrap.firstChild);
+    }
+    const anchorScript = parsed.createElement("script");
+    anchorScript.textContent = `(${offlinePreviewAnchorNavigation.toString()})();`;
+    parsed.head.prepend(anchorScript);
     const doctype = parsed.doctype ? new XMLSerializer().serializeToString(parsed.doctype) : "";
     return doctype + parsed.documentElement.outerHTML;
   }
@@ -3389,7 +3393,7 @@ window.CourseHub.pdfPreview = (() => {
       );
       frame.setAttribute("referrerpolicy", "no-referrer");
       const rawHtml = await file.blob.text();
-      const html = isWebOnly ? injectOfflineWebOnlyHtmlGuard(rawHtml) : rawHtml;
+      const html = prepareOfflineHtmlDocument(rawHtml, isWebOnly);
       frame.srcdoc = html;
       const reset = document.createElement("button");
       reset.type = "button";

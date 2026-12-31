@@ -193,6 +193,7 @@ window.CourseHub.features.resources = (() => {
       if (!resource) throw new Error("الملف غير موجود.");
       const signedIn = Boolean(store.getCurrentUser()?.id && !store.isGuest());
       const isRelated = resource.parentResourceId != null || mode === "related";
+      const headerOpenPreview = !signedIn || ["html", "htm"].includes(utils.fileExtension(resource.fileName));
       const related = isRelated || !signedIn ? [] : await api.listRelatedFiles(id);
       if (sequence !== fileSequence || !host.isConnected) return;
       const files = Array.isArray(related) ? related : [];
@@ -231,8 +232,8 @@ window.CourseHub.features.resources = (() => {
         ${resource.externalUrl ? "" : `
         <section class="card file-viewer-card grid gap-3 ${resource.isWebOnly ? "file-viewer-card--web-only" : ""}" aria-label="معاينة الملف">
           <div class="file-viewer-card__header">
-            <h2 class="text-lg font-bold flex items-center gap-2">${icon("picture_as_pdf")} <span>معاينة الملف</span></h2>
-            <button type="button" class="btn2" id="file-preview-toggle" aria-expanded="true" aria-controls="file-preview">${icon("visibility_off")} إخفاء المعاينة</button>
+            <h2 class="${headerOpenPreview ? "sr-only" : "text-lg font-bold flex items-center gap-2"}">${icon("picture_as_pdf")} <span>معاينة الملف</span></h2>
+            ${headerOpenPreview ? `<button type="button" class="btn2" data-open-html-preview>${icon("visibility")} فتح المعاينة</button>` : `<button type="button" class="btn2" id="file-preview-toggle" aria-expanded="true" aria-controls="file-preview">${icon("visibility_off")} إخفاء المعاينة</button>`}
           </div>
           ${resource.isWebOnly ? `<p class="web-only-notice">الملف للعرض داخل الموقع فقط. تقدر تحفظه أوفلاين للمشاهدة داخل الموقع فقط بدون تنزيل.</p>` : ""}
           <div class="${resource.isWebOnly ? "web-only-preview-frame" : ""}"><div id="file-preview" class="text-mu">جارٍ تجهيز المعاينة...</div></div>
@@ -283,6 +284,7 @@ window.CourseHub.features.resources = (() => {
       window.CourseHub.notes?.mount(resource.id, resource.title);
       if (resource.externalUrl) return;
       const preview = document.getElementById("file-preview");
+      const openPreviewButton = host.querySelector("[data-open-html-preview]");
       const previewToggle = document.getElementById("file-preview-toggle");
       if (preview && previewToggle) {
         previewToggle.onclick = () => {
@@ -297,14 +299,15 @@ window.CourseHub.features.resources = (() => {
         }
       }
       if (!signedIn) {
-        preview.innerHTML = `<button class="btn2" onclick="App.openFile('${resource.id}')">${icon("visibility")} فتح المعاينة</button>`;
+        preview.hidden = true;
+        openPreviewButton?.addEventListener("click", () => App.openFile(resource.id));
         return;
       }
       const ext = utils.fileExtension(resource.fileName);
       if (["html", "htm"].includes(ext)) {
         if (!resource.isWebOnly) window.CourseHub.offline?.rememberViewed(resource).catch(() => {});
-        preview.innerHTML = `<button type="button" class="btn2" data-open-html-preview>${icon("visibility")} فتح المعاينة</button>`;
-        preview.querySelector("[data-open-html-preview]")?.addEventListener("click", async (event) => {
+        preview.hidden = true;
+        openPreviewButton?.addEventListener("click", async (event) => {
           const btn = event.currentTarget;
           btn.disabled = true;
           try {

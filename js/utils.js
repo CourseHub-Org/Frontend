@@ -305,60 +305,28 @@ window.CourseHub.utils = (() => {
     if (!container) return () => {};
     container.classList.add("web-only-protected");
 
-    let blurTimer = 0;
-    const setShielded = (active) => container.classList.toggle("is-shielded", Boolean(active));
-    const shieldBriefly = (ms = 1800) => {
-      setShielded(true);
-      clearTimeout(blurTimer);
-      blurTimer = setTimeout(() => setShielded(false), ms);
-    };
-
     const blockEvent = (event) => {
+      if (event.target?.closest?.("input, textarea, select, [contenteditable]")) return;
       event.preventDefault();
       event.stopPropagation();
     };
     const handleKeydown = (event) => {
       const key = String(event.key || "").toLowerCase();
       const ctrlOrMeta = event.ctrlKey || event.metaKey;
-      const blockedCombo =
-        (ctrlOrMeta && ["s", "p", "c", "u", "x"].includes(key)) ||
-        (ctrlOrMeta && event.shiftKey && ["s", "i", "j", "c"].includes(key)) ||
-        key === "f12";
-      if (key === "printscreen") {
-        event.preventDefault();
-        shieldBriefly(2200);
-        try { navigator.clipboard?.writeText?.("").catch(() => {}); } catch (_) {}
-        return;
-      }
-      if (blockedCombo) {
+      if (ctrlOrMeta && (key === "s" || key === "p")) {
         event.preventDefault();
         event.stopPropagation();
       }
     };
-    const handleWindowBlur = () => setShielded(true);
-    const handleWindowFocus = () => setShielded(false);
-    const handleVisibility = () => setShielded(document.hidden);
 
     container.addEventListener("contextmenu", blockEvent, true);
-    container.addEventListener("copy", blockEvent, true);
-    container.addEventListener("cut", blockEvent, true);
     container.addEventListener("dragstart", blockEvent, true);
     window.addEventListener("keydown", handleKeydown, true);
-    window.addEventListener("blur", handleWindowBlur);
-    window.addEventListener("focus", handleWindowFocus);
-    document.addEventListener("visibilitychange", handleVisibility);
 
     return () => {
-      clearTimeout(blurTimer);
-      container.classList.remove("is-shielded");
       container.removeEventListener("contextmenu", blockEvent, true);
-      container.removeEventListener("copy", blockEvent, true);
-      container.removeEventListener("cut", blockEvent, true);
       container.removeEventListener("dragstart", blockEvent, true);
       window.removeEventListener("keydown", handleKeydown, true);
-      window.removeEventListener("blur", handleWindowBlur);
-      window.removeEventListener("focus", handleWindowFocus);
-      document.removeEventListener("visibilitychange", handleVisibility);
     };
   }
 
@@ -366,44 +334,24 @@ window.CourseHub.utils = (() => {
     return `(() => {
       const style = document.createElement("style");
       style.textContent = \`
-        html, body, body * {
-          user-select: none !important;
-          -webkit-user-select: none !important;
-          -webkit-touch-callout: none !important;
-        }
         img, svg, canvas, video { -webkit-user-drag: none !important; }
-        body.ch-shielded > * { filter: blur(18px) !important; }
         @media print {
           html, body { display: none !important; visibility: hidden !important; }
         }
       \`;
       document.head.appendChild(style);
-      const block = (e) => { e.preventDefault(); e.stopPropagation(); };
-      document.addEventListener("contextmenu", block, true);
-      document.addEventListener("copy", block, true);
-      document.addEventListener("cut", block, true);
-      document.addEventListener("dragstart", block, true);
-      document.addEventListener("selectstart", block, true);
-      let t = 0;
-      const shield = (ms) => {
-        if (!document.body) return;
-        document.body.classList.add("ch-shielded");
-        clearTimeout(t);
-        if (ms) t = setTimeout(() => document.body?.classList.remove("ch-shielded"), ms);
+      const isEditable = (el) => el && el.closest && el.closest("input, textarea, select, [contenteditable]");
+      const block = (e) => {
+        if (isEditable(e.target)) return;
+        e.preventDefault();
+        e.stopPropagation();
       };
-      window.addEventListener("blur", () => shield(0));
-      window.addEventListener("focus", () => document.body?.classList.remove("ch-shielded"));
-      document.addEventListener("visibilitychange", () => {
-        if (document.hidden) shield(0);
-        else document.body?.classList.remove("ch-shielded");
-      });
+      document.addEventListener("contextmenu", block, true);
+      document.addEventListener("dragstart", block, true);
       document.addEventListener("keydown", (e) => {
         const k = String(e.key || "").toLowerCase();
         const mod = e.ctrlKey || e.metaKey;
-        if (k === "printscreen") { e.preventDefault(); shield(2200); return; }
-        if ((mod && ["s", "p", "c", "u", "x"].includes(k)) || (mod && e.shiftKey && ["s", "i", "j", "c"].includes(k)) || k === "f12") {
-          block(e);
-        }
+        if (mod && (k === "s" || k === "p")) block(e);
       }, true);
     })();`;
   }
