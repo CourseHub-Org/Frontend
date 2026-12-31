@@ -471,6 +471,7 @@ html[data-theme="dark"] .offline-status { color: var(--color-primary-text); back
 }
 
 .offline-card {
+  --offline-card-accent-width: 3px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -480,7 +481,6 @@ html[data-theme="dark"] .offline-status { color: var(--color-primary-text); back
   border-radius: 1.15rem;
   background: linear-gradient(145deg, var(--color-surface), var(--color-surface) 62%, rgba(8, 118, 229, .035));
   border: 1px solid var(--color-outline);
-  border-top: 3px solid transparent;
   background-clip: padding-box;
   position: relative;
   isolation: isolate;
@@ -492,10 +492,13 @@ html[data-theme="dark"] .offline-status { color: var(--color-primary-text); back
 .offline-card::before {
   position: absolute;
   z-index: 0;
-  inset: -1px -1px auto;
-  height: 3px;
+  inset: 0;
+  border: var(--offline-card-accent-width) solid transparent;
   border-radius: inherit;
   background: linear-gradient(90deg, #0759c7, #08aee2 55%, #57d7bc);
+  mask: linear-gradient(#fff 0 0) padding-box, linear-gradient(#fff 0 0) border-box;
+  mask-composite: exclude;
+  clip-path: inset(0 0 calc(100% - 1.15rem) 0);
   content: "";
   opacity: .82;
   transition: opacity .2s ease, height .2s ease;
@@ -508,7 +511,8 @@ html[data-theme="dark"] .offline-status { color: var(--color-primary-text); back
   box-shadow: var(--shadow-card-hover);
 }
 
-.offline-card:hover::before { height: 4px; opacity: 1; }
+.offline-card:hover { --offline-card-accent-width: 4px; }
+.offline-card:hover::before { opacity: 1; }
 
 .offline-card.is-selected {
   border-color: var(--color-primary);
