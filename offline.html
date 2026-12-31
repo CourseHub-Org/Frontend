@@ -1064,7 +1064,9 @@ html[data-theme="dark"] .study-notes__editor h3 { color: #9fc9f3; }
 html[data-theme="dark"] .study-notes__action--copy.is-done { background: #203b31; color: #9be0b3; }
 @keyframes study-notes-in { from { opacity: 0; transform: translateY(.45rem) scale(.985); } to { opacity: 1; transform: none; } }
 @media (max-width: 700px) {
-  .study-notes__launcher { min-height: 7.5rem; font-size: .8rem; }
+  .study-notes { top: auto; bottom: calc(.85rem + env(safe-area-inset-bottom, 0px)); }
+  .study-notes__launcher { width: 2.2rem; min-height: 5.8rem; gap: .3rem; padding: .4rem .25rem; font-size: .7rem; border-radius: 0 .65rem .65rem 0; }
+  .study-notes__launcher .i::before { font-size: 1.1rem; }
   .study-notes__panel { left: .5rem; width: calc(100vw - 1rem); max-height: min(76dvh, 38rem); padding: .85rem; }
   .study-notes__editor { min-height: 11rem; }
   .study-notes__toolbar { grid-template-columns: repeat(13, minmax(0, 1fr)); }
