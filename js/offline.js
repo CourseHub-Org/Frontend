@@ -48,7 +48,6 @@ window.CourseHub.offline = (() => {
     if (button) button.disabled = true;
     try {
       const resource = await api.getResource(id);
-      if (resource.isWebOnly) throw new Error("الملف متاح للمعاينة داخل الموقع فقط، ومش متاح للحفظ أوفلاين.");
       if (await local.get(id)) {
         location.href = "offline.html#" + encodeURIComponent(id);
         return;
@@ -59,12 +58,13 @@ window.CourseHub.offline = (() => {
       }
       if (resource.externalUrl) throw new Error("رابط Drive لازم نت عشان يتفتح.");
       await prepare();
-      const { blob, filename, contentType } = await api.downloadResource(id);
+      const { blob, filename, contentType } = await api.downloadResource(id, Boolean(resource.isWebOnly));
       if (owner !== local.owner()) throw new Error("الحساب اتغير. جرّب الحفظ تاني.");
       await local.put({ id: String(id), title: resource.title, subject: resource.subject?.name || "",
         fileName: resource.fileName || filename || "file.pdf", contentType: contentType || blob.type,
+        isWebOnly: Boolean(resource.isWebOnly),
         blob, savedAt: new Date().toISOString() });
-      utils.toast("اتحفظ الملف أوفلاين على الجهاز", "ok");
+      utils.toast(resource.isWebOnly ? "اتحفظ الملف أوفلاين للعرض داخل الموقع فقط" : "اتحفظ الملف أوفلاين على الجهاز", "ok");
       await updateButtons();
     } catch (error) {
       const message = error?.name === "QuotaExceededError"

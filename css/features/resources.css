@@ -916,13 +916,29 @@ html[data-theme="dark"] .pdf-preview__viewport { background: #111a27; }
 
 .web-only-preview-frame .pdf-preview__text-layer,
 .web-only-preview-frame img,
-.web-only-preview-frame iframe { user-select: none; -webkit-user-select: none; }
+.web-only-preview-frame iframe { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+.web-only-protected {
+  position: relative;
+}
+
+.web-only-protected.is-shielded #file-preview,
+.web-only-protected.is-shielded .file-preview__frame {
+  filter: blur(18px);
+  transition: filter 0.12s ease;
+}
+
+.file-preview--web-only {
+  user-select: none;
+  -webkit-user-select: none;
+}
 
 .web-only-login { display: grid; justify-items: center; gap: .6rem; padding: 2rem 1rem; text-align: center; }
 .web-only-login p { margin: 0; color: var(--color-muted); }
 
 @media print {
-  .file-viewer-card--web-only { display: none !important; }
+  .file-viewer-card--web-only,
+  .file-preview--web-only { display: none !important; }
 }
 
 .file-community-grid {

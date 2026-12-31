@@ -11,6 +11,7 @@ window.CourseHub.features.notifications = (() => {
   let trigger = null;
   let popupRequest = 0;
   let centerObserver = null;
+  const expandedPopupItems = new Set();
 
   let previewReadAll = false;
   const previewRead = new Set();
@@ -35,6 +36,7 @@ window.CourseHub.features.notifications = (() => {
     popupRequest++;
     popover.remove();
     popover = null;
+    expandedPopupItems.clear();
     trigger?.setAttribute("aria-expanded", "false");
     if (restoreFocus && trigger?.isConnected) trigger.focus();
     trigger = null;
@@ -55,12 +57,36 @@ window.CourseHub.features.notifications = (() => {
     const list = popover?.querySelector("[data-popup-list]");
     if (!list) return;
     const scrollTop = list.scrollTop;
-    list.innerHTML = items.length ? items.map(item => `
+    list.innerHTML = items.length ? items.map(item => {
+      const message = String(item.message || "");
+      const long = message.length > 140 || /\n/.test(message);
+      const expanded = long && expandedPopupItems.has(String(item.id));
+      return `<div class="notification-popover__entry">
       <button type="button" class="notification-popover__item notification-kind--${notificationKind(item.kind)} ${item.readAtUtc ? "" : "is-unread"}" data-popup-item="${e(item.id)}">
         <span class="notification-popover__icon" aria-hidden="true">${icon(notificationIcon(item.kind))}</span>
-        <span class="notification-popover__copy"><strong>${e(item.title)}</strong><span>${e(String(item.message || "").slice(0, 140))}</span><time>${e(formatUtcDate(item.createdAtUtc))}</time></span>
+        <span class="notification-popover__copy"><strong>${e(item.title)}</strong><span data-popup-preview ${expanded ? "hidden" : ""}>${e(long ? message.slice(0, 140) + "…" : message)}</span><time>${e(formatUtcDate(item.createdAtUtc))}</time></span>
         ${item.readAtUtc ? "" : '<span class="notification-popover__dot" aria-label="غير مقروء"></span>'}
-      </button>`).join("") : `<div class="notification-popover__empty">${icon("notifications_none")}<span>مفيش إشعارات حاليًا</span></div>`;
+      </button>
+      ${long ? `<div class="notification-popover__detail" data-popup-detail ${expanded ? "" : "hidden"}>${formatMessage(message).html}</div>
+      <button type="button" class="notification-popover__read-more" data-popup-expand="${e(item.id)}" aria-expanded="${expanded}">${expanded ? "عرض أقل" : "قراءة المزيد"}</button>` : ""}</div>`;
+    }).join("") : `<div class="notification-popover__empty">${icon("notifications_none")}<span>مفيش إشعارات حاليًا</span></div>`;
+    list.querySelectorAll("[data-popup-expand]").forEach(button => button.addEventListener("click", () => {
+      const entry = button.closest(".notification-popover__entry");
+      const detail = entry.querySelector("[data-popup-detail]");
+      const preview = entry.querySelector("[data-popup-preview]");
+      const expanded = button.getAttribute("aria-expanded") !== "true";
+      if (expanded) expandedPopupItems.add(button.dataset.popupExpand);
+      else expandedPopupItems.delete(button.dataset.popupExpand);
+      detail.hidden = !expanded;
+      preview.hidden = expanded;
+      button.setAttribute("aria-expanded", String(expanded));
+      button.textContent = expanded ? "عرض أقل" : "قراءة المزيد";
+      if (expanded) {
+        const bounds = list.getBoundingClientRect();
+        const detailBounds = detail.getBoundingClientRect();
+        if (detailBounds.bottom > bounds.bottom) list.scrollTop += detailBounds.top - bounds.top - 8;
+      }
+    }));
     list.querySelectorAll("[data-popup-item]").forEach((button, index) => button.addEventListener("click", async () => {
       const item = items[index];
       if (!item.readAtUtc && !isPreview()) {
