@@ -116,7 +116,32 @@ window.CourseHub.features.auth = (() => {
   }
 
   async function loadCurrentUser() {
-    if (store.isGuest() || !api.getAccessToken()) {
+    if (store.isGuest()) {
+      store.setCurrentUser(null);
+      updateHeader();
+      return null;
+    }
+    if (!api.getAccessToken()) {
+      if (!api.hasRememberedSession?.()) {
+        store.setCurrentUser(null);
+        updateHeader();
+        return null;
+      }
+      try {
+        await api.refreshToken();
+      } catch (error) {
+        if (error?.code === "network_error" || error?.status === 0) {
+          updateHeader();
+          return null;
+        }
+        api.setAccessToken(null);
+        api.setRememberedSession?.(false);
+        store.setCurrentUser(null);
+        updateHeader();
+        return null;
+      }
+    }
+    if (!api.getAccessToken()) {
       store.setCurrentUser(null);
       updateHeader();
       return null;

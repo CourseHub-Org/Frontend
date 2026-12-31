@@ -25,7 +25,11 @@ window.CourseHub.features.login = (() => {
       <form class="card grid gap-3" onsubmit="App.submitLogin(event)">
         ${ui.field("البريد الإلكتروني", `<input class="input" type="email" name="email" autocomplete="email" required placeholder="ex@example.com" value="${e(prefillEmail)}" dir="ltr" oninput="App.clearEmailVerificationPrompt(this.value)">`)}
         ${ui.field("كلمة المرور", ui.passwordInput("password"))}
-        <div class="text-left -mt-1">
+        <div class="login-options flex items-center justify-between gap-2 -mt-1">
+          <label class="login-remember flex items-center gap-2 text-xs text-mu cursor-pointer select-none">
+            <input type="checkbox" name="rememberMe" class="login-remember-checkbox">
+            <span>تذكرني لمدة 30 يومًا (Remember Me)</span>
+          </label>
           <button type="button" class="text-xs font-semibold text-p hover:underline" onclick="App.startForgotPassword(this.form?.elements?.email?.value || '')">نسيت كلمة المرور؟</button>
         </div>
         ${verificationEmail ? `<button id="resume-registration-otp" class="btn2 justify-center -mt-2" type="button" onclick="App.resumeEmailVerification(this.form?.elements?.email?.value || '')">استكمال تأكيد البريد برمز OTP</button>` : ""}
@@ -172,9 +176,11 @@ window.CourseHub.features.login = (() => {
     try {
       const formData = Object.fromEntries(new FormData(form));
       const email = String(formData.email || "").trim();
+      const rememberMe = Boolean(form.elements?.rememberMe?.checked);
       const result = await api.login({
         email,
         password: String(formData.password || ""),
+        rememberMe,
       });
       store.setGuestMode(false);
       if (result?.user) store.setCurrentUser(result.user);
