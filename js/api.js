@@ -378,25 +378,33 @@ window.CourseHub.api = (() => {
     });
   }
 
-  async function googleSignIn(idToken) {
+  async function googleSignIn(idToken, rememberMe = false) {
+    const remembered = Boolean(rememberMe);
     const result = await request("/api/auth/google", {
       method: "POST",
-      body: { idToken },
+      body: { idToken, rememberMe: remembered },
       omitAuth: true,
       retry: false,
     });
-    if (result?.accessToken) setAccessToken(result.accessToken);
+    if (result?.accessToken) {
+      setAccessToken(result.accessToken);
+      setRememberedSession(remembered);
+    }
     return result;
   }
 
   async function completeGoogleRegistration(data) {
+    const remembered = Boolean(data?.rememberMe);
     const result = await request("/api/auth/google/register", {
       method: "POST",
-      body: data,
+      body: { ...data, rememberMe: remembered },
       omitAuth: true,
       retry: false,
     });
-    if (result?.accessToken) setAccessToken(result.accessToken);
+    if (result?.accessToken) {
+      setAccessToken(result.accessToken);
+      setRememberedSession(remembered);
+    }
     return result;
   }
 
