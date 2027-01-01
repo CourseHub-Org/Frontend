@@ -134,9 +134,9 @@ window.CourseHub.features.admin = (() => {
           </div>
           <div class="admin-user-summary__heading"><h3>الطلاب حسب المستوى</h3></div>
           <div class="admin-analytics__kpis">
-            ${[1, 2, 3, 4, 0].map(level => {
-              const count = (data.academicLevels || []).find(entry => level === 0 ? entry.isGraduated : !entry.isGraduated && entry.level === level)?.count || 0;
-              return `<article class="admin-kpi-card"><p class="admin-kpi-card__label">${level ? `المستوى ${level}` : "الخريجون"}</p><strong>${number(count)}</strong></article>`;
+            ${[1, 2, 3, 4].map(level => {
+              const count = (data.academicLevels || []).find(entry => entry.level === level)?.count || 0;
+              return `<article class="admin-kpi-card"><p class="admin-kpi-card__label">المستوى ${level}</p><strong>${number(count)}</strong></article>`;
             }).join("")}
           </div>
         </section>
@@ -554,9 +554,7 @@ window.CourseHub.features.admin = (() => {
 
   function matchesStudentLevel(student, filter) {
     if (!store.isSystemAdmin() || filter === "all") return true;
-    const isGrad = Boolean(student.isGraduated || student.role === "Graduated");
-    if (filter === "graduated") return isGrad;
-    return !isGrad && Number(student.suggestedLevel) === Number(filter);
+    return Number(student.suggestedLevel) === Number(filter);
   }
 
   function studentsResultsHtml() {
@@ -577,7 +575,7 @@ window.CourseHub.features.admin = (() => {
             <span class="student-name-cell" data-label="الطالب"><a class="text-p underline" href="#profile/${encodeURIComponent(student.id)}" title="${e(student.fullName)}">${e(student.fullName)} ${window.CourseHub.roleBadges.badge(student)}</a><small title="${e(student.email)}">${e(student.email)}</small></span>
             <span class="mono student-code-cell" data-label="الكود" dir="ltr">${e(student.studentCode)}</span>
             <span class="mono student-year-cell" data-label="سنة الالتحاق">${e(student.enrollmentYear)}</span>
-            <span class="student-level-cell" data-label="المستوى">${student.suggestedLevel ? `Year ${e(student.suggestedLevel)}${student.isGraduated ? ` · خريج دفعة ${e(student.graduationYear || "—")}` : ""}` : "—"}</span>
+            <span class="student-level-cell" data-label="المستوى">${student.suggestedLevel ? `Year ${e(student.suggestedLevel)}` : "—"}</span>
             <span class="student-specialization-cell" data-label="التخصص">${e(student.specialization?.name || "—")}</span>
             <span class="mono student-files-cell" data-label="الملفات المرفوعة">${e(student.uploadedFileCount)}</span>
             <span class="student-status-cell ${student.isBanned ? "is-banned" : student.isActive ? "is-active" : "is-paused"}" data-label="الحساب">${student.isBanned ? "محظور" : student.isActive ? "نشط" : "موقوف"}</span>
@@ -616,7 +614,6 @@ window.CourseHub.features.admin = (() => {
           ["2", "Year 2"],
           ["3", "Year 3"],
           ["4", "Year 4"],
-          ["graduated", "Graduated"],
         ].map(([value, label]) => {
           const count = rows.filter((student) => matchesStudentLevel(student, value)).length;
           const active = adminStudentLevelFilter === value;
@@ -633,7 +630,7 @@ window.CourseHub.features.admin = (() => {
   }
 
   function filterManagedStudentsByLevel(level) {
-    adminStudentLevelFilter = ["all", "1", "2", "3", "4", "graduated"].includes(String(level)) ? String(level) : "all";
+    adminStudentLevelFilter = ["all", "1", "2", "3", "4"].includes(String(level)) ? String(level) : "all";
     adminDataPages.students = 1;
     utils.refresh();
   }

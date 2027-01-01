@@ -195,10 +195,7 @@ window.CourseHub.features.profile = (() => {
     const rawLevel = academicYear - enrollmentYear + 1;
     const hasEnrollment = Number.isInteger(enrollmentYear) && enrollmentYear > 0;
     const standingLevel = hasEnrollment ? Math.min(4, Math.max(1, rawLevel)) : student?.suggestedLevel;
-    const graduated = hasEnrollment ? rawLevel > 4 : student?.isGraduated;
-    const graduationYear = hasEnrollment ? enrollmentYear + 4 : student?.graduationYear;
-    const level = standingLevel
-      ? `${e(standingLevel)}${graduated ? ` · خريج دفعة ${e(graduationYear || "—")}` : ""}` : "—";
+    const level = standingLevel ? e(standingLevel) : "—";
     const countLabel = isOwn ? "عدد الملفات التي رفعتها" : "عدد الملفات التي رفعها";
     const title = e(person.fullName || (isOwn ? "ملفي الشخصي" : "ملف الطالب"));
 
