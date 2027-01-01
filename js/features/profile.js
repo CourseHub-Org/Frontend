@@ -76,17 +76,36 @@ window.CourseHub.features.profile = (() => {
     if (host) { host.innerHTML = filesHtml(displayedFiles); host.scrollIntoView({ block: "start", behavior: "smooth" }); }
   }
 
+  let requestsTab = "all";
+
+  function setRequestsTab(tab) {
+    requestsTab = ["all", "files", "profile"].includes(tab) ? tab : "all";
+    utils.refresh();
+  }
+
   function renderCollection(kind) {
-    if (!store.getCurrentUser() || store.isGuest()) return `<div class="card">سجّل الدخول أولًا.</div>`;
+    const currentUser = store.getCurrentUser();
+    if (!currentUser || store.isGuest()) return `<div class="card">سجّل الدخول أولًا.</div>`;
     if (kind === "requests") {
-      queueMicrotask(() => loadMyProfileChanges());
+      if (requestsTab !== "files") queueMicrotask(() => loadMyProfileChanges());
+      const tabs = [
+        ["all", "الكل"],
+        ["files", "طلبات رفع الملفات"],
+        ["profile", "طلبات التعديل"],
+      ];
       return `<section class="profile-page"><a class="btn2" href="#profile">${icon("arrow_forward")} العودة للبروفايل</a>
-        ${window.CourseHub.changes.renderMine()}
-        <section class="card grid gap-3"><h2 class="text-xl font-bold">طلبات تعديل بياناتي</h2><div id="my-profile-changes" class="grid gap-2 text-sm"></div></section>
+        <nav class="card flex flex-wrap gap-2" aria-label="تصفية الطلبات">
+          ${tabs.map(([key, label]) => `<button type="button" class="btn2 ${requestsTab === key ? "!bg-p !text-white" : ""}" aria-pressed="${requestsTab === key}" onclick="App.setRequestsTab('${key}')">${label}</button>`).join("")}
+        </nav>
+        ${requestsTab !== "profile" ? window.CourseHub.changes.renderMine() : ""}
+        ${requestsTab !== "files" ? `<section class="card grid gap-3"><h2 class="text-xl font-bold">طلبات تعديل بياناتي</h2><div id="my-profile-changes" class="grid gap-2 text-sm"></div></section>` : ""}
       </section>`;
     }
+    const uploaded = (store.getState().resources || []).filter((resource) => String(resource.uploader?.id || "") === String(currentUser.id));
     return `<section class="profile-page"><a class="btn2" href="#profile">${icon("arrow_forward")} العودة للبروفايل</a>
-      ${window.CourseHub.personalFiles.renderSection()}</section>`;
+      ${window.CourseHub.personalFiles.renderSection()}
+      <section class="card grid gap-3"><h2 class="text-xl font-bold">الملفات التي رفعتها (${uploaded.length})</h2><div id="profile-files">${filesHtml(uploaded)}</div></section>
+    </section>`;
   }
 
   function formatBytes(bytes) {
@@ -253,7 +272,7 @@ window.CourseHub.features.profile = (() => {
           ${details}
         </div>
 
-        ${isOwn ? `<section class="card grid gap-2" id="profile-change-section" aria-labelledby="profile-change-heading" hidden>
+        ${isOwn ? `<section class="card grid gap-2" id="profile-change-section" aria-labelledby="profile-change-heading" hidden style="display:none">
           <div id="profile-change-panel" class="profile-change-panel" hidden>
             <div class="profile-change-panel__header">
               <div>
@@ -424,6 +443,7 @@ window.CourseHub.features.profile = (() => {
     const list = document.getElementById("my-profile-changes");
     const hasContent = (panel && !panel.hidden) || (success && !success.hidden) || Boolean(list?.innerHTML?.trim());
     section.hidden = !hasContent;
+    section.style.display = hasContent ? "" : "none";
   }
 
   function syncEditButtonState() {
@@ -533,5 +553,5 @@ window.CourseHub.features.profile = (() => {
     }
   }
 
-  return { render, renderCollection, actions: { setProfileFilesPage, submitPasswordChange, setStudentProfileActive, toggleProfileChangeForm, submitProfileChangeRequest } };
+  return { render, renderCollection, actions: { setProfileFilesPage, setRequestsTab, submitPasswordChange, setStudentProfileActive, toggleProfileChangeForm, submitProfileChangeRequest } };
 })();
