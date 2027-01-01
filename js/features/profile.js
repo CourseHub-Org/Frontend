@@ -78,8 +78,15 @@ window.CourseHub.features.profile = (() => {
 
   function renderCollection(kind) {
     if (!store.getCurrentUser() || store.isGuest()) return `<div class="card">سجّل الدخول أولًا.</div>`;
+    if (kind === "requests") {
+      queueMicrotask(() => loadMyProfileChanges());
+      return `<section class="profile-page"><a class="btn2" href="#profile">${icon("arrow_forward")} العودة للبروفايل</a>
+        ${window.CourseHub.changes.renderMine()}
+        <section class="card grid gap-3"><h2 class="text-xl font-bold">طلبات تعديل بياناتي</h2><div id="my-profile-changes" class="grid gap-2 text-sm"></div></section>
+      </section>`;
+    }
     return `<section class="profile-page"><a class="btn2" href="#profile">${icon("arrow_forward")} العودة للبروفايل</a>
-      ${kind === "requests" ? window.CourseHub.changes.renderMine() : window.CourseHub.personalFiles.renderSection()}</section>`;
+      ${window.CourseHub.personalFiles.renderSection()}</section>`;
   }
 
   function formatBytes(bytes) {
@@ -268,7 +275,6 @@ window.CourseHub.features.profile = (() => {
               </div>
             </form>
           </div>
-          <div id="my-profile-changes" class="grid gap-2 text-sm"></div>
           <p id="profile-change-success" class="profile-change-note" role="status" hidden>${icon("check_circle")} تم إرسال الطلب بنجاح — مش هتقدر تبعت طلب تاني لحد ما الأدمن يقبله أو يرفضه.</p>
         </section>` : ""}
 
