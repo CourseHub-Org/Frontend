@@ -240,7 +240,7 @@ window.CourseHub.features.admin = (() => {
   }
 
   async function loadCohortAdmins(force = false) {
-    if (cohortAdminsLoading || (cohortAdminsLoaded && !force)) return;
+    if (cohortAdminsLoading || (!force && (cohortAdminsLoaded || cohortAdminsError))) return;
     cohortAdminsLoading = true;
     cohortAdminsError = "";
     try {
@@ -255,9 +255,9 @@ window.CourseHub.features.admin = (() => {
     }
   }
 
-  async function loadManagedStudents() {
+  async function loadManagedStudents(force = false) {
     const userId = String(store.getCurrentUser()?.id || "");
-    if (studentsLoading || (studentsLoaded && studentsLoadedForUser === userId)) return;
+    if (studentsLoading || (!force && studentsLoadedForUser === userId && (studentsLoaded || studentsLoadError))) return;
     studentsLoading = true;
     studentsLoadError = "";
     try {
@@ -267,6 +267,7 @@ window.CourseHub.features.admin = (() => {
       studentsLoadedForUser = userId;
     } catch (error) {
       studentsLoadError = error.message || "تعذر تحميل الطلاب";
+      studentsLoadedForUser = userId;
     } finally {
       studentsLoading = false;
       utils.refresh();
@@ -274,7 +275,7 @@ window.CourseHub.features.admin = (() => {
   }
 
   async function loadUnverifiedAccounts(force = false) {
-    if (!store.isSystemAdmin() || unverifiedAccountsLoading || (unverifiedAccountsLoaded && !force)) return;
+    if (!store.isSystemAdmin() || unverifiedAccountsLoading || (!force && (unverifiedAccountsLoaded || unverifiedAccountsError))) return;
     unverifiedAccountsLoading = true;
     unverifiedAccountsError = "";
     try {
@@ -290,7 +291,7 @@ window.CourseHub.features.admin = (() => {
   }
 
   async function loadBlockedRegistrationEmails(force = false) {
-    if (!store.isSystemAdmin() || blockedRegistrationEmailsLoading || (blockedRegistrationEmailsLoaded && !force)) return;
+    if (!store.isSystemAdmin() || blockedRegistrationEmailsLoading || (!force && (blockedRegistrationEmailsLoaded || blockedRegistrationEmailsError))) return;
     blockedRegistrationEmailsLoading = true;
     blockedRegistrationEmailsError = "";
     try {
@@ -1505,7 +1506,7 @@ window.CourseHub.features.admin = (() => {
   let fileTypesError = "";
 
   async function loadFileTypes(force = false) {
-    if (!store.isSystemAdmin() || fileTypesLoading || (fileTypesLoaded && !force)) return;
+    if (!store.isSystemAdmin() || fileTypesLoading || (!force && (fileTypesLoaded || fileTypesError))) return;
     fileTypesLoading = true;
     fileTypesError = "";
     try {
