@@ -20,7 +20,7 @@ window.CourseHub.data = (() => {
     return { items: [
       { id: 101, fullName: "محمد حسام", rank: 1, score: 124, likes: 80, reviews: 44, acceptedReportCount: 0, role: "Admin", adminScope: "System" },
       { id: 102, fullName: "أحمد علي", rank: 2, score: 98, likes: 65, reviews: 33, acceptedReportCount: 0, role: "Admin", adminScope: "Cohort" },
-      { id: 103, fullName: "سارة محمود", rank: 3, score: 82, likes: 50, reviews: 32, acceptedReportCount: 0, role: "Student", enrollmentYear: 2023, suggestedLevel: 4, isGraduated: true, graduationYear: 2027 },
+      { id: 103, fullName: "سارة محمود", rank: 3, score: 82, likes: 50, reviews: 32, acceptedReportCount: 0, role: "Student", enrollmentYear: 2023, suggestedLevel: 4 },
       { id: 104, fullName: "عمر خالد", rank: 4, score: 65, likes: 42, reviews: 23, acceptedReportCount: 0, role: "Student", enrollmentYear: 2024, suggestedLevel: 3 },
     ] };
   }
