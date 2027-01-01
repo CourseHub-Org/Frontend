@@ -550,9 +550,20 @@ window.CourseHub.features.admin = (() => {
       : store.getState().resources;
   }
 
+  let adminStudentLevelFilter = "all";
+
+  function matchesStudentLevel(student, filter) {
+    if (!store.isSystemAdmin() || filter === "all") return true;
+    const isGrad = Boolean(student.isGraduated || student.role === "Graduated");
+    if (filter === "graduated") return isGrad;
+    return !isGrad && Number(student.suggestedLevel) === Number(filter);
+  }
+
   function studentsResultsHtml() {
     const rows = store.getState().adminStudents || [];
-    const matchingRows = rows.filter((student) => !adminStudentQuery || String(student.studentCode || "").replace(/\s/g, "").includes(adminStudentQuery));
+    const matchingRows = rows.filter((student) =>
+      matchesStudentLevel(student, adminStudentLevelFilter) &&
+      (!adminStudentQuery || String(student.studentCode || "").replace(/\s/g, "").includes(adminStudentQuery)));
     const page = paginateAdminData(matchingRows, "students");
 
     return `
@@ -577,7 +588,7 @@ window.CourseHub.features.admin = (() => {
               <button type="button" class="btn2 btn2--danger admin-student-action-btn" onclick="App.deleteManagedStudent('${e(student.id)}',this)">${utils.icon("delete_forever")}<span>حذف نهائي</span></button>` : ""}
             </span>
           </div>`).join("")}
-        <p id="admin-student-search-empty" class="text-center text-mu py-5" ${matchingRows.length ? "hidden" : ""}>لا يوجد طالب بهذا الكود.</p>
+        <p id="admin-student-search-empty" class="text-center text-mu py-5" ${matchingRows.length ? "hidden" : ""}>لا يوجد طالب مطابق للبحث أو الفلتر.</p>
       </div>
       ${renderAdminDataPagination("students", page)}
     `;
@@ -597,12 +608,34 @@ window.CourseHub.features.admin = (() => {
     }
     if (!rows.length) return `${refreshButton}${unverifiedSection}${blockedEmailsSection}<div class="card text-center py-8 text-mu"><strong class="block text-2xl text-p mb-1">0</strong>إجمالي الطلاب المسجلين في هذه الدفعة</div>`;
 
-    return `${refreshButton}${unverifiedSection}${blockedEmailsSection}
+    const levelFilterHtml = store.isSystemAdmin() ? `
+      <div class="card flex flex-wrap gap-2 mb-3" role="group" aria-label="فلترة الطلاب حسب المستوى">
+        ${[
+          ["all", "الكل"],
+          ["1", "Year 1"],
+          ["2", "Year 2"],
+          ["3", "Year 3"],
+          ["4", "Year 4"],
+          ["graduated", "Graduated"],
+        ].map(([value, label]) => {
+          const count = rows.filter((student) => matchesStudentLevel(student, value)).length;
+          const active = adminStudentLevelFilter === value;
+          return `<button type="button" class="btn2 ${active ? "!bg-p !text-white" : ""}" aria-pressed="${active}" onclick="App.filterManagedStudentsByLevel('${value}')">${label} (${utils.formatNumber(count)})</button>`;
+        }).join("")}
+      </div>` : "";
+
+    return `${refreshButton}${unverifiedSection}${blockedEmailsSection}${levelFilterHtml}
       <label class="card grid gap-2 mb-3 text-sm font-semibold" for="admin-student-code-search">
         <span class="flex items-center justify-between gap-3"><span>البحث بكود الطالب</span><span class="admin-student-total">إجمالي الطلاب المسجلين: <b>${utils.formatNumber(rows.length)}</b></span></span>
         <input id="admin-student-code-search" class="input" type="search" inputmode="numeric" dir="ltr" value="${e(adminStudentQuery)}" placeholder="اكتب الكود الجامعي" oninput="App.filterManagedStudentsByCode(this.value)">
       </label>
       <div id="admin-students-results" class="card admin-student-table-holder">${studentsResultsHtml()}</div>`;
+  }
+
+  function filterManagedStudentsByLevel(level) {
+    adminStudentLevelFilter = ["all", "1", "2", "3", "4", "graduated"].includes(String(level)) ? String(level) : "all";
+    adminDataPages.students = 1;
+    utils.refresh();
   }
 
   function filterManagedStudentsByCode(value) {
@@ -1529,6 +1562,7 @@ window.CourseHub.features.admin = (() => {
       submitResourceMetadata,
       cancelResourceMetadataEdit,
       filterManagedStudentsByCode,
+      filterManagedStudentsByLevel,
       filterAdminSubjectsByName,
       promoteStudentToCohortAdmin,
       syncAdminCreateAccountRole,
