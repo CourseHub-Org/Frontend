@@ -3,7 +3,7 @@ window.CourseHub.changes = (() => {
   const { api, utils, store } = window.CourseHub;
   const { escapeHtml: e } = utils;
   const local = window.CourseHubOfflineStore;
-  const kinds = { Upload: "رفع ملف", DriveLink: "نشر رابط Drive", Delete: "حذف ملف" };
+  const kinds = { Upload: "رفع ملف", DriveLink: "نشر رابط Drive", Delete: "حذف ملف", ReplaceFile: "استبدال ملف" };
   const statuses = { Pending: "مستني المراجعة", Processing: "بيتم مراجعته", Approved: "مقبول", Rejected: "مرفوض" };
   const adminViews = { Pending: "\u0644\u0633\u0647 \u0645\u0627 \u0627\u062a\u0648\u0627\u0641\u0642\u0634 \u0639\u0644\u064a\u0647\u0627", Approved: "\u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0644\u064a \u0627\u062a\u0648\u0627\u0641\u0642 \u0639\u0644\u064a\u0647\u0627", Rejected: "\u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u0645\u0631\u0641\u0648\u0636\u0629" };
 
