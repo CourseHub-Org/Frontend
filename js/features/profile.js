@@ -15,6 +15,8 @@ window.CourseHub.features.profile = (() => {
   const ui = window.CourseHub.ui;
   const { escapeHtml: e, icon } = utils;
   let profileSequence = 0;
+  let filePage = 1;
+  let displayedFiles = [];
   let hasPendingProfileChange = false;
   let profileChangeNoteTimer = 0;
 
@@ -56,13 +58,28 @@ window.CourseHub.features.profile = (() => {
   }
 
   function filesHtml(resources) {
+    displayedFiles = resources;
     if (!resources.length) {
       return `<div class="card text-center text-mu py-10">لا توجد ملفات مرفوعة بعد.</div>`;
     }
     const card = window.CourseHub.features.resources.resourceCard;
-    return `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${resources
+    const page = ui.paginate(resources, filePage, 12);
+    filePage = page.page;
+    return `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${page.items
       .map((resource) => card(resource, false))
-      .join("")}</div>`;
+      .join("")}</div>${ui.paginationHtml(page.page, page.totalPages, "setProfileFilesPage")}`;
+  }
+
+  function setProfileFilesPage(page) {
+    filePage = page;
+    const host = document.getElementById("profile-files");
+    if (host) { host.innerHTML = filesHtml(displayedFiles); host.scrollIntoView({ block: "start", behavior: "smooth" }); }
+  }
+
+  function renderCollection(kind) {
+    if (!store.getCurrentUser() || store.isGuest()) return `<div class="card">سجّل الدخول أولًا.</div>`;
+    return `<section class="profile-page"><a class="btn2" href="#profile">${icon("arrow_forward")} العودة للبروفايل</a>
+      ${kind === "requests" ? window.CourseHub.changes.renderMine() : window.CourseHub.personalFiles.renderSection()}</section>`;
   }
 
   function formatBytes(bytes) {
@@ -114,6 +131,7 @@ window.CourseHub.features.profile = (() => {
   }
 
   function render(userId) {
+    filePage = 1;
     const viewId = ++profileSequence;
     const requestedId = decodeId(userId);
     if (window.CourseHub.data.isLocalPreview && requestedId) {
@@ -162,7 +180,18 @@ window.CourseHub.features.profile = (() => {
       ? store.getSpecializationById(student.specialization?.id)
       : null;
     const specializationName = specialization?.name || student?.specialization?.name || "—";
-    const level = student?.suggestedLevel ? `Year ${e(student.suggestedLevel)}` : "—";
+    const enrollmentYear = Number(student?.enrollmentYear);
+    const dateParts = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
+      timeZone: "Africa/Cairo", year: "numeric", month: "numeric"
+    }).formatToParts(new Date()).map(part => [part.type, part.value]));
+    const academicYear = Number(dateParts.year) - (Number(dateParts.month) <= 6 ? 1 : 0);
+    const rawLevel = academicYear - enrollmentYear + 1;
+    const hasEnrollment = Number.isInteger(enrollmentYear) && enrollmentYear > 0;
+    const standingLevel = hasEnrollment ? Math.min(4, Math.max(1, rawLevel)) : student?.suggestedLevel;
+    const graduated = hasEnrollment ? rawLevel > 4 : student?.isGraduated;
+    const graduationYear = hasEnrollment ? enrollmentYear + 4 : student?.graduationYear;
+    const level = standingLevel
+      ? `${e(standingLevel)}${graduated ? ` · خريج دفعة ${e(graduationYear || "—")}` : ""}` : "—";
     const countLabel = isOwn ? "عدد الملفات التي رفعتها" : "عدد الملفات التي رفعها";
     const title = e(person.fullName || (isOwn ? "ملفي الشخصي" : "ملف الطالب"));
 
@@ -181,7 +210,7 @@ window.CourseHub.features.profile = (() => {
           ${item("code", "التخصص", e(specializationName))}
         </div>
         <div class="profile-row">
-          ${item("calendar_month", "المستوى المقترح", level, "ltr")}
+          ${item("calendar_month", "المستوى المقترح", level)}
           ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span> ملفاً`)}
         </div>`
       : `<div class="profile-row">
@@ -247,8 +276,10 @@ window.CourseHub.features.profile = (() => {
 
         ${studentStatus}
 
-        ${isOwn ? window.CourseHub.changes.renderMine() : ""}
-        ${isOwn ? window.CourseHub.personalFiles.renderSection() : ""}
+        ${isOwn ? `<nav class="flex flex-wrap gap-2" aria-label="مجموعات البروفايل">
+          <a class="btn2" href="#my-requests">${icon("assignment")} طلباتي</a>
+          <a class="btn2" href="#personal-files">${icon("folder_private")} ملفاتي الشخصية</a>
+        </nav>` : ""}
 
         ${isOwn && !isGoogleAccount ? `
           <section class="profile-password card" aria-labelledby="password-heading">
@@ -499,5 +530,5 @@ window.CourseHub.features.profile = (() => {
     }
   }
 
-  return { render, actions: { submitPasswordChange, setStudentProfileActive, toggleProfileChangeForm, submitProfileChangeRequest } };
+  return { render, renderCollection, actions: { setProfileFilesPage, submitPasswordChange, setStudentProfileActive, toggleProfileChangeForm, submitProfileChangeRequest } };
 })();

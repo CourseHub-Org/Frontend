@@ -132,6 +132,13 @@ window.CourseHub.features.admin = (() => {
             <article class="admin-user-summary__card admin-user-summary__card--students"><span class="admin-user-summary__icon" aria-hidden="true">${utils.icon("person")}</span><div><span>المستخدمون</span><strong>${number(data.users ?? data.students ?? 0)}</strong><small>حساب مستخدم مسجل</small></div><span class="admin-user-summary__mark" aria-hidden="true">01</span></article>
             <article class="admin-user-summary__card admin-user-summary__card--admins"><span class="admin-user-summary__icon" aria-hidden="true">${utils.icon("admin_panel_settings")}</span><div><span>الأدمنز</span><strong>${number(data.admins ?? 0)}</strong><small>حساب أدمن مسجل</small></div><span class="admin-user-summary__mark" aria-hidden="true">02</span></article>
           </div>
+          <div class="admin-user-summary__heading"><h3>الطلاب حسب المستوى</h3></div>
+          <div class="admin-analytics__kpis">
+            ${[1, 2, 3, 4, 0].map(level => {
+              const count = (data.academicLevels || []).find(entry => level === 0 ? entry.isGraduated : !entry.isGraduated && entry.level === level)?.count || 0;
+              return `<article class="admin-kpi-card"><p class="admin-kpi-card__label">${level ? `المستوى ${level}` : "الخريجون"}</p><strong>${number(count)}</strong></article>`;
+            }).join("")}
+          </div>
         </section>
         <div class="admin-analytics__kpis">
           ${cards.map((card, index) => `<article class="admin-kpi-card admin-kpi-card--${index + 1}">
