@@ -278,7 +278,7 @@ window.CourseHub.features.profile = (() => {
 
         ${isOwn ? `<nav class="flex flex-wrap gap-2" aria-label="مجموعات البروفايل">
           <a class="btn2" href="#my-requests">${icon("assignment")} طلباتي</a>
-          <a class="btn2" href="#personal-files">${icon("folder_private")} ملفاتي الشخصية</a>
+          <a class="btn2" href="#personal-files">${icon("lock")} ملفاتي الشخصية</a>
         </nav>` : ""}
 
         ${isOwn && !isGoogleAccount ? `

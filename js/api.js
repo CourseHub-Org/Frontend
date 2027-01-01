@@ -618,25 +618,6 @@ window.CourseHub.api = (() => {
     });
   }
 
-  function listFileTypes() {
-    return request("/api/file-types", { auth: false });
-  }
-
-  function createFileType(data) {
-    requireAdminSession();
-    return request("/api/file-types", { method: "POST", body: data });
-  }
-
-  function updateFileType(id, data) {
-    requireAdminSession();
-    return request(`/api/file-types/${encodeURIComponent(id)}`, { method: "PUT", body: data });
-  }
-
-  function deleteFileType(id) {
-    requireAdminSession();
-    return request(`/api/file-types/${encodeURIComponent(id)}`, { method: "DELETE" });
-  }
-
   function setResourceWebOnly(id, isWebOnly) {
     requireAdminSession();
     return request(`/api/resources/${encodeURIComponent(id)}/web-only`, {
@@ -891,10 +872,6 @@ window.CourseHub.api = (() => {
     deleteResource,
     updateResourceMetadata,
     replaceResourceFile,
-    listFileTypes,
-    createFileType,
-    updateFileType,
-    deleteFileType,
     setResourceWebOnly,
     listAdminStudents,
     listUnverifiedAccounts,

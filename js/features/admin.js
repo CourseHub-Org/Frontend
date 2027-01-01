@@ -918,7 +918,7 @@ window.CourseHub.features.admin = (() => {
     const systemAdmin = store.isSystemAdmin();
     return cohortAdmin
       ? ["res", "students", "cohortPeers", "reports", "changes", "profileChanges"]
-      : ["res", "sub", "spec", "students", "cohortAdmin", "reports", "changes", "profileChanges", ...(systemAdmin ? ["fileTypes", "blockedEmails", "audit", "analytics", "release"] : [])];
+      : ["res", "sub", "spec", "students", "cohortAdmin", "reports", "changes", "profileChanges", ...(systemAdmin ? ["blockedEmails", "audit", "analytics", "release"] : [])];
   }
 
   function render() {
@@ -940,7 +940,6 @@ window.CourseHub.features.admin = (() => {
     }
     if (tab === "blockedEmails") loadBlockedRegistrationEmails();
     if (tab === "cohortPeers") loadCohortAdmins();
-    if (tab === "fileTypes") loadFileTypes();
     const state = store.getState();
     const adminTabs = [
       { key: "res", label: "الملفات", count: getManagedResources().length, icon: "folder_open" },
@@ -952,7 +951,6 @@ window.CourseHub.features.admin = (() => {
       { key: "cohortPeers", label: "أدمنز دفعتي", icon: "admin_panel_settings" },
       { key: "sub", label: "المواد", count: state.subjects.length, icon: "menu_book" },
       { key: "spec", label: "التخصصات", count: state.specializations.length, icon: "school" },
-      { key: "fileTypes", label: "أنواع الملفات", count: fileTypesLoaded ? fileTypesList.length : undefined, icon: "category" },
       { key: "cohortAdmin", label: "أدمنز الدفعات", icon: "manage_accounts" },
       { key: "audit", label: "سجل التغييرات", icon: "history" },
       { key: "analytics", label: "إحصائيات الموقع", icon: "monitoring" },
@@ -974,7 +972,7 @@ window.CourseHub.features.admin = (() => {
             <span class="admin-mobile-nav__label">قسم لوحة الأدمن</span>
             <span class="admin-mobile-nav__control"><select class="input" aria-label="اختيار قسم لوحة الأدمن" onchange="App.setAdminTab(this.value)">${adminTabs.map((item) => `<option value="${item.key}" data-icon="${item.icon}" ${tab === item.key ? "selected" : ""}>${item.label}</option>`).join("")}</select></span>
           </label>
-          ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "profileChanges" ? renderProfileChanges() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "analytics" ? renderAnalytics() : tab === "audit" ? renderAuditLogs() : tab === "release" ? renderReleaseAnnouncement() : tab === "blockedEmails" ? renderBlockedEmailsPage() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "fileTypes" ? renderFileTypes() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
+          ${tab === "changes" ? window.CourseHub.changes.renderAdmin() : tab === "profileChanges" ? renderProfileChanges() : tab === "reports" ? window.CourseHub.reports.renderAdmin() : tab === "analytics" ? renderAnalytics() : tab === "audit" ? renderAuditLogs() : tab === "release" ? renderReleaseAnnouncement() : tab === "blockedEmails" ? renderBlockedEmailsPage() : tab === "students" ? renderStudents() : tab === "cohortPeers" ? renderCohortPeers() : tab === "cohortAdmin" ? renderCohortAdminForm() : tab === "spec" ? renderSpecializations() : tab === "sub" ? renderSubjects() : renderResources()}
         </section>
       </div>
     `;
@@ -1500,154 +1498,9 @@ window.CourseHub.features.admin = (() => {
     if (cancelBtn) cancelBtn.hidden = true;
   }
 
-  let fileTypesList = [];
-  let fileTypesLoaded = false;
-  let fileTypesLoading = false;
-  let fileTypesError = "";
-
-  async function loadFileTypes(force = false) {
-    if (!store.isSystemAdmin() || fileTypesLoading || (!force && (fileTypesLoaded || fileTypesError))) return;
-    fileTypesLoading = true;
-    fileTypesError = "";
-    try {
-      const rows = await api.listFileTypes();
-      fileTypesList = Array.isArray(rows) ? rows : [];
-      fileTypesLoaded = true;
-    } catch (error) {
-      fileTypesError = error?.message || "تعذر تحميل أنواع الملفات.";
-    } finally {
-      fileTypesLoading = false;
-      if (store.adminTab.get() === "fileTypes") utils.refresh();
-    }
-  }
-
-  function renderFileTypes() {
-    if (!store.isSystemAdmin()) return `<div class="card text-center py-8 text-mu">هذا القسم متاح للسوبر أدمن فقط.</div>`;
-    return `
-      <div class="grid gap-4">
-        <form class="card grid gap-3" onsubmit="App.submitFileType(event)">
-          <h2 id="file-type-form-title" class="text-lg font-bold">إضافة نوع ملف جديد</h2>
-          <input type="hidden" name="id" value="">
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <label>الكود (إنجليزي) <input class="input" name="code" required pattern="^[A-Za-z][A-Za-z0-9]{1,29}$" placeholder="مثال: RevisionSheet"></label>
-            <label>الاسم المعروض <input class="input" name="label" required minlength="2" maxlength="80" placeholder="مثال: شيت مراجعة"></label>
-            <label>الترتيب <input class="input" type="number" name="sortOrder" value="120" min="0" max="10000"></label>
-          </div>
-          <div class="flex flex-wrap gap-4">
-            <label class="flex items-center gap-2"><input type="checkbox" name="isActive" checked> ظاهر في القوائم</label>
-            <label class="flex items-center gap-2"><input type="checkbox" name="isAdminOnly"> للسوبر أدمن فقط عند الرفع</label>
-          </div>
-          <div class="flex gap-2">
-            <button type="submit" class="btn">حفظ النوع</button>
-            <button type="button" class="btn2" hidden onclick="App.cancelFileTypeEdit()">إلغاء التعديل</button>
-          </div>
-        </form>
-        <section class="card grid gap-3">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-lg font-bold">أنواع الملفات الحالية (${fileTypesList.length})</h2>
-            <button type="button" class="btn2" onclick="App.reloadFileTypes()">تحديث</button>
-          </div>
-          ${fileTypesError ? `<p class="text-red-500">${e(fileTypesError)}</p>` : ""}
-          ${fileTypesLoading && !fileTypesLoaded ? `<p class="text-mu">جارٍ تحميل الأنواع...</p>` : ""}
-          <div class="grid gap-2">
-            ${fileTypesList.map((ft) => `
-              <div class="flex flex-wrap items-center justify-between gap-2 border border-br rounded-xl p-3">
-                <div>
-                  <strong>${e(ft.label)}</strong> <span class="mono text-mu">(${e(ft.code)})</span>
-                  <div class="text-xs text-mu mt-1">ترتيب: ${e(ft.sortOrder)} · ${ft.isActive ? "ظاهر" : "مخفي"}${ft.isBuiltIn ? " · أساسي" : ""}${ft.isAdminOnly ? " · سوبر أدمن فقط" : ""}</div>
-                </div>
-                <div class="flex gap-2">
-                  <button type="button" class="btn2" onclick="App.editFileType(${ft.id})">تعديل</button>
-                  ${!ft.isBuiltIn ? `<button type="button" class="btn2 btn2--danger" onclick="App.deleteFileType(${ft.id}, this)">حذف</button>` : ""}
-                </div>
-              </div>`).join("")}
-          </div>
-        </section>
-      </div>`;
-  }
-
-  async function submitFileType(event) {
-    event.preventDefault();
-    const form = event.target;
-    const id = form.elements.id.value.trim();
-    const payload = {
-      code: form.elements.code.value.trim(),
-      label: form.elements.label.value.trim(),
-      sortOrder: Number(form.elements.sortOrder.value || 0),
-      isActive: Boolean(form.elements.isActive.checked),
-      isAdminOnly: Boolean(form.elements.isAdminOnly.checked),
-    };
-    const btn = form.querySelector('button[type="submit"]');
-    utils.setLoading(btn, true, "جارٍ الحفظ...");
-    try {
-      if (id) await api.updateFileType(id, payload);
-      else await api.createFileType(payload);
-      utils.toast(id ? "تم تعديل نوع الملف" : "تمت إضافة نوع الملف", "ok");
-      cancelFileTypeEdit();
-      await loadFileTypes(true);
-    } catch (error) {
-      utils.toast(error?.message || "تعذر حفظ نوع الملف", "err");
-    } finally {
-      utils.setLoading(btn, false);
-    }
-  }
-
-  function editFileType(id) {
-    const item = fileTypesList.find((ft) => ft.id === Number(id));
-    const form = document.querySelector("#app form[onsubmit='App.submitFileType(event)']");
-    if (!item || !form) return;
-    form.elements.id.value = String(item.id);
-    form.elements.code.value = item.code;
-    form.elements.code.disabled = true;
-    form.elements.label.value = item.label;
-    form.elements.sortOrder.value = String(item.sortOrder);
-    form.elements.isActive.checked = Boolean(item.isActive);
-    form.elements.isAdminOnly.checked = Boolean(item.isAdminOnly);
-    const title = document.getElementById("file-type-form-title");
-    if (title) title.textContent = `تعديل نوع الملف: ${item.label}`;
-    const cancelBtn = form.querySelector('button[type="button"]');
-    if (cancelBtn) cancelBtn.hidden = false;
-    form.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-
-  function cancelFileTypeEdit() {
-    const form = document.querySelector("#app form[onsubmit='App.submitFileType(event)']");
-    if (!form) return;
-    form.reset();
-    form.elements.id.value = "";
-    form.elements.code.disabled = false;
-    const title = document.getElementById("file-type-form-title");
-    if (title) title.textContent = "إضافة نوع ملف جديد";
-    const cancelBtn = form.querySelector('button[type="button"]');
-    if (cancelBtn) cancelBtn.hidden = true;
-  }
-
-  async function deleteFileType(id, button) {
-    if (!await utils.confirm("هل تريد حذف هذا النوع؟", { title: "حذف نوع ملف", danger: true, confirmText: "حذف" })) return;
-    utils.setLoading(button, true, "جارٍ الحذف...");
-    try {
-      await api.deleteFileType(id);
-      utils.toast("تم حذف نوع الملف", "ok");
-      await loadFileTypes(true);
-    } catch (error) {
-      utils.toast(error?.message || "تعذر حذف نوع الملف", "err");
-    } finally {
-      utils.setLoading(button, false);
-    }
-  }
-
-  function reloadFileTypes() {
-    loadFileTypes(true);
-  }
-
   return {
     render,
     actions: {
-      submitFileType,
-      editFileType,
-      cancelFileTypeEdit,
-      deleteFileType,
-      reloadFileTypes,
       setAdminTab,
       setAdminDataPage,
       broadcastReleaseAnnouncement,
