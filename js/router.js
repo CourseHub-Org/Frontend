@@ -15,7 +15,7 @@ window.CourseHub.router = (() => {
   let lastRenderedHash = null;
   const pendingPages = new Map();
   const deferredPages = {
-    admin: { src: "js/features/admin.js?v=profile-changes-1", ready: () => window.CourseHub.features.admin },
+    admin: { src: "js/features/admin.js?v=analytics-levels-2", ready: () => window.CourseHub.features.admin },
     leaderboard: { src: "js/leaderboard.js?v=badge-directory-1", ready: () => window.CourseHub.leaderboard },
   };
 
@@ -62,6 +62,8 @@ window.CourseHub.router = (() => {
       auth: store.authTab.get() === "register" ? "إنشاء حساب" : "تسجيل الدخول",
       profile: argument ? "الملف الشخصي" : "ملفي الشخصي",
       notifications: "الإشعارات",
+      "my-requests": "طلباتي",
+      "personal-files": "ملفاتي الشخصية",
     };
     if (route === "home") return [];
     if (route === "subject") return [root, { label: "المواد", href: "#subjects" }, { label: store.getSubjectName(argument) }];
@@ -138,6 +140,8 @@ window.CourseHub.router = (() => {
       privacy: () => features.privacy.render(),
       auth: () => features.auth.render(),
       profile: () => features.profile.render(argument),
+      "my-requests": () => features.profile.renderCollection("requests"),
+      "personal-files": () => features.profile.renderCollection("personal"),
       notifications: () => features.notifications.render(),
       admin: () => {
         if (argument === "changes" && renderedHash !== lastRenderedHash) window.CourseHub.store.adminTab.set("changes");

@@ -399,7 +399,7 @@ window.CourseHub.features.subjects = (() => {
   }
 
   function categoryPills(current) {
-    const items = [{ value: "all", label: "كل الأنواع" }, ...config.CATEGORIES];
+    const items = [{ value: "all", label: "كل الأنواع" }, ...config.FILE_FILTER_CATEGORIES];
     return items
       .map((item) => {
         const active = String(current) === String(item.value);
@@ -456,7 +456,7 @@ window.CourseHub.features.subjects = (() => {
     const parsed = window.CourseHub.router.parseHash();
     if (parsed.route !== "subject" || !parsed.argument) return;
 
-    const allowed = new Set(["all", ...config.CATEGORIES.map((item) => item.value)]);
+    const allowed = new Set(["all", ...config.FILE_FILTER_CATEGORIES.map((item) => item.value)]);
     subjectFileCategory = allowed.has(value) ? value : "all";
     subjectFileCategoryFor = String(parsed.argument);
     subjectFilesPage = 1;

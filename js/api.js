@@ -604,8 +604,37 @@ window.CourseHub.api = (() => {
   }
 
   function updateResourceMetadata(id, data) {
-    requireRole(["student", "admin"]);
+    requireRole(["student", "graduated", "admin"]);
     return request(`/api/resources/${encodeURIComponent(id)}`, { method: "PUT", body: data });
+  }
+
+  function replaceResourceFile(id, file) {
+    requireRole(["student", "graduated", "admin"]);
+    const formData = new FormData();
+    formData.append("file", file);
+    return request(`/api/resources/${encodeURIComponent(id)}/file`, {
+      method: "PUT",
+      formData,
+    });
+  }
+
+  function listFileTypes() {
+    return request("/api/file-types", { auth: false });
+  }
+
+  function createFileType(data) {
+    requireAdminSession();
+    return request("/api/file-types", { method: "POST", body: data });
+  }
+
+  function updateFileType(id, data) {
+    requireAdminSession();
+    return request(`/api/file-types/${encodeURIComponent(id)}`, { method: "PUT", body: data });
+  }
+
+  function deleteFileType(id) {
+    requireAdminSession();
+    return request(`/api/file-types/${encodeURIComponent(id)}`, { method: "DELETE" });
   }
 
   function setResourceWebOnly(id, isWebOnly) {
@@ -861,6 +890,11 @@ window.CourseHub.api = (() => {
     addDriveLink,
     deleteResource,
     updateResourceMetadata,
+    replaceResourceFile,
+    listFileTypes,
+    createFileType,
+    updateFileType,
+    deleteFileType,
     setResourceWebOnly,
     listAdminStudents,
     listUnverifiedAccounts,

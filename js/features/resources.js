@@ -711,7 +711,9 @@ window.CourseHub.features.resources = (() => {
   }
 
   function resourceSubjectDropdownOptionsHtml(query = "") {
-    const subjects = store.getSubjectsForFilters(store.resourceFilters);
+    const subjects = query.trim()
+      ? (store.getState().subjects || []).filter(subject => subject.isActive !== false)
+      : store.getSubjectsForFilters(store.resourceFilters);
     const currentId = String(store.resourceFilters.subjectId || "all");
     const matches = query.trim()
       ? smartSearch(query, subjects, subjectSearchTexts)
@@ -806,7 +808,8 @@ window.CourseHub.features.resources = (() => {
       .filter((value) => filters.dept === "all" || selectedDeptIsGeneral || ["Year 3", "Year 4"].includes(value))
       .map((value) => ({ value, label: value }));
     const termItems = config.TERMS.map((value) => ({ value, label: value }));
-    const categoryItems = config.CATEGORIES.map((item) => ({ value: item.value, label: item.label }));
+    const categoryItems = config.FILE_FILTER_CATEGORIES
+      .map((item) => ({ value: item.value, label: item.label }));
     const hasActive =
       filters.dept !== "all" ||
       filters.year !== "all" ||
@@ -953,7 +956,12 @@ window.CourseHub.features.resources = (() => {
   }
 
   function setResourceFilter(key, value) {
+    if (key === "category" && value !== "all" && !config.FILE_FILTER_CATEGORIES.some(item => item.value === value)) value = "all";
     store.resourceFilters[key] = value;
+    if (key === "subjectId" && value !== "all" && !store.getSubjectsForFilters(store.resourceFilters)
+      .some(subject => String(subject.id) === String(value))) {
+      Object.assign(store.resourceFilters, { dept: "all", year: "all", term: "all" });
+    }
     let subjectFilterChanged = false;
     if (key === "year" && ["Year 1", "Year 2"].includes(value)) {
       const selectedSpecialization = store.getUniqueSpecializations().find((sp) => String(sp.id) === String(store.resourceFilters.dept));
@@ -990,6 +998,11 @@ window.CourseHub.features.resources = (() => {
   async function runLiveSearch() {
     const requestId = ++searchSequence;
     const filters = store.resourceFilters;
+    if (data.isLocalPreview) {
+      searchResults = null;
+      refreshResourceResults();
+      return;
+    }
     const query = String(filters.query || "").trim();
     const subjectId = filters.subjectId !== "all" ? filters.subjectId : undefined;
     const category = filters.category !== "all" ? filters.category : undefined;

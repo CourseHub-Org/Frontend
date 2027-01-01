@@ -46,3 +46,7 @@ window.CourseHub.config = {
   MAX_FILE_SIZE: 3 * 1024 * 1024, // 3 MiB per file; account quota is enforced by the API.
   MAX_USER_UPLOAD_SIZE: 50 * 1024 * 1024,
 };
+
+// Keep upload/edit categories available while sharing the narrower file filters.
+window.CourseHub.config.FILE_FILTER_CATEGORIES = window.CourseHub.config.CATEGORIES
+  .filter(item => !["Assignment", "AssignmentSolution"].includes(item.value));

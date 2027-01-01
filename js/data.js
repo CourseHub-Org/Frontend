@@ -20,8 +20,8 @@ window.CourseHub.data = (() => {
     return { items: [
       { id: 101, fullName: "محمد حسام", rank: 1, score: 124, likes: 80, reviews: 44, acceptedReportCount: 0, role: "Admin", adminScope: "System" },
       { id: 102, fullName: "أحمد علي", rank: 2, score: 98, likes: 65, reviews: 33, acceptedReportCount: 0, role: "Admin", adminScope: "Cohort" },
-      { id: 103, fullName: "سارة محمود", rank: 3, score: 82, likes: 50, reviews: 32, acceptedReportCount: 0, role: "Student" },
-      { id: 104, fullName: "عمر خالد", rank: 4, score: 65, likes: 42, reviews: 23, acceptedReportCount: 0, role: "Student" },
+      { id: 103, fullName: "سارة محمود", rank: 3, score: 82, likes: 50, reviews: 32, acceptedReportCount: 0, role: "Student", enrollmentYear: 2023, suggestedLevel: 4, isGraduated: true, graduationYear: 2027 },
+      { id: 104, fullName: "عمر خالد", rank: 4, score: 65, likes: 42, reviews: 23, acceptedReportCount: 0, role: "Student", enrollmentYear: 2024, suggestedLevel: 3 },
     ] };
   }
 
@@ -69,17 +69,31 @@ window.CourseHub.data = (() => {
 
   async function loadAllData(onCatalogReady) {
     if (isLocalPreview) {
-      const specializations = [{ id: 1, code: "CS", name: "علوم الحاسب" }];
-      const subjects = ["قواعد البيانات", "هياكل البيانات", "البرمجة"].map((name, index) => ({
-        id: index + 1, name, code: "CS" + (101 + index), year: "Year 2", term: "Semester 1",
-        specialization: specializations[0],
+      const specializations = [
+        { id: 1, code: "CS", name: "علوم الحاسب" },
+        { id: 2, code: "IS", name: "نظم المعلومات" },
+        { id: 3, code: "SE", name: "هندسة البرمجيات" }
+      ];
+      const names = ["مقدمة البرمجة", "رياضيات متقطعة", "هياكل البيانات", "قواعد البيانات",
+        "شبكات الحاسب", "هندسة البرمجيات", "الذكاء الاصطناعي", "معمارية الحاسب",
+        "تحليل النظم", "نظم التشغيل", "تصميم واجهات المستخدم", "تعلم الآلة",
+        "أمن المعلومات", "الحوسبة السحابية", "اختبار البرمجيات", "مشروع التخرج"];
+      const subjects = names.map((name, index) => ({
+        id: index + 1, name, code: "CS" + (101 + index), isActive: true,
+        specializations: [{ specializationId: specializations[Math.floor(index / 6) % 3].id,
+          level: Math.floor(index / 4) + 1, semester: index % 2 + 1 }]
       }));
-      const resources = subjects.map(subject => ({
-        id: subject.id, title: "ملخص " + subject.name, subject, subjectId: subject.id,
-        category: "Summary", uploader: previewLeaderboard().items[subject.id - 1],
-        fileName: "summary.pdf", fileSize: 1048576, likeCount: 2,
-        description: "ملخص دراسي للمعاينة المحلية.",
-      }));
+      const people = previewLeaderboard().items;
+      const categories = ["Summary", "LectureNotes", "PreviousExam"];
+      const titles = ["ملخص", "محاضرات", "امتحان سابق"];
+      const resources = subjects.flatMap((subject, index) => categories.map((category, n) => ({
+        id: index * 3 + n + 1, title: titles[n] + " " + subject.name, subject, subjectId: subject.id,
+        category, uploader: people[(index + n) % people.length],
+        fileName: "study-" + subject.code + "-" + n + ".pdf", contentType: "application/pdf",
+        fileSize: 1048576 + n * 1024, likeCount: index + 2,
+        uploadedAt: "2026-12-" + String(1 + index).padStart(2, "0") + "T12:00:00Z",
+        description: "بيانات تجريبية للعرض المحلي فقط."
+      })));
       store.patchState({ specializations, subjects, resources });
       window.CourseHub.roleBadges?.rememberResources(resources);
       onCatalogReady?.();
