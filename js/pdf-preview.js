@@ -137,6 +137,11 @@ window.CourseHub.pdfPreview = (() => {
     viewport.classList.add("is-loading");
     viewport.setAttribute("role", "status");
     let lastWidth = 0;
+    const availablePageWidth = () => {
+      const style = window.getComputedStyle(viewport);
+      const horizontalPadding = (Number.parseFloat(style.paddingLeft) || 0) + (Number.parseFloat(style.paddingRight) || 0);
+      return Math.max(1, viewport.clientWidth - horizontalPadding);
+    };
 
     try {
       const [pdfjs, bytes] = await Promise.all([library(), blob.arrayBuffer()]);
@@ -161,7 +166,7 @@ window.CourseHub.pdfPreview = (() => {
           const page = await viewer.pdf.getPage(viewer.page);
           if (viewer.closed || revision !== viewer.revision) return;
           const base = page.getViewport({ scale: 1 });
-          const width = Math.max(1, viewport.clientWidth);
+          const width = availablePageWidth();
           lastWidth = width;
           const view = page.getViewport({ scale: (width / base.width) * viewer.zoom });
           const ratio = Math.min(window.devicePixelRatio || 1, 2, 4096 / Math.max(view.width, view.height));
@@ -320,7 +325,7 @@ window.CourseHub.pdfPreview = (() => {
       document.addEventListener("copy", viewer.copyPdfText);
       if (typeof ResizeObserver !== "undefined") {
         viewer.observer = new ResizeObserver(() => {
-          if (Math.abs(viewport.clientWidth - lastWidth) < 2) return;
+          if (Math.abs(availablePageWidth() - lastWidth) < 2) return;
           clearTimeout(viewer.resizeTimer);
           viewer.resizeTimer = setTimeout(renderPage, 150);
         });

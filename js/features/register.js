@@ -48,7 +48,7 @@ window.CourseHub.features.register = (() => {
       (sp) =>
         `<option value="${e(sp.id)}" ${String(sp.id) === String(selectedId) ? "selected" : ""}>${e(sp.name)}${sp.code ? ` (${e(sp.code)})` : ""}</option>`
     );
-    return `<option value="" disabled ${selectedId ? "" : "selected"}>اختر التخصص</option>${items.join("")}`;
+    return `<option value="" disabled ${selectedId ? "" : "selected"}>اختار التخصص</option>${items.join("")}`;
   }
 
   function currentStudentLevel(enrollmentYear) {
@@ -69,8 +69,7 @@ window.CourseHub.features.register = (() => {
     } else if (level >= 4) {
       list = list.filter((sp) => !isGeneralSpecialization(sp));
     }
-    if (!list.some((sp) => String(sp.id) === String(selectedId)))
-      selectedId = level <= 2 ? String(list[0]?.id || "") : "";
+    if (!list.some((sp) => String(sp.id) === String(selectedId))) selectedId = "";
     return ui.field("التخصص", `<select class="input" id="register-specialization" name="specializationId" required ${list.length === 0 ? "disabled" : ""}>${buildSpecializationOptions(list, selectedId)}</select>
       <div id="register-spec-status" class="text-[11px] mt-1" ${specsError ? "" : "hidden"}>${e(specsError)}</div>`);
   }
@@ -297,8 +296,8 @@ window.CourseHub.features.register = (() => {
     const selectedSpecialization = formData.specializationId
       ? store.getSpecializationById(Number(formData.specializationId))
       : null;
-    if (level >= 3 && !selectedSpecialization)
-      return utils.toast("اختار تخصص لطلاب السنة الثالثة والرابعة.", "err");
+    if (!selectedSpecialization)
+      return utils.toast("اختار التخصص المتاح لسنتك الدراسية.", "err");
     if (level >= 4 && isGeneralSpecialization(selectedSpecialization))
       return utils.toast("اختار تخصص لطلاب السنة الثالثة والرابعة.", "err");
     if (!/^[0-9]{8}$/.test(studentCode))
