@@ -150,8 +150,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--color-muted);
-  font-size: .67rem;
-  line-height: 1.35;
+  font-size: .55rem;
+  line-height: 1.15;
 }
 
 .upload-file-button {
