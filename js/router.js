@@ -63,7 +63,7 @@ window.CourseHub.router = (() => {
       profile: argument ? "الملف الشخصي" : "ملفي الشخصي",
       notifications: "الإشعارات",
       "my-requests": "طلباتي",
-      "personal-files": "ملفاتي الشخصية",
+      "personal-files": "ملفاتي في البروفايل",
     };
     if (route === "home") return [];
     if (route === "subject") return [root, { label: "المواد", href: "#subjects" }, { label: store.getSubjectName(argument) }];

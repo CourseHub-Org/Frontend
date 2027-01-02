@@ -4,21 +4,74 @@ window.CourseHub.personalFiles = (() => {
   const local = window.CourseHubOfflineStore;
   const { escapeHtml: e } = utils;
   const isPersonal = file => file.personal === true || String(file.id).startsWith("local-");
+  let activeTab = "personal";
+
+  function setTab(tab) {
+    activeTab = tab === "uploaded" ? "uploaded" : "personal";
+    const host = document.getElementById("profile-personal-files");
+    if (host) renderTab(host);
+  }
 
   function renderSection() {
     queueMicrotask(() => {
       const host = document.getElementById("profile-personal-files");
-      if (host) render(host);
+      if (host) renderTab(host);
     });
     return `<section class="card grid gap-3" id="profile-personal-files">
-      <h2 class="text-xl font-bold">ملفاتي الشخصية</h2><div data-personal-list>جارٍ تحميل الملفات...</div>
+      <h2 class="text-xl font-bold">ملفاتي في البروفايل</h2>
+      <nav class="flex flex-wrap gap-2" aria-label="أنواع ملفاتي">
+        <button type="button" class="btn2" data-profile-files-tab="personal" aria-pressed="true" onclick="App.setPersonalFilesTab('personal')">ملفاتي الشخصية</button>
+        <button type="button" class="btn2" data-profile-files-tab="uploaded" aria-pressed="false" onclick="App.setPersonalFilesTab('uploaded')">ملفاتي اللي رفعتها</button>
+      </nav>
+      <div data-personal-list>جارٍ تحميل الملفات...</div>
     </section>`;
+  }
+
+  function renderTab(host) {
+    host.querySelectorAll("[data-profile-files-tab]").forEach(button => {
+      const selected = button.dataset.profileFilesTab === activeTab;
+      button.setAttribute("aria-pressed", String(selected));
+      button.classList.toggle("!bg-p", selected);
+      button.classList.toggle("!text-white", selected);
+    });
+    if (activeTab === "uploaded") renderUploaded(host);
+    else render(host);
+  }
+
+  async function renderUploaded(host) {
+    const list = host.querySelector("[data-personal-list]");
+    if (!list) return;
+    list.textContent = "جارٍ تحميل الملفات...";
+    try {
+      const userId = store.getCurrentUser()?.id;
+      if (!userId) { list.textContent = "سجّل الدخول لعرض الملفات اللي رفعتها."; return; }
+      let files;
+      if (window.CourseHub.data.isLocalPreview) {
+        files = store.getState().resources || [];
+      } else {
+        const first = await api.searchResources({ page: 1, pageSize: 50, order: "desc" });
+        const pages = Math.min(20, Number(first?.totalPages) || 1);
+        const results = [first];
+        for (let page = 2; page <= pages; page++) {
+          results.push(await api.searchResources({ page, pageSize: 50, order: "desc" }));
+        }
+        files = results.flatMap(result => Array.isArray(result) ? result : result?.items || []);
+      }
+      if (!host.isConnected || activeTab !== "uploaded") return;
+      const mine = files.filter(file => String(file.uploader?.id || "") === String(userId));
+      const card = window.CourseHub.features.resources.resourceCard;
+      list.innerHTML = mine.length
+        ? `<div class="grid gap-3 sm:grid-cols-2">${mine.map(file => card(file)).join("")}</div>`
+        : `<p class="text-mu">لسه مفيش ملفات رفعتها.</p>`;
+    } catch (_) {
+      if (list.isConnected) list.textContent = "تعذر تحميل الملفات اللي رفعتها.";
+    }
   }
   async function render(host) {
     const list = host.querySelector("[data-personal-list]");
     try {
       const files = (await local.list()).filter(isPersonal);
-      if (!host.isConnected) return;
+      if (!host.isConnected || activeTab !== "personal") return;
       list.innerHTML = files.length ? files.map(file => {
         const subjectId = file.subjectId || store.getState().subjects.find(s => s.name === file.subject)?.id || "";
         const subjects = ui.optionsHtml([{ value: "", label: "اختار المادة" },
@@ -98,5 +151,5 @@ window.CourseHub.personalFiles = (() => {
     } catch (error) { utils.toast(error?.message || "تعذر حفظ الملف", "err"); }
     finally { buttons.forEach(b => b.disabled = false); }
   }
-  return { renderSection };
+  return { renderSection, setTab };
 })();

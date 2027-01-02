@@ -17,6 +17,7 @@ window.CourseHub.features.upload = (() => {
 
   /** Last suggestion list per field, so picks are done by index (no quoting issues). */
   const lastResults = { subject: [] };
+  let uploadItemSequence = 0;
 
   // ---------- Smart search engine (Sliding Window) ----------
   // Slides a window (query length -1, 0, +1) across the text and keeps the
@@ -148,8 +149,6 @@ window.CourseHub.features.upload = (() => {
       [{ value: "", label: "اختر النوع" }, ...config.CATEGORIES.filter((item) => item.value !== "Material")],
       ""
     );
-    const academicYearMax = new Date().getFullYear() + 1;
-
     const preselected = preselectedSubjectId
       ? store.getSubjectById(preselectedSubjectId)
       : null;
@@ -158,74 +157,83 @@ window.CourseHub.features.upload = (() => {
       : "";
 
     return `
-      <div class="upload-page max-w-2xl mx-auto">
-        <h1 class="text-2xl font-extrabold mb-1">رفع ملف جديد</h1>
-        <p id="file-accept-note" class="upload-hint mb-5">الملفات المقبولة: PDF أو HTML أو صور JPG وPNG وWEBP. الحد الأقصى للملف 3 ميجابايت، ولكل حساب مساحة رفع إجمالية 50 ميجابايت.</p>
-
+      <div class="upload-page">
+        <header class="upload-page__intro">
+          <span class="upload-page__eyebrow">مكتبة CourseHub</span>
+          <h1 class="text-2xl font-extrabold">رفع ملفاتك</h1>
+          <p id="file-accept-note" class="upload-hint">PDF أو HTML أو صور JPG وPNG وWEBP · حتى 3 ميجابايت لكل ملف.</p>
+        </header>
         <form class="upload-form card grid" onsubmit="App.submitUpload(event)">
-          <section class="upload-source-step" aria-labelledby="upload-source-title">
-            <h2 id="upload-source-title">1. اختر مصدر المحتوى</h2>
-            ${sourceFields()}
-          </section>
-
-          <div class="upload-primary-fields">
-            ${ui.field("عنوان الملف", `<input class="input" name="title" required maxlength="55" placeholder="مثال: ملخص الفصل الأول"><p class="upload-hint mt-1">الحد الأقصى للعنوان 55 حرفًا.</p>`)}
-            ${ui.field("مكان الملف", `<select class="input" name="visibility" onchange="App.toggleUploadVisibility(this)">
-              <option value="public">نشر للكل</option>
-              <option value="local">ملف شخصي (محفوظ في المتصفح)</option>
-            </select><p class="upload-hint mt-2">الملف الشخصي هيتحفظ في المتصفح ده بس ومش هيتنشر. أي حد بيستخدم نفس المتصفح يقدر يشوف ملفات آخر حساب محفوظ.</p>`)}
-          </div>
-
-          <div class="upload-metadata-grid">
-            ${ui.field(
-              "اسم المادة (بحث ذكي)",
-              `${smartInput({ kind: "subject", name: "subjectSearch", placeholder: "ابدأ بكتابة اسم المادة أو كودها…", required: true, value: preselectedLabel })}
-               <input type="hidden" name="subjectId" value="${e(preselected ? preselected.id : "")}">`
-            )}
-            <div class="upload-details-fields">
-              ${ui.field("النوع", `<select class="input" name="category" data-upload-category required>${categoryOptions}</select>`)}
-              ${ui.field("السنة الدراسية", `<input class="input" type="number" name="academicYear" required min="2000" max="${academicYearMax}" step="1" inputmode="numeric" placeholder="مثال: 2026">`)}
-            </div>
-          </div>
-          ${ui.field("وصف (اختياري)", `<textarea class="input" name="description" rows="2" maxlength="1000" placeholder="وصف مختصر للملف"></textarea>`)}
-          <button class="btn justify-center" type="submit">${icon("upload")} حفظ المحتوى</button>
+          <div class="upload-items" data-upload-items>${uploadItemHtml({ categoryOptions, preselectedLabel, preselectedId: preselected?.id || "" })}</div>
+          <button class="upload-add-btn" type="button" onclick="App.addUploadItem()">${icon("add_circle")} إضافة ملف آخر</button>
+          <p class="upload-form-note">كل ملف بيتحفظ بالمادة والسنة والنوع والوصف المحددين في بطاقته.</p>
+          <button class="btn upload-submit-btn justify-center" type="submit">${icon("upload")} حفظ المحتوى</button>
         </form>
       </div>
     `;
   }
 
-  function sourceFields() {
-    return `
-      <select name="sourceType" hidden aria-hidden="true" tabindex="-1">
-        <option value="file">رفع ملف</option><option value="drive">رابط Google Drive</option>
-      </select>
-      <div class="upload-source-switch" role="group" aria-label="مصدر المحتوى">
-        <button class="upload-source-choice is-active" type="button" data-upload-source-choice="file" aria-pressed="true" onclick="App.toggleUploadSource(this)">${icon("upload_file")} رفع ملف من الجهاز</button>
-        <button class="upload-source-choice" type="button" data-upload-source-choice="drive" aria-pressed="false" onclick="App.toggleUploadSource(this)">${icon("add_to_drive")} رابط Google Drive</button>
+  function uploadItemHtml({ categoryOptions = "", preselectedLabel = "", preselectedId = "" } = {}) {
+    const index = uploadItemSequence++;
+    const yearOptions = ui.optionsHtml(
+      [{ value: "", label: "اختر السنة" }, ...Array.from({ length: new Date().getFullYear() - 2019 }, (_, i) => {
+        const year = 2020 + i;
+        return { value: year, label: String(year) };
+      })], ""
+    );
+    return `<section class="upload-item" data-upload-item data-upload-index="${index}" aria-label="الملف ${index + 1}">
+      <header class="upload-item__header"><span class="upload-item__number">${icon("description")} ملف ${index + 1}</span>
+        ${index ? `<button class="upload-item__remove" type="button" onclick="App.removeUploadItem(this)" aria-label="حذف الملف ${index + 1}">${icon("close")}</button>` : ""}
+      </header>
+      <div class="upload-item__top">
+        ${ui.field("مصدر الملف", `<select class="input" name="sourceType_${index}" data-upload-source onchange="App.toggleUploadSource(this)"><option value="file">من الجهاز</option><option value="drive">رابط Google Drive</option></select>`)}
+        ${ui.field("النشر", `<select class="input" name="visibility_${index}" data-upload-visibility onchange="App.toggleUploadVisibility(this)"><option value="public">نشر للكل</option><option value="local">ليا فقط</option></select>`)}
       </div>
-      <label class="upload-source-panel" data-upload-file>
-        <span class="upload-source-file-copy">${icon("cloud_upload")}<span class="upload-source-file-copy__text"><span data-upload-file-name>اختار ملف من جهازك</span><small class="upload-source-file-hint">PDF · HTML · JPG · PNG · WEBP</small></span></span>
-        <span class="upload-file-button">اختيار ملف</span>
-        <input name="file" type="file" accept=".pdf,.html,.htm,.jpg,.jpeg,.png,.webp" required onchange="App.updateUploadFileName(this)">
-      </label>
-      <div data-upload-drive hidden>
-        <label>رابط Google Drive <input class="input" name="driveUrl" type="url" dir="ltr" placeholder="https://drive.google.com/..." disabled></label>
-        <p class="upload-hint mt-2">اتأكد إن إعداد المشاركة في Google Drive هو Anyone with the link عشان باقي الطلبة يقدروا يفتحوا الرابط.</p>
-      </div>`;
+      <div class="upload-item__source" data-upload-file>
+        <label class="upload-source-panel">
+          <span class="upload-source-file-copy">${icon("cloud_upload")}<span class="upload-source-file-copy__text"><span data-upload-file-name>اختار ملف من جهازك</span><small class="upload-source-file-hint">PDF · HTML · JPG · PNG · WEBP · 3 ميجابايت كحد أقصى</small></span></span>
+          <span class="upload-file-button">اختيار ملف</span>
+          <input name="file_${index}" type="file" accept=".pdf,.html,.htm,.jpg,.jpeg,.png,.webp" required onchange="App.updateUploadFileName(this)">
+        </label>
+      </div>
+      <div class="upload-item__source" data-upload-drive hidden>
+        <label class="grid gap-1 text-sm font-semibold">رابط Google Drive<input class="input" name="driveUrl_${index}" type="url" dir="ltr" placeholder="https://drive.google.com/..." disabled></label>
+      </div>
+      <div class="upload-item__title">${ui.field("عنوان الملف", `<input class="input" name="title_${index}" required maxlength="55" placeholder="مثال: ملخص الفصل الأول">`)}</div>
+      <div class="upload-item__meta">
+        ${ui.field("اسم المادة", `${smartInput({ kind: "subject", name: `subjectSearch_${index}`, placeholder: "اكتب اسم المادة أو كودها…", required: true, value: preselectedLabel })}<input type="hidden" name="subjectId_${index}" data-subject-id value="${e(preselectedId)}">`)}
+        ${ui.field("السنة", `<select class="input" name="academicYear_${index}" required>${yearOptions}</select>`)}
+        ${ui.field("النوع", `<select class="input" name="category_${index}" data-upload-category required>${categoryOptions}</select>`)}
+      </div>
+      <label class="upload-item__description grid gap-1 text-sm font-semibold">الوصف <span class="text-mu font-normal">اختياري</span><textarea class="input" name="description_${index}" rows="2" maxlength="1000" placeholder="وصف مختصر للملف"></textarea></label>
+    </section>`;
+  }
+
+  function addUploadItem() {
+    const host = document.querySelector("[data-upload-items]");
+    if (!host) return;
+    host.insertAdjacentHTML("beforeend", uploadItemHtml({ categoryOptions: ui.optionsHtml(
+      [{ value: "", label: "اختر النوع" }, ...config.CATEGORIES.filter(item => item.value !== "Material")], ""
+    ) }));
+    host.lastElementChild?.querySelector('input[name^="title_"]')?.focus();
+  }
+
+  function removeUploadItem(button) {
+    const items = document.querySelectorAll("[data-upload-item]");
+    if (items.length <= 1) return;
+    button.closest("[data-upload-item]")?.remove();
+    document.querySelectorAll("[data-upload-item]").forEach((item, index) => {
+      item.setAttribute("aria-label", `الملف ${index + 1}`);
+      const heading = item.querySelector(".upload-item__number");
+      if (heading) heading.innerHTML = `${icon("description")} ملف ${index + 1}`;
+    });
   }
 
   function toggleUploadSource(select) {
-    const form = select.form;
-    const source = form.elements.sourceType;
-    const choice = select.matches?.("[data-upload-source-choice]") ? select.dataset.uploadSourceChoice : select.value;
-    const drive = choice === "drive";
-    source.value = drive ? "drive" : "file";
-    form.querySelectorAll("[data-upload-source-choice]").forEach((button) => {
-      const active = button.dataset.uploadSourceChoice === source.value;
-      button.classList.toggle("is-active", active);
-      button.setAttribute("aria-pressed", String(active));
-    });
-    const category = form.querySelector("[data-upload-category]");
+    const item = select.closest("[data-upload-item]");
+    if (!item) return;
+    const drive = select.value === "drive";
+    const category = item.querySelector("[data-upload-category]");
     if (category) {
       const materialOption = category.querySelector('option[value="Material"]');
       if (drive && !materialOption) {
@@ -235,26 +243,27 @@ window.CourseHub.features.upload = (() => {
         materialOption.remove();
       }
     }
-    form.querySelector("[data-upload-file]").hidden = drive;
-    form.querySelector("[data-upload-drive]").hidden = !drive;
-    const fileAcceptNote = form.querySelector("#file-accept-note");
-    if (fileAcceptNote) fileAcceptNote.hidden = drive;
-    form.elements.file.required = !drive;
-    form.elements.file.disabled = drive;
-    form.elements.driveUrl.required = drive;
-    form.elements.driveUrl.disabled = !drive;
+    const fileInput = item.querySelector('input[type="file"]');
+    const driveInput = item.querySelector('input[type="url"]');
+    item.querySelector("[data-upload-file]").hidden = drive;
+    item.querySelector("[data-upload-drive]").hidden = !drive;
+    fileInput.required = !drive;
+    fileInput.disabled = drive;
+    driveInput.required = drive;
+    driveInput.disabled = !drive;
   }
 
   function updateUploadFileName(input) {
-    const name = input.form.querySelector("[data-upload-file-name]");
+    const name = input.closest("[data-upload-item]")?.querySelector("[data-upload-file-name]");
     if (name) name.textContent = input.files?.[0]?.name || "اختار ملف من جهازك";
   }
 
   function toggleUploadVisibility(select) {
-    const source = select.form.elements.sourceType;
+    const item = select.closest("[data-upload-item]");
+    const source = item?.querySelector("[data-upload-source]");
     const localOnly = select.value === "local";
+    if (!source) return;
     source.querySelector('option[value="drive"]').disabled = localOnly;
-    select.form.querySelector('[data-upload-source-choice="drive"]').disabled = localOnly;
     if (localOnly && source.value === "drive") {
       source.value = "file";
       toggleUploadSource(source);
@@ -283,15 +292,16 @@ window.CourseHub.features.upload = (() => {
 
   /** Typing: a previously picked subject is no longer valid. */
   function smartSuggest(input, kind) {
-    if (kind === "subject" && input.form.elements.subjectId) {
-      input.form.elements.subjectId.value = "";
+    if (kind === "subject") {
+      const id = input.closest("[data-upload-item]")?.querySelector("[data-subject-id]");
+      if (id) id.value = "";
     }
     showList(input, kind, input.value);
   }
 
   /** Focus / click: open the menu without touching the current selection. */
   function openSuggestions(input, kind) {
-    const hasPick = kind === "subject" && input.form.elements.subjectId?.value;
+    const hasPick = kind === "subject" && input.closest("[data-upload-item]")?.querySelector("[data-subject-id]")?.value;
     showList(input, kind, hasPick ? "" : input.value);
   }
 
@@ -304,7 +314,7 @@ window.CourseHub.features.upload = (() => {
 
     if (kind === "subject") {
       input.value = `${item.code ? item.code + " · " : ""}${item.name}`;
-      input.form.elements.subjectId.value = item.id;
+      input.closest("[data-upload-item]").querySelector("[data-subject-id]").value = item.id;
     }
     wrapper.querySelector(".smart-list").hidden = true;
   }
@@ -396,86 +406,77 @@ window.CourseHub.features.upload = (() => {
 
   async function submitUpload(event) {
     event.preventDefault();
-    if (!store.canUpload()) {
-      return utils.toast("ليس لديك صلاحية رفع الملفات.", "err");
-    }
-    const form = event.target;
+    if (!store.canUpload()) return utils.toast("ليس لديك صلاحية رفع الملفات.", "err");
+    const form = event.currentTarget;
     const button = form.querySelector('button[type="submit"]');
-    if (form.elements.sourceType.value === "drive") {
-      if (!form.subjectId.value) return utils.toast("اختر المادة من نتائج البحث", "err");
-      utils.setLoading(button, true, "جارٍ الحفظ...");
-      try {
-        await api.addDriveLink({ title: form.title.value.trim(), description: form.description.value.trim(),
-          subjectId: Number(form.subjectId.value), category: form.category.value,
-          academicYear: form.academicYear.value ? Number(form.academicYear.value) : null, url: form.driveUrl.value.trim() });
-        utils.toast(store.isAdmin() ? "تم نشر رابط المادة مباشرة" : "اترسل طلب نشر الرابط للمراجعة", "ok");
-        location.hash = "profile";
-      } catch (error) { utils.toast(error.message || "تعذر حفظ الرابط", "err"); }
-      finally { utils.setLoading(button, false); }
-      return;
-    }
-    const file = form.file.files[0];
+    const items = [...form.querySelectorAll("[data-upload-item]")].filter(item => item.dataset.uploadComplete !== "true");
+    if (!items.length) return utils.toast("كل الملفات اتعالجت بالفعل.", "info");
 
-    if (!form.subjectId.value) {
-      return utils.toast("اختر المادة من نتائج البحث", "err");
-    }
-    if (!file) return utils.toast("اختر ملفاً أولاً", "err");
-
-    const extension = utils.fileExtension(file.name);
-    if (!config.ALLOWED_EXTENSIONS.includes(extension)) {
-      return utils.toast("الملفات المقبولة: PDF أو HTML أو صور JPG وPNG وWEBP", "err");
-    }
-    if (file.size === 0) {
-      return utils.toast("الملف فارغ. اختر ملفاً صالحاً.", "err");
-    }
-    if (file.size > config.MAX_FILE_SIZE) {
-      return utils.toast("الحد الأقصى لحجم الملف هو 3 ميجابايت", "err");
-    }
-
-    const formData = new FormData();
-    // Browsers sometimes leave File.type empty for .html files; normalize the MIME
-    // so the backend accepts HTML uploads consistently.
-    formData.append("file", utils.blobWithMime(file, file.name), file.name);
-    formData.append("title", form.title.value.trim());
-    formData.append("subjectId", form.subjectId.value);
-    formData.append("category", form.category.value);
-
-    const description = form.description.value.trim();
-    if (description) formData.append("description", description);
-
-    const academicYearMax = new Date().getFullYear() + 1;
-    const academicYear = form.academicYear?.value?.trim();
-    const academicYearNumber = Number(academicYear);
-    if (!Number.isInteger(academicYearNumber) || academicYearNumber < 2000 || academicYearNumber > academicYearMax) {
-      return utils.toast(`أدخل السنة الدراسية، من 2000 حتى ${academicYearMax}`, "err");
-    }
-    formData.append("academicYear", String(academicYearNumber));
-
-    utils.setLoading(button, true, "جارٍ الرفع...");
-    try {
-      const details = { title: form.title.value.trim(), subject: store.getSubjectName(form.subjectId.value) };
-      if (form.elements.visibility.value === "local") {
-        utils.setLoading(button, true, "جارٍ الحفظ على الجهاز...");
-        const id = "local-" + crypto.randomUUID();
-        await window.CourseHub.offline.saveOwnUpload(file, { ...details, id, personal: true,
-          subjectId: Number(form.subjectId.value), category: form.category.value, academicYear: academicYearNumber, description });
-        utils.toast("اتحفظ الملف على الجهاز بس", "ok");
-        location.href = "offline.html#" + encodeURIComponent(id);
-        return;
+    const currentYear = new Date().getFullYear();
+    const prepared = [];
+    for (const item of items) {
+      const source = item.querySelector("[data-upload-source]").value;
+      const visibility = item.querySelector("[data-upload-visibility]").value;
+      const title = item.querySelector('input[name^="title_"]').value.trim();
+      const subjectId = item.querySelector("[data-subject-id]").value;
+      const category = item.querySelector("[data-upload-category]").value;
+      const academicYear = Number(item.querySelector('select[name^="academicYear_"]').value);
+      const description = item.querySelector('textarea[name^="description_"]').value.trim();
+      if (!subjectId) return utils.toast(`اختر المادة للملف ${Number(item.dataset.uploadIndex) + 1}.`, "err");
+      if (!Number.isInteger(academicYear) || academicYear < 2020 || academicYear > currentYear) {
+        return utils.toast(`السنة للملف ${Number(item.dataset.uploadIndex) + 1} لازم تكون بين 2020 و${currentYear}.`, "err");
       }
-      const result = await api.uploadResource(formData);
-      const saved = await window.CourseHub.offline.rememberUpload(file, result, details);
-      const published = store.isAdmin();
-      utils.toast(saved
-        ? (published ? "تم نشر الملف مباشرة واتحفظت نسخة أوفلاين" : "اترسل طلب النشر للمراجعة واتحفظت نسخة أوفلاين")
-        : (published ? "تم نشر الملف مباشرة، لكن النسخة الأوفلاين متحفظتش." : "اترسل طلب النشر للمراجعة، لكن النسخة الأوفلاين متحفظتش."), saved ? "ok" : "info");
-      form.reset();
-      location.hash = "profile";
+      let file = null;
+      if (source === "file") {
+        file = item.querySelector('input[type="file"]').files[0];
+        if (!file) return utils.toast(`اختار ملف للملف ${Number(item.dataset.uploadIndex) + 1}.`, "err");
+        const extension = utils.fileExtension(file.name);
+        if (!config.ALLOWED_EXTENSIONS.includes(extension)) return utils.toast("الملفات المقبولة: PDF أو HTML أو صور JPG وPNG وWEBP", "err");
+        if (!file.size) return utils.toast("فيه ملف فاضي. اختار ملف صالح.", "err");
+        if (file.size > config.MAX_FILE_SIZE) return utils.toast("الحد الأقصى لحجم كل ملف هو 3 ميجابايت", "err");
+      }
+      prepared.push({ item, source, visibility, title, subjectId: Number(subjectId), category, academicYear, description, file,
+        driveUrl: item.querySelector('input[type="url"]').value.trim() });
+    }
+    if (!form.reportValidity()) return;
+
+    utils.setLoading(button, true, "جارٍ حفظ الملفات...");
+    let completed = 0;
+    let allLocal = true;
+    try {
+      for (const entry of prepared) {
+        const details = { title: entry.title, subject: store.getSubjectName(entry.subjectId) };
+        if (entry.visibility === "local") {
+          const id = "local-" + crypto.randomUUID();
+          await window.CourseHub.offline.saveOwnUpload(entry.file, { ...details, id, personal: true,
+            subjectId: entry.subjectId, category: entry.category, academicYear: entry.academicYear, description: entry.description });
+        } else if (entry.source === "drive") {
+          await api.addDriveLink({ title: entry.title, description: entry.description, subjectId: entry.subjectId,
+            category: entry.category, academicYear: entry.academicYear, url: entry.driveUrl });
+          allLocal = false;
+        } else {
+          const body = new FormData();
+          body.append("file", utils.blobWithMime(entry.file, entry.file.name), entry.file.name);
+          body.append("title", entry.title);
+          body.append("subjectId", String(entry.subjectId));
+          body.append("category", entry.category);
+          body.append("academicYear", String(entry.academicYear));
+          if (entry.description) body.append("description", entry.description);
+          const result = await api.uploadResource(body);
+          await window.CourseHub.offline.rememberUpload(entry.file, result, details);
+          allLocal = false;
+        }
+        entry.item.dataset.uploadComplete = "true";
+        entry.item.classList.add("is-complete");
+        entry.item.insertAdjacentHTML("beforeend", `<p class="upload-item__success" role="status">${icon("check_circle")} تم حفظ الملف</p>`);
+        completed++;
+      }
+      utils.toast(allLocal ? `اتحفظ ${completed} ملف على الجهاز.` : `تم حفظ ${completed} ملف بنجاح.`, "ok");
+      location.hash = allLocal ? "personal-files" : "profile";
     } catch (error) {
-      const message = form.elements.visibility.value === "local"
-        ? "تعذر حفظ الملف على الجهاز. اتأكد إن المتصفح بيسمح بالتخزين وفيه مساحة كفاية."
-        : error.message || "فشل رفع الملف";
-      utils.toast(message, "err");
+      utils.toast(completed
+        ? `تم حفظ ${completed} ملف، وتعذر حفظ الملف التالي: ${error?.message || "خطأ غير معروف"}`
+        : error?.message || "تعذر حفظ الملفات.", "err");
     } finally {
       utils.setLoading(button, false);
     }
@@ -483,7 +484,6 @@ window.CourseHub.features.upload = (() => {
 
   return {
     render,
-    sourceFields,
-    actions: { submitUpload, toggleUploadSource, toggleUploadVisibility, updateUploadFileName },
+    actions: { submitUpload, toggleUploadSource, toggleUploadVisibility, updateUploadFileName, addUploadItem, removeUploadItem },
   };
 })();

@@ -212,7 +212,7 @@ window.CourseHub.features.profile = (() => {
 
         ${isOwn ? `<nav class="profile-actions" aria-label="مجموعات البروفايل">
           <a class="btn2" href="#my-requests">${icon("assignment")} طلباتي</a>
-          <a class="btn2" href="#personal-files">${icon("lock")} ملفاتي الشخصية</a>
+          <a class="btn2" href="#personal-files">${icon("folder_open")} ملفاتي في البروفايل</a>
         </nav>` : ""}
 
         <div class="profile-card card">
@@ -480,5 +480,5 @@ window.CourseHub.features.profile = (() => {
     }
   }
 
-  return { render, renderCollection, actions: { setRequestsTab, submitPasswordChange, setStudentProfileActive, toggleProfileChangeForm, submitProfileChangeRequest } };
+  return { render, renderCollection, actions: { setRequestsTab, setPersonalFilesTab: window.CourseHub.personalFiles.setTab, submitPasswordChange, setStudentProfileActive, toggleProfileChangeForm, submitProfileChangeRequest } };
 })();
