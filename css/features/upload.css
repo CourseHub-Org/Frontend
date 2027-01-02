@@ -115,15 +115,18 @@
 .upload-source-file-copy {
   display: flex;
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   align-items: center;
+  overflow: hidden;
   gap: 0.6rem;
 }
 
 .upload-source-file-copy__text {
   display: grid;
   min-width: 0;
+  flex: 1 1 0;
   gap: .12rem;
+  overflow: hidden;
 }
 
 .upload-source-file-copy > .material-symbols-rounded {
@@ -141,6 +144,11 @@
 }
 
 .upload-source-file-hint {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--color-muted);
   font-size: .67rem;
   line-height: 1.35;
