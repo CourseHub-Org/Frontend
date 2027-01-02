@@ -395,8 +395,20 @@ window.CourseHub.features.upload = (() => {
     scheduleDraftSave(document.querySelector(".upload-form"));
   }
 
+  function sourceFields() {
+    return `
+      <label>مصدر المحتوى <select class="input" name="sourceType" data-upload-source onchange="App.toggleUploadSource(this)">
+        <option value="file">رفع ملف</option><option value="drive">رابط Google Drive</option>
+      </select></label>
+      <label data-upload-file>الملف <input class="input" name="file" type="file" accept=".pdf,.html,.htm,.jpg,.jpeg,.png,.webp" required></label>
+      <div data-upload-drive hidden>
+        <label>رابط Google Drive <input class="input" name="driveUrl" type="url" placeholder="https://drive.google.com/..." disabled></label>
+        <p class="upload-hint mt-2">اتأكد إن إعداد المشاركة في Google Drive هو Anyone with the link عشان باقي الطلبة يقدروا يفتحوا الرابط.</p>
+      </div>`;
+  }
+
   function toggleUploadSource(select) {
-    const item = select.closest("[data-upload-item]");
+    const item = select.closest("[data-upload-item]") || select.form;
     if (!item) return;
     const drive = select.value === "drive";
     const category = item.querySelector("[data-upload-category]");
@@ -420,7 +432,8 @@ window.CourseHub.features.upload = (() => {
   }
 
   function updateUploadFileName(input) {
-    const name = input.closest("[data-upload-item]")?.querySelector("[data-upload-file-name]");
+    const scope = input.closest("[data-upload-item]") || input.form;
+    const name = scope?.querySelector("[data-upload-file-name]");
     if (name) name.textContent = input.files?.[0]?.name || "اختار ملف من جهازك";
   }
 
@@ -653,6 +666,7 @@ window.CourseHub.features.upload = (() => {
 
   return {
     render,
+    sourceFields,
     actions: { submitUpload, toggleUploadSource, toggleUploadVisibility, updateUploadFileName, addUploadItem, removeUploadItem },
   };
 })();
