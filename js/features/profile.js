@@ -1,8 +1,7 @@
 /**
  * Feature: Profile
  * Own account summary, plus a public user profile opened from system references.
- * File lists are read with the existing search endpoint and are not written
- * back into the library store, so browsing a profile does not change loaded files.
+ * Uploaded files are browsed in the library.
  */
 
 window.CourseHub = window.CourseHub || {};
@@ -15,8 +14,6 @@ window.CourseHub.features.profile = (() => {
   const ui = window.CourseHub.ui;
   const { escapeHtml: e, icon } = utils;
   let profileSequence = 0;
-  let filePage = 1;
-  let displayedFiles = [];
   let hasPendingProfileChange = false;
   let profileChangeNoteTimer = 0;
 
@@ -57,25 +54,6 @@ window.CourseHub.features.profile = (() => {
     };
   }
 
-  function filesHtml(resources) {
-    displayedFiles = resources;
-    if (!resources.length) {
-      return `<div class="card text-center text-mu py-10">لا توجد ملفات مرفوعة بعد.</div>`;
-    }
-    const card = window.CourseHub.features.resources.resourceCard;
-    const page = ui.paginate(resources, filePage, 12);
-    filePage = page.page;
-    return `<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">${page.items
-      .map((resource) => card(resource, false))
-      .join("")}</div>${ui.paginationHtml(page.page, page.totalPages, "setProfileFilesPage")}`;
-  }
-
-  function setProfileFilesPage(page) {
-    filePage = page;
-    const host = document.getElementById("profile-files");
-    if (host) { host.innerHTML = filesHtml(displayedFiles); host.scrollIntoView({ block: "start", behavior: "smooth" }); }
-  }
-
   let requestsTab = "all";
 
   function setRequestsTab(tab) {
@@ -101,10 +79,8 @@ window.CourseHub.features.profile = (() => {
         ${requestsTab !== "files" ? `<section class="card grid gap-3"><h2 class="text-xl font-bold">طلبات تعديل بياناتي</h2><div id="my-profile-changes" class="grid gap-2 text-sm"></div></section>` : ""}
       </section>`;
     }
-    const uploaded = (store.getState().resources || []).filter((resource) => String(resource.uploader?.id || "") === String(currentUser.id));
     return `<section class="profile-page"><a class="btn2" href="#profile">${icon("arrow_forward")} العودة للبروفايل</a>
       ${window.CourseHub.personalFiles.renderSection()}
-      <section class="card grid gap-3"><h2 class="text-xl font-bold">الملفات التي رفعتها (${uploaded.length})</h2><div id="profile-files">${filesHtml(uploaded)}</div></section>
     </section>`;
   }
 
@@ -132,32 +108,7 @@ window.CourseHub.features.profile = (() => {
     </section>`;
   }
 
-  /**
-   * Read the same paged catalog the library already uses.
-   * Results stay local to this page.
-   */
-  async function fetchCatalog() {
-    const collected = [];
-    let page = 1;
-    let totalPages = 1;
-
-    do {
-      const result = await api.searchResources({
-        page,
-        pageSize: 50,
-        order: "desc",
-      });
-      const items = Array.isArray(result) ? result : result?.items || [];
-      collected.push(...items);
-      totalPages = Number(result?.totalPages) || 1;
-      page += 1;
-    } while (page <= totalPages && page <= 20);
-
-    return Array.from(new Map(collected.map((resource) => [resource.id, resource])).values());
-  }
-
   function render(userId) {
-    filePage = 1;
     const viewId = ++profileSequence;
     const requestedId = decodeId(userId);
     if (window.CourseHub.data.isLocalPreview && requestedId) {
@@ -222,21 +173,16 @@ window.CourseHub.features.profile = (() => {
     const badgePerson = { ...person, ...(managedStudent || {}) };
     const email = isOwn ? person.email : (publicProfile?.email || managedStudent?.email);
     const hasStudentDetails = isOwn || Boolean(student?.studentCode || managedStudent);
-    const identityRow = `<div class="profile-row">
-        ${item("person", "الاسم", e(userName))}
-        ${email ? item("mail", "البريد الإلكتروني", e(email), "ltr") : item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span> ملفاً`)}
-      </div>`;
     const details = hasStudentDetails
-      ? `${identityRow}
-        <div class="profile-row">
+      ? `<div class="profile-details">
+          ${item("person", "الاسم", e(userName))}
+          ${email ? item("mail", "البريد الإلكتروني", e(email), "ltr") : ""}
           ${item("badge", "كود الطالب", e(student?.studentCode || "—"), "ltr")}
           ${item("code", "التخصص", e(specializationName))}
-        </div>
-        <div class="profile-row">
           ${item("calendar_month", "المستوى المقترح", level)}
           ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span> ملفاً`)}
         </div>`
-      : `<div class="profile-row">
+      : `<div class="profile-details">
           ${item("school", countLabel, `<span id="profile-file-count">${uploaded.length}</span> ملفاً`)}
         </div>`;
     const adminViewingStudent = !isOwn && store.isSystemAdmin() && Boolean(managedStudent);
@@ -263,6 +209,11 @@ window.CourseHub.features.profile = (() => {
           </div>
           <div class="profile-avatar profile-avatar--role">${window.CourseHub.roleBadges.profileBadge(badgePerson)}</div>
         </header>
+
+        ${isOwn ? `<nav class="profile-actions" aria-label="مجموعات البروفايل">
+          <a class="btn2" href="#my-requests">${icon("assignment")} طلباتي</a>
+          <a class="btn2" href="#personal-files">${icon("lock")} ملفاتي الشخصية</a>
+        </nav>` : ""}
 
         <div class="profile-card card">
           ${isOwn ? `<div class="profile-card__header">
@@ -298,11 +249,6 @@ window.CourseHub.features.profile = (() => {
 
         ${studentStatus}
 
-        ${isOwn ? `<nav class="flex flex-wrap gap-2" aria-label="مجموعات البروفايل">
-          <a class="btn2" href="#my-requests">${icon("assignment")} طلباتي</a>
-          <a class="btn2" href="#personal-files">${icon("lock")} ملفاتي الشخصية</a>
-        </nav>` : ""}
-
         ${isOwn && !isGoogleAccount ? `
           <section class="profile-password card" aria-labelledby="password-heading">
             <h2 id="password-heading" class="font-bold text-p">تغيير كلمة المرور</h2>
@@ -320,11 +266,6 @@ window.CourseHub.features.profile = (() => {
               <button class="btn justify-center" type="submit">حفظ كلمة المرور الجديدة</button>
             </form>
           </section>` : ""}
-
-        <section class="profile-files">
-          <h2>الملفات المرفوعة</h2>
-          <div id="profile-files">${filesHtml(uploaded)}</div>
-        </section>
 
         <footer class="profile-footer"><b>CourseHub</b></footer>
       </section>
@@ -362,8 +303,7 @@ window.CourseHub.features.profile = (() => {
 
   async function hydrate(viewId, targetId, isOwn) {
     try {
-      const [catalog, publicProfile, managedStudentResult, uploadQuota] = await Promise.all([
-        isOwn ? fetchCatalog() : Promise.resolve([]),
+      const [publicProfile, managedStudentResult, uploadQuota] = await Promise.all([
         !isOwn ? api.getPublicProfile(targetId).catch(() => null) : Promise.resolve(null),
         !isOwn && store.isSystemAdmin()
           ? api.getAdminStudent(targetId).catch(() => null)
@@ -373,9 +313,7 @@ window.CourseHub.features.profile = (() => {
       if (viewId !== profileSequence) return;
       if (!location.hash.startsWith("#profile")) return;
 
-      const uploaded = isOwn
-        ? filesByUploader(catalog, targetId)
-        : (publicProfile?.uploadedResources || []);
+      const uploaded = filesByUploader(store.getState().resources || [], targetId);
       const person = isOwn ? store.getCurrentUser() : (publicProfile || personFromResources(store.getState().resources || [], targetId));
       const managedStudent = !isOwn && store.isSystemAdmin()
         ? managedStudentResult
@@ -402,20 +340,9 @@ window.CourseHub.features.profile = (() => {
       loadMyProfileChanges();
 
       const count = document.getElementById("profile-file-count");
-      const files = document.getElementById("profile-files");
-      if (!count || !files) {
-        const host = document.getElementById("app");
-        if (host && viewId === profileSequence) host.innerHTML = pageHtml(person, uploaded, isOwn);
-        return;
-      }
-
-      count.textContent = String(uploaded.length);
-      files.innerHTML = filesHtml(uploaded);
+      if (count) count.textContent = String(person.uploadedFileCount ?? uploaded.length);
     } catch (_) {
-      const files = document.getElementById("profile-files");
-      if (viewId === profileSequence && files && !files.childElementCount) {
-        files.innerHTML = `<div class="card text-center text-mu py-10">تعذر تحميل ملفات هذا الشخص.</div>`;
-      }
+      // Keep the profile already rendered if supplementary data is unavailable.
     }
   }
 
@@ -553,5 +480,5 @@ window.CourseHub.features.profile = (() => {
     }
   }
 
-  return { render, renderCollection, actions: { setProfileFilesPage, setRequestsTab, submitPasswordChange, setStudentProfileActive, toggleProfileChangeForm, submitProfileChangeRequest } };
+  return { render, renderCollection, actions: { setRequestsTab, submitPasswordChange, setStudentProfileActive, toggleProfileChangeForm, submitProfileChangeRequest } };
 })();
