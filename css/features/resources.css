@@ -613,9 +613,11 @@
   align-items: flex-start;
   justify-content: center;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 4rem;
   max-height: none;
-  overflow: visible;
+  overflow-x: auto;
   padding: .85rem;
   background: #e5e7eb;
   overscroll-behavior: auto;
