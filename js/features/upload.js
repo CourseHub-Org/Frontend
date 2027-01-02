@@ -349,8 +349,6 @@ window.CourseHub.features.upload = (() => {
       <div class="upload-item__top">
         ${ui.field("مصدر الملف", `<select class="input" name="sourceType_${index}" data-upload-source onchange="App.toggleUploadSource(this)"><option value="file">من الجهاز</option><option value="drive">رابط Google Drive</option></select>`)}
         ${ui.field("النشر", `<select class="input" name="visibility_${index}" data-upload-visibility onchange="App.toggleUploadVisibility(this)"><option value="public">نشر للكل</option><option value="local">ليا فقط</option></select>`)}
-      </div>
-      <div class="upload-item__body">
         <div class="upload-item__source" data-upload-file>
           <label class="upload-source-panel">
             <span class="upload-source-file-copy">${icon("cloud_upload")}<span class="upload-source-file-copy__text"><span data-upload-file-name>اختار ملف من جهازك</span><small class="upload-source-file-hint">PDF · HTML · JPG · PNG · WEBP · 3 ميجابايت كحد أقصى</small></span></span>
@@ -361,14 +359,14 @@ window.CourseHub.features.upload = (() => {
         <div class="upload-item__source" data-upload-drive hidden>
           <label class="grid gap-1 text-sm font-semibold">رابط Google Drive<input class="input" name="driveUrl_${index}" type="url" dir="ltr" placeholder="https://drive.google.com/..." disabled></label>
         </div>
+      </div>
+      <div class="upload-item__title-year">
         <div class="upload-item__title">${ui.field("عنوان الملف", `<input class="input" name="title_${index}" required maxlength="55" placeholder="مثال: ملخص الفصل الأول">`)}</div>
+        ${ui.field("السنة", `<select class="input" name="academicYear_${index}" required>${yearOptions}</select>`)}
       </div>
       <div class="upload-item__meta">
         ${ui.field("اسم المادة", `${smartInput({ kind: "subject", name: `subjectSearch_${index}`, placeholder: "اكتب اسم المادة أو كودها…", required: true, value: preselectedLabel })}<input type="hidden" name="subjectId_${index}" data-subject-id value="${e(preselectedId)}">`)}
-        <div class="upload-item__stack">
-          ${ui.field("السنة", `<select class="input" name="academicYear_${index}" required>${yearOptions}</select>`)}
-          ${ui.field("النوع", `<select class="input" name="category_${index}" data-upload-category required>${categoryOptions}</select>`)}
-        </div>
+        ${ui.field("النوع", `<select class="input" name="category_${index}" data-upload-category required>${categoryOptions}</select>`)}
       </div>
       <label class="upload-item__description grid gap-1 text-sm font-semibold">الوصف <span class="text-mu font-normal">اختياري</span><textarea class="input" name="description_${index}" rows="2" maxlength="1000" placeholder="وصف مختصر للملف"></textarea></label>
     </section>`;
