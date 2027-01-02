@@ -336,7 +336,7 @@ window.CourseHub.features.upload = (() => {
     const index = uploadItemSequence++;
     const yearOptions = ui.optionsHtml(
       [{ value: "", label: "اختر السنة" }, ...Array.from({ length: new Date().getFullYear() - 2019 }, (_, i) => {
-        const year = 2020 + i;
+        const year = new Date().getFullYear() - i;
         return { value: year, label: String(year) };
       })], ""
     );
@@ -349,7 +349,7 @@ window.CourseHub.features.upload = (() => {
         ${ui.field("النشر", `<select class="input" name="visibility_${index}" data-upload-visibility onchange="App.toggleUploadVisibility(this)"><option value="public">نشر للكل</option><option value="local">ليا فقط</option></select>`)}
         <div class="upload-item__source upload-item__picker" data-upload-file>
           ${ui.field("الملف", `<label class="upload-source-panel">
-            <span class="upload-source-file-copy">${icon("cloud_upload")}<span class="upload-source-file-copy__text"><span data-upload-file-name>اختار ملف من جهازك</span><small class="upload-source-file-hint">PDF · HTML · JPG · PNG · WEBP · 3 ميجابايت كحد أقصى</small></span></span>
+            <span class="upload-source-file-copy">${icon("cloud_upload")}<span class="upload-source-file-copy__text"><span data-upload-file-name>اختار ملف من جهازك</span><small class="upload-source-file-hint">PDF · HTML · JPG · PNG · WEBP (3 ميجابايت كحد أقصى)</small></span></span>
             <span class="upload-file-button">اختيار ملف</span>
             <input name="file_${index}" type="file" accept=".pdf,.html,.htm,.jpg,.jpeg,.png,.webp" required onchange="App.updateUploadFileName(this)">
           </label>`)}
