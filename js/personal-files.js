@@ -126,13 +126,26 @@ window.CourseHub.personalFiles = (() => {
         await render(host);
         return;
       }
+      const isAdmin = store.isAdmin();
+      const confirmed = await utils.confirm(
+        isAdmin
+          ? "هل أنت متأكد من نشر هذا الملف للكل؟ سيتم نشره فورًا."
+          : "هل أنت متأكد من تحويل هذا الملف ليكون للكل؟ سيتم إرسال طلب لموافقة الأدمن أولًا.",
+        { title: "تأكيد النشر للكل", confirmText: isAdmin ? "نعم، انشره الآن" : "نعم، أرسل الطلب" }
+      );
+      if (!confirmed) return;
       const body = new FormData();
       body.append("file", utils.blobWithMime(file.blob, file.fileName), file.fileName);
-      Object.entries(details).forEach(([key, value]) => { if (value !== "") body.append(key, String(value)); });
+      Object.entries(details).forEach(([key, value]) => {
+        if (value !== "" && value !== null && value !== undefined && !Number.isNaN(value)) {
+          body.append(key, String(value));
+        }
+      });
       const result = await api.uploadResource(body);
-      if (result?.requestId) {
+      const isPending = result?.status === "Pending" || Number(result?.requestId) > 0;
+      if (isPending) {
         await local.put({ ...file, ...details, subject: store.getSubjectName(details.subjectId), pendingRequestId: result.requestId });
-        utils.toast("اترسل طلب النشر للمراجعة", "ok");
+        utils.toast("اترسل طلب النشر للمراجعة (Pending)", "ok");
         utils.refresh();
         return;
       }
