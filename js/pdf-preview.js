@@ -222,6 +222,9 @@ window.CourseHub.pdfPreview = (() => {
           if (!viewer.closed && revision === viewer.revision && host.isConnected) {
             viewport.classList.remove("is-loading");
             viewport.replaceChildren(pageContainer);
+            viewport.scrollLeft = viewer.zoom > 1
+              ? Math.max(0, (viewport.scrollWidth - viewport.clientWidth) / 2)
+              : 0;
             if (reveal) {
               const top = viewport.getBoundingClientRect().top;
               if (top < 0) window.scrollBy({ top: top - 12, behavior: "instant" });
