@@ -55,7 +55,7 @@
   "js/features/register.js?v=remember-me-1",
   "js/features/google-auth.js?v=remember-me-1",
   "js/features/auth.js?v=remember-me-1",
-  "js/pdf-preview.js?v=pdf-bottom-nav-1",
+  "js/pdf-preview.js?v=pdf-centered-zoom-1",
   "js/feedback.js?v=file-demo-5",
   "js/leaderboard.js?v=badge-directory-1",
   "js/reports.js?v=forgot-password-1",
