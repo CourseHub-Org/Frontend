@@ -222,9 +222,11 @@
 .upload-item__remove { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: .6rem; color: var(--color-muted); }
 .upload-item__remove:hover { background: var(--color-surface); color: var(--color-danger, #c62828); }
 .upload-item__top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+.upload-item__body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; align-items: end; }
 .upload-item__source { min-width: 0; }
 .upload-item__title { max-width: 46rem; }
-.upload-item__meta { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(8rem, .8fr)); gap: .75rem; align-items: start; }
+.upload-item__meta { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(8rem, .8fr); gap: .75rem; align-items: start; }
+.upload-item__stack { display: grid; gap: .65rem; }
 .upload-item__description { max-width: 46rem; font-size: .82rem !important; }
 .upload-item__description textarea { min-height: 3.25rem; resize: vertical; font-weight: 400; }
 .upload-item__success { display: flex; align-items: center; gap: .35rem; margin: 0; color: var(--color-success, #16834a); font-size: .8rem; font-weight: 700; }
@@ -245,6 +247,7 @@
 }
 .upload-add-btn:hover { border-color: var(--color-primary); background: var(--color-surface); }
 .upload-form-note { margin: -.35rem 0 0; color: var(--color-muted); font-size: .75rem; }
+.upload-draft-status { margin: -.55rem 0 0; color: var(--color-muted); font-size: .72rem; }
 .upload-submit-btn { min-height: 2.9rem; }
 
 @media (max-width: 600px) {
@@ -290,14 +293,13 @@
 }
 
 @media (max-width: 720px) {
-  .upload-item__meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .upload-item__meta > :first-child { grid-column: 1 / -1; }
+  .upload-item__body { grid-template-columns: minmax(0, 1fr); }
+  .upload-item__meta { grid-template-columns: minmax(0, 1fr) minmax(8rem, .8fr); }
 }
 
 @media (max-width: 420px) {
   .upload-item { padding: .8rem; gap: .75rem; }
-  .upload-item__top, .upload-item__meta { grid-template-columns: minmax(0, 1fr); }
-  .upload-item__meta > :first-child { grid-column: auto; }
+  .upload-item__top, .upload-item__body, .upload-item__meta { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 380px) {

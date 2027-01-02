@@ -18,6 +18,164 @@ window.CourseHub.features.upload = (() => {
   /** Last suggestion list per field, so picks are done by index (no quoting issues). */
   const lastResults = { subject: [] };
   let uploadItemSequence = 0;
+  let draftDatabasePromise = null;
+  let draftSaveTimer = 0;
+  let isRestoringDraft = false;
+
+  function openDraftDatabase() {
+    if (draftDatabasePromise) return draftDatabasePromise;
+    draftDatabasePromise = new Promise((resolve, reject) => {
+      const request = indexedDB.open("coursehub-upload-drafts", 1);
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains("drafts")) db.createObjectStore("drafts", { keyPath: "key" });
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => db.close();
+        resolve(db);
+      };
+      request.onerror = () => reject(request.error || new Error("تعذر فتح المسودات المحلية."));
+      request.onblocked = () => reject(new Error("تخزين المسودات مشغول في نافذة تانية."));
+    });
+    return draftDatabasePromise;
+  }
+
+  function draftKey() {
+    return String(store.getCurrentUser()?.id || "");
+  }
+
+  async function readDraft(key) {
+    const db = await openDraftDatabase();
+    return new Promise((resolve, reject) => {
+      const request = db.transaction("drafts", "readonly").objectStore("drafts").get(key);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => reject(request.error || new Error("تعذر استرجاع المسودة."));
+    });
+  }
+
+  async function writeDraft(key, items) {
+    const db = await openDraftDatabase();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("drafts", "readwrite");
+      tx.objectStore("drafts").put({ key, items, savedAt: Date.now() });
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error("تعذر حفظ المسودة."));
+      tx.onabort = () => reject(tx.error || new Error("تعذر حفظ المسودة."));
+    });
+  }
+
+  async function deleteDraft(key) {
+    if (!key || !draftDatabasePromise) return;
+    const db = await draftDatabasePromise;
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction("drafts", "readwrite");
+      tx.objectStore("drafts").delete(key);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error("تعذر مسح المسودة."));
+    });
+  }
+
+  function draftItemsFromForm(form) {
+    return [...form.querySelectorAll("[data-upload-item]")]
+      .filter(item => item.dataset.uploadComplete !== "true")
+      .map(item => ({
+        source: item.querySelector("[data-upload-source]").value,
+        visibility: item.querySelector("[data-upload-visibility]").value,
+        title: item.querySelector('input[name^="title_"]').value,
+        subjectText: item.querySelector('.smart-field input[name^="subjectSearch_"]').value,
+        subjectId: item.querySelector("[data-subject-id]").value,
+        academicYear: item.querySelector('select[name^="academicYear_"]').value,
+        category: item.querySelector("[data-upload-category]").value,
+        description: item.querySelector('textarea[name^="description_"]').value,
+        driveUrl: item.querySelector('input[type="url"]').value,
+        file: item.querySelector('input[type="file"]').files?.[0] || null,
+        fileName: item.querySelector('input[type="file"]').files?.[0]?.name || "",
+        fileType: item.querySelector('input[type="file"]').files?.[0]?.type || "",
+        fileLastModified: item.querySelector('input[type="file"]').files?.[0]?.lastModified || 0,
+      }));
+  }
+
+  function scheduleDraftSave(form) {
+    if (isRestoringDraft || !form?.isConnected) return;
+    window.clearTimeout(draftSaveTimer);
+    draftSaveTimer = window.setTimeout(async () => {
+      const key = draftKey();
+      if (!key || !form.isConnected) return;
+      const status = form.querySelector("[data-upload-draft-status]");
+      try {
+        const items = draftItemsFromForm(form);
+        if (items.length > 1 || items.some(item => item.title || item.subjectText || item.file || item.driveUrl || item.description)) {
+          await writeDraft(key, items);
+          if (status) status.textContent = "المسودة محفوظة على الجهاز تلقائيًا.";
+        } else {
+          await deleteDraft(key);
+          if (status) status.textContent = "تُحفظ التغييرات تلقائيًا على الجهاز.";
+        }
+      } catch (_) {
+        if (status) status.textContent = "تعذر حفظ المسودة محليًا.";
+      }
+    }, 300);
+  }
+
+  async function restoreDraft(form) {
+    const key = draftKey();
+    if (!key || !form?.isConnected) return;
+    isRestoringDraft = true;
+    try {
+      const draft = await readDraft(key);
+      if (!form.isConnected || !Array.isArray(draft?.items) || !draft.items.length) return;
+      const host = form.querySelector("[data-upload-items]");
+      while (host.querySelectorAll("[data-upload-item]").length < draft.items.length) addUploadItem({ focus: false });
+      const cards = [...host.querySelectorAll("[data-upload-item]")];
+      draft.items.forEach((saved, index) => {
+        const item = cards[index];
+        if (!item) return;
+        const set = (selector, value) => { const input = item.querySelector(selector); if (input && value != null) input.value = value; };
+        set("[data-upload-source]", saved.source || "file");
+        set("[data-upload-visibility]", saved.visibility || "public");
+        set('input[name^="title_"]', saved.title || "");
+        set('.smart-field input[name^="subjectSearch_"]', saved.subjectText || "");
+        set("[data-subject-id]", saved.subjectId || "");
+        set('select[name^="academicYear_"]', saved.academicYear || "");
+        set('textarea[name^="description_"]', saved.description || "");
+        set('input[type="url"]', saved.driveUrl || "");
+        toggleUploadSource(item.querySelector("[data-upload-source]"));
+        toggleUploadVisibility(item.querySelector("[data-upload-visibility]"));
+        set("[data-upload-category]", saved.category || "");
+        if (saved.file) {
+          const input = item.querySelector('input[type="file"]');
+          const file = saved.file instanceof File ? saved.file : new File([saved.file], saved.fileName || "upload-file", {
+            type: saved.fileType || saved.file.type || "application/octet-stream",
+            lastModified: saved.fileLastModified || Date.now(),
+          });
+          const transfer = new DataTransfer();
+          transfer.items.add(file);
+          input.files = transfer.files;
+          updateUploadFileName(input);
+        }
+      });
+      const status = form.querySelector("[data-upload-draft-status]");
+      if (status) status.textContent = "رجّعنا المسودة المحفوظة على الجهاز.";
+    } catch (_) {
+      const status = form.querySelector("[data-upload-draft-status]");
+      if (status) status.textContent = "تعذر استرجاع المسودة المحفوظة.";
+    } finally {
+      isRestoringDraft = false;
+    }
+  }
+
+  function bindDraftEvents() {
+    if (window.CourseHub._uploadDraftBound) return;
+    window.CourseHub._uploadDraftBound = true;
+    const schedule = event => {
+      const form = event.target.closest?.(".upload-form");
+      if (form) scheduleDraftSave(form);
+    };
+    document.addEventListener("input", schedule);
+    document.addEventListener("change", schedule);
+  }
+  bindDraftEvents();
 
   // ---------- Smart search engine (Sliding Window) ----------
   // Slides a window (query length -1, 0, +1) across the text and keeps the
@@ -156,7 +314,7 @@ window.CourseHub.features.upload = (() => {
       ? `${preselected.code ? preselected.code + " · " : ""}${preselected.name}`
       : "";
 
-    return `
+    const html = `
       <div class="upload-page">
         <header class="upload-page__intro">
           <span class="upload-page__eyebrow">مكتبة CourseHub</span>
@@ -167,10 +325,13 @@ window.CourseHub.features.upload = (() => {
           <div class="upload-items" data-upload-items>${uploadItemHtml({ categoryOptions, preselectedLabel, preselectedId: preselected?.id || "" })}</div>
           <button class="upload-add-btn" type="button" onclick="App.addUploadItem()">${icon("add_circle")} إضافة ملف آخر</button>
           <p class="upload-form-note">كل ملف بيتحفظ بالمادة والسنة والنوع والوصف المحددين في بطاقته.</p>
+          <p class="upload-draft-status" data-upload-draft-status role="status">تُحفظ تغييراتك تلقائيًا على الجهاز.</p>
           <button class="btn upload-submit-btn justify-center" type="submit">${icon("upload")} حفظ المحتوى</button>
         </form>
       </div>
     `;
+    queueMicrotask(() => { void restoreDraft(document.querySelector(".upload-form")); });
+    return html;
   }
 
   function uploadItemHtml({ categoryOptions = "", preselectedLabel = "", preselectedId = "" } = {}) {
@@ -189,33 +350,38 @@ window.CourseHub.features.upload = (() => {
         ${ui.field("مصدر الملف", `<select class="input" name="sourceType_${index}" data-upload-source onchange="App.toggleUploadSource(this)"><option value="file">من الجهاز</option><option value="drive">رابط Google Drive</option></select>`)}
         ${ui.field("النشر", `<select class="input" name="visibility_${index}" data-upload-visibility onchange="App.toggleUploadVisibility(this)"><option value="public">نشر للكل</option><option value="local">ليا فقط</option></select>`)}
       </div>
-      <div class="upload-item__source" data-upload-file>
-        <label class="upload-source-panel">
-          <span class="upload-source-file-copy">${icon("cloud_upload")}<span class="upload-source-file-copy__text"><span data-upload-file-name>اختار ملف من جهازك</span><small class="upload-source-file-hint">PDF · HTML · JPG · PNG · WEBP · 3 ميجابايت كحد أقصى</small></span></span>
-          <span class="upload-file-button">اختيار ملف</span>
-          <input name="file_${index}" type="file" accept=".pdf,.html,.htm,.jpg,.jpeg,.png,.webp" required onchange="App.updateUploadFileName(this)">
-        </label>
+      <div class="upload-item__body">
+        <div class="upload-item__source" data-upload-file>
+          <label class="upload-source-panel">
+            <span class="upload-source-file-copy">${icon("cloud_upload")}<span class="upload-source-file-copy__text"><span data-upload-file-name>اختار ملف من جهازك</span><small class="upload-source-file-hint">PDF · HTML · JPG · PNG · WEBP · 3 ميجابايت كحد أقصى</small></span></span>
+            <span class="upload-file-button">اختيار ملف</span>
+            <input name="file_${index}" type="file" accept=".pdf,.html,.htm,.jpg,.jpeg,.png,.webp" required onchange="App.updateUploadFileName(this)">
+          </label>
+        </div>
+        <div class="upload-item__source" data-upload-drive hidden>
+          <label class="grid gap-1 text-sm font-semibold">رابط Google Drive<input class="input" name="driveUrl_${index}" type="url" dir="ltr" placeholder="https://drive.google.com/..." disabled></label>
+        </div>
+        <div class="upload-item__title">${ui.field("عنوان الملف", `<input class="input" name="title_${index}" required maxlength="55" placeholder="مثال: ملخص الفصل الأول">`)}</div>
       </div>
-      <div class="upload-item__source" data-upload-drive hidden>
-        <label class="grid gap-1 text-sm font-semibold">رابط Google Drive<input class="input" name="driveUrl_${index}" type="url" dir="ltr" placeholder="https://drive.google.com/..." disabled></label>
-      </div>
-      <div class="upload-item__title">${ui.field("عنوان الملف", `<input class="input" name="title_${index}" required maxlength="55" placeholder="مثال: ملخص الفصل الأول">`)}</div>
       <div class="upload-item__meta">
         ${ui.field("اسم المادة", `${smartInput({ kind: "subject", name: `subjectSearch_${index}`, placeholder: "اكتب اسم المادة أو كودها…", required: true, value: preselectedLabel })}<input type="hidden" name="subjectId_${index}" data-subject-id value="${e(preselectedId)}">`)}
-        ${ui.field("السنة", `<select class="input" name="academicYear_${index}" required>${yearOptions}</select>`)}
-        ${ui.field("النوع", `<select class="input" name="category_${index}" data-upload-category required>${categoryOptions}</select>`)}
+        <div class="upload-item__stack">
+          ${ui.field("السنة", `<select class="input" name="academicYear_${index}" required>${yearOptions}</select>`)}
+          ${ui.field("النوع", `<select class="input" name="category_${index}" data-upload-category required>${categoryOptions}</select>`)}
+        </div>
       </div>
       <label class="upload-item__description grid gap-1 text-sm font-semibold">الوصف <span class="text-mu font-normal">اختياري</span><textarea class="input" name="description_${index}" rows="2" maxlength="1000" placeholder="وصف مختصر للملف"></textarea></label>
     </section>`;
   }
 
-  function addUploadItem() {
+  function addUploadItem({ focus = true } = {}) {
     const host = document.querySelector("[data-upload-items]");
     if (!host) return;
     host.insertAdjacentHTML("beforeend", uploadItemHtml({ categoryOptions: ui.optionsHtml(
       [{ value: "", label: "اختر النوع" }, ...config.CATEGORIES.filter(item => item.value !== "Material")], ""
     ) }));
-    host.lastElementChild?.querySelector('input[name^="title_"]')?.focus();
+    if (focus) host.lastElementChild?.querySelector('input[name^="title_"]')?.focus();
+    scheduleDraftSave(host.closest(".upload-form"));
   }
 
   function removeUploadItem(button) {
@@ -227,6 +393,7 @@ window.CourseHub.features.upload = (() => {
       const heading = item.querySelector(".upload-item__number");
       if (heading) heading.innerHTML = `${icon("description")} ملف ${index + 1}`;
     });
+    scheduleDraftSave(document.querySelector(".upload-form"));
   }
 
   function toggleUploadSource(select) {
@@ -315,6 +482,7 @@ window.CourseHub.features.upload = (() => {
     if (kind === "subject") {
       input.value = `${item.code ? item.code + " · " : ""}${item.name}`;
       input.closest("[data-upload-item]").querySelector("[data-subject-id]").value = item.id;
+      scheduleDraftSave(input.form);
     }
     wrapper.querySelector(".smart-list").hidden = true;
   }
@@ -470,7 +638,9 @@ window.CourseHub.features.upload = (() => {
         entry.item.classList.add("is-complete");
         entry.item.insertAdjacentHTML("beforeend", `<p class="upload-item__success" role="status">${icon("check_circle")} تم حفظ الملف</p>`);
         completed++;
+        scheduleDraftSave(form);
       }
+      await deleteDraft(draftKey()).catch(() => {});
       utils.toast(allLocal ? `اتحفظ ${completed} ملف على الجهاز.` : `تم حفظ ${completed} ملف بنجاح.`, "ok");
       location.hash = allLocal ? "personal-files" : "profile";
     } catch (error) {
